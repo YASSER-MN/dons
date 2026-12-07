@@ -1,0 +1,523 @@
+# Resource contract. One entry for each resource type.
+#
+# The contract tests read this file:
+#   - each entry with "status: done" must behave as written;
+#   - each handler mapping of the application must have an entry here, or match "exempt".
+#
+# Fields
+#   name           short name of the resource type
+#   path           URI template (RFC 6570), relative to the context path
+#   methods        supported methods. OPTIONS is always supported. Every other method answers 405 with Allow.
+#   media          response media types
+#   consumes       request body types, by method ("none" = no body)
+#   auth           public | user (any authenticated user) | owner. A map gives one rule for reads and one for writes.
+#   owner          who the owner is, when a rule says "owner"
+#   cache          Cache-Control for an anonymous user and for an authenticated user ("none" = the audience cannot read it)
+#   etag           strong | weak | none, for the HTML representation and for the JSON family
+#   preconditions  required: a write needs If-Match or If-Unmodified-Since (428, 412). none: the write is a set membership.
+#   statuses       the status codes that the resource can answer
+#   status         planned | done
+#
+# Every negotiated response also carries: Vary: Accept, Accept-Language, Cookie, Authorization
+
+x-media:
+  api: &api [application/prs.hal-forms+json, application/hal+json, application/json]
+  page: &page [text/html, application/prs.hal-forms+json, application/hal+json, application/json]
+  feed: &feed [text/html, application/prs.hal-forms+json, application/hal+json, application/json, application/atom+xml]
+  html: &html [text/html]
+
+x-cache:
+  private: &private {anonymous: none, authenticated: "private, no-cache"}
+  form: &form {anonymous: "no-store", authenticated: "no-store"}
+  vocabulary: &vocabulary {anonymous: "public, max-age=86400", authenticated: "private, no-cache"}
+
+x-etag:
+  item: &item {html: weak, json: strong}
+  collection: &collection {html: weak, json: weak}
+  none: &none {html: none, json: none}
+
+exempt:
+  - /actuator/**
+  - /assets/**
+  - /error
+
+resources:
+
+  - name: root
+    path: /
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
+    etag: *item
+    statuses: [200, 304, 406]
+    status: planned
+
+  # Identity
+
+  - name: users
+    path: /users
+    methods: [POST]
+    media: *api
+    consumes: {POST: application/json}
+    auth: public
+    cache: *form
+    etag: *none
+    statuses: [201, 400, 405, 409, 415, 422]
+    status: planned
+
+  - name: user-create-form
+    path: /users/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: public
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 409, 422]
+    status: planned
+
+  - name: user
+    path: /users/{id}
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
+    etag: *item
+    statuses: [200, 304, 404, 406]
+    status: planned
+
+  - name: me
+    path: /me
+    methods: [GET, HEAD]
+    media: []
+    auth: user
+    cache: {anonymous: none, authenticated: "private, no-store"}
+    etag: *none
+    statuses: [303, 307, 401]
+    status: planned
+
+  - name: login
+    path: /login
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: public
+    cache: *form
+    etag: *none
+    statuses: [200, 303]
+    status: planned
+
+  - name: logout
+    path: /logout
+    methods: [POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: user
+    cache: *form
+    etag: *none
+    statuses: [303, 403, 405]
+    status: planned
+
+  # Listings
+
+  - name: listings
+    path: /listings{?q,zone,keyword,condition,delivery,after}
+    methods: [GET, HEAD, POST]
+    media: *feed
+    consumes: {POST: application/json}
+    auth: {read: public, write: user}
+    cache: {anonymous: "public, max-age=30, s-maxage=60, stale-while-revalidate=30", authenticated: "private, no-cache"}
+    etag: *collection
+    statuses: [200, 201, 304, 400, 401, 406, 415, 422]
+    status: planned
+
+  - name: listing-create-form
+    path: /listings/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: user
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 422]
+    status: planned
+
+  - name: listing
+    path: /listings/{id}
+    methods: [GET, HEAD, PUT, PATCH, DELETE]
+    media: *page
+    consumes: {PUT: application/json, PATCH: application/merge-patch+json, DELETE: none}
+    auth: {read: public, write: owner}
+    owner: the donor of the listing
+    cache: {anonymous: "public, max-age=60, s-maxage=60", authenticated: "private, no-cache"}
+    etag: *item
+    preconditions: required
+    statuses: [200, 204, 304, 400, 401, 403, 404, 405, 406, 410, 412, 415, 422, 428]
+    status: planned
+
+  - name: listing-edit-form
+    path: /listings/{id}/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the donor of the listing
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 403, 404, 409, 410, 422]
+    status: planned
+
+  # Vocabularies
+
+  - name: keywords
+    path: /keywords
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *collection
+    statuses: [200, 304, 406]
+    status: planned
+
+  - name: keyword
+    path: /keywords/{slug}
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *item
+    statuses: [200, 304, 404, 406]
+    status: planned
+
+  - name: zones
+    path: /zones
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *collection
+    statuses: [200, 304, 406]
+    status: planned
+
+  - name: zone
+    path: /zones/{code}
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *item
+    statuses: [200, 304, 404, 406]
+    status: planned
+
+  - name: conditions
+    path: /conditions
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *collection
+    statuses: [200, 304, 406]
+    status: planned
+
+  - name: condition
+    path: /conditions/{code}
+    methods: [GET, HEAD]
+    media: *page
+    auth: public
+    cache: *vocabulary
+    etag: *item
+    statuses: [200, 304, 404, 406]
+    status: planned
+
+  # Favourites
+
+  - name: favorites
+    path: /users/{id}/favorites
+    methods: [GET, HEAD]
+    media: *page
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *collection
+    statuses: [200, 304, 401, 404, 406]
+    status: planned
+
+  - name: favorite
+    path: /users/{id}/favorites/{listingId}
+    methods: [GET, HEAD, PUT, DELETE]
+    media: *api
+    consumes: {PUT: none, DELETE: none}
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *none
+    preconditions: none
+    statuses: [200, 201, 204, 401, 404, 406]
+    status: planned
+
+  - name: favorite-form
+    path: /users/{id}/favorites/{listingId}/form
+    methods: [POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the user in the path
+    cache: *form
+    etag: *none
+    statuses: [303, 404, 405]
+    status: planned
+
+  # Saved searches and notifications
+
+  - name: searches
+    path: /users/{id}/searches
+    methods: [GET, HEAD, POST]
+    media: *page
+    consumes: {POST: application/json}
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *collection
+    statuses: [200, 201, 304, 400, 401, 404, 406, 415, 422]
+    status: planned
+
+  - name: search-create-form
+    path: /users/{id}/searches/form
+    methods: [POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the user in the path
+    cache: *form
+    etag: *none
+    statuses: [303, 404, 405, 422]
+    status: planned
+
+  - name: search
+    path: /users/{id}/searches/{searchId}
+    methods: [GET, HEAD, PATCH, DELETE]
+    media: *page
+    consumes: {PATCH: application/merge-patch+json, DELETE: none}
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *item
+    preconditions: required
+    statuses: [200, 204, 304, 400, 401, 404, 405, 406, 412, 415, 422, 428]
+    status: planned
+
+  - name: search-edit-form
+    path: /users/{id}/searches/{searchId}/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the user in the path
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 404, 409, 422]
+    status: planned
+
+  - name: notifications
+    path: /users/{id}/notifications
+    methods: [GET, HEAD]
+    media: *feed
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *collection
+    statuses: [200, 304, 401, 404, 406]
+    status: planned
+
+  - name: notification
+    path: /users/{id}/notifications/{searchId}/{listingId}
+    methods: [GET, HEAD, PATCH]
+    media: *page
+    consumes: {PATCH: application/merge-patch+json}
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *item
+    preconditions: none
+    statuses: [200, 204, 304, 400, 401, 404, 405, 406, 415, 422]
+    status: planned
+
+  - name: notification-form
+    path: /users/{id}/notifications/{searchId}/{listingId}/form
+    methods: [POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the user in the path
+    cache: *form
+    etag: *none
+    statuses: [303, 404, 405]
+    status: planned
+
+  # Lots
+
+  - name: lots
+    path: /users/{id}/lots
+    methods: [GET, HEAD, POST]
+    media: *page
+    consumes: {POST: application/json}
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *collection
+    statuses: [200, 201, 304, 400, 401, 404, 406, 409, 415, 422]
+    status: planned
+
+  - name: lot-create-form
+    path: /users/{id}/lots/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the user in the path
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 404, 409, 422]
+    status: planned
+
+  - name: lot
+    path: /lots/{lotId}
+    methods: [GET, HEAD, DELETE]
+    media: *page
+    consumes: {DELETE: none}
+    auth: {read: owner, write: owner}
+    owner: the creator of the lot; the donor of its listings can read it
+    cache: *private
+    etag: *item
+    preconditions: required
+    statuses: [200, 204, 304, 401, 404, 405, 406, 412, 428]
+    status: planned
+
+  - name: lot-item
+    path: /lots/{lotId}/items/{listingId}
+    methods: [GET, HEAD, PUT, DELETE]
+    media: *api
+    consumes: {PUT: none, DELETE: none}
+    auth: owner
+    owner: the creator of the lot
+    cache: *private
+    etag: *none
+    preconditions: none
+    statuses: [200, 201, 204, 401, 404, 406, 409]
+    status: planned
+
+  - name: lot-edit-form
+    path: /lots/{lotId}/form
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the creator of the lot
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 404, 409, 422]
+    status: planned
+
+  # Messaging
+
+  - name: user-conversations
+    path: /users/{id}/conversations
+    methods: [GET, HEAD]
+    media: *page
+    auth: owner
+    owner: the user in the path
+    cache: *private
+    etag: *collection
+    statuses: [200, 304, 401, 404, 406]
+    status: planned
+
+  - name: conversations
+    path: /conversations
+    methods: [POST]
+    media: *api
+    consumes: {POST: application/json}
+    auth: user
+    cache: *form
+    etag: *none
+    statuses: [201, 400, 401, 405, 415, 422]
+    status: planned
+
+  - name: conversation-create-form
+    path: /conversations/form{?listing,lot}
+    methods: [GET, HEAD, POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: user
+    cache: *form
+    etag: *none
+    statuses: [200, 303, 404, 422]
+    status: planned
+
+  - name: conversation
+    path: /conversations/{conversationId}
+    methods: [GET, HEAD]
+    media: *page
+    auth: owner
+    owner: the two participants
+    cache: *private
+    etag: *item
+    statuses: [200, 304, 401, 404, 406]
+    status: planned
+
+  - name: messages
+    path: /conversations/{conversationId}/messages
+    methods: [GET, HEAD, POST]
+    media: *page
+    consumes: {POST: application/json}
+    auth: owner
+    owner: the two participants
+    cache: *private
+    etag: *collection
+    statuses: [200, 201, 304, 400, 401, 404, 406, 415, 422]
+    status: planned
+
+  - name: message
+    path: /conversations/{conversationId}/messages/{messageId}
+    methods: [GET, HEAD]
+    media: *page
+    auth: owner
+    owner: the two participants
+    cache: *private
+    etag: *item
+    statuses: [200, 304, 401, 404, 406]
+    status: planned
+
+  - name: message-create-form
+    path: /conversations/{conversationId}/messages/form
+    methods: [POST]
+    media: *html
+    consumes: {POST: application/x-www-form-urlencoded}
+    auth: owner
+    owner: the two participants
+    cache: *form
+    etag: *none
+    statuses: [303, 404, 405, 422]
+    status: planned
+
+  # Documentation of link relations and problem types
+
+  - name: relation
+    path: /rels/{rel}
+    methods: [GET, HEAD]
+    media: *html
+    auth: public
+    cache: *vocabulary
+    etag: *none
+    statuses: [200, 404]
+    status: planned
+
+  - name: problem
+    path: /problems/{code}
+    methods: [GET, HEAD]
+    media: *html
+    auth: public
+    cache: *vocabulary
+    etag: *none
+    statuses: [200, 404]
+    status: planned

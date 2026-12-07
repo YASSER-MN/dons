@@ -1,0 +1,14 @@
+target/
+*.log
+
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+deploy/haproxy/certs/
+*.pem
+*.key
+.env
