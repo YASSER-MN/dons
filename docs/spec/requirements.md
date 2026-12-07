@@ -73,6 +73,7 @@ Status values: `planned`, `done`.
 | S-08 | The authentication cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS. | planned |
 | S-09 | A request binds to an input record only. No domain object is bound from a request. | planned |
 | S-10 | Responses carry `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`. | planned |
+| S-11 | Spring Boot's default user is never created. In the `prod` profile, the application creates no account by itself. | done |
 
 ## Delivery
 

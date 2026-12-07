@@ -19,6 +19,7 @@
 #   status         planned | done
 #
 # Every negotiated response also carries: Vary: Accept, Accept-Language, Cookie, Authorization
+# Every resource can also answer 403 to a state-changing browser request with no valid CSRF token.
 
 x-media:
   api: &api [application/prs.hal-forms+json, application/hal+json, application/json]
@@ -51,7 +52,7 @@ resources:
     cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
     etag: *item
     statuses: [200, 304, 406]
-    status: planned
+    status: done
 
   # Identity
 

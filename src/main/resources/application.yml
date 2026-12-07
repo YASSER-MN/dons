@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: dons
+  profiles:
+    default: dev
+  web:
+    locale: fr
+  messages:
+    fallback-to-system-locale: false
+  flyway:
+    locations: classpath:db/migration/common,classpath:db/migration/{vendor}
+server:
+  request:
+    header:
+      forwarded:
+        strategy: web-server
+dons:
+  time-zone: Europe/Paris
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:dons;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+  flyway:
+    locations: classpath:db/migration/common,classpath:db/migration/{vendor},classpath:db/seed
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:dons-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+  flyway:
+    locations: classpath:db/migration/common,classpath:db/migration/{vendor},classpath:db/testdata
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DONS_DB_URL}
+    username: ${DONS_DB_USER}
+    password: ${DONS_DB_PASSWORD}
+dons:
+  auth:
+    key: ${DONS_AUTH_KEY}

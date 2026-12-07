@@ -1,0 +1,143 @@
+package fr.uca.dons.support;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.util.AntPathMatcher;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+
+/**
+ * Reads docs/design/resources.yaml. The only place of the tests that knows a path. Each path it
+ * returns starts with the configured context path.
+ */
+public final class Contract {
+
+  private static final Path FILE = Path.of("docs", "design", "resources.yaml");
+
+  /** The file names its media, cache and tag sets once and refers to them in each row. */
+  private static final int ALIAS_LIMIT = 1000;
+
+  private static final String HEALTH = "/actuator/health";
+  private static final String UNKNOWN = "/no-such-resource";
+  private static final List<String> NOT_NEGOTIATED = List.of("/assets/**", "/actuator/**");
+
+  /** One row of the contract. The path is the URI template of the file, with no context path. */
+  public record Resource(
+      String name,
+      String template,
+      List<HttpMethod> methods,
+      List<MediaType> media,
+      String anonymousCache,
+      String authenticatedCache,
+      String htmlTag,
+      String jsonTag,
+      List<Integer> statuses,
+      boolean done) {
+
+    public boolean isHtml(MediaType type) {
+      return MediaType.TEXT_HTML.equalsTypeAndSubtype(type);
+    }
+
+    public String tagStrength(MediaType type) {
+      return isHtml(type) ? htmlTag : jsonTag;
+    }
+  }
+
+  private final String contextPath;
+  private final List<Resource> resources;
+  private final List<String> exempt;
+  private final AntPathMatcher matcher = new AntPathMatcher();
+
+  @SuppressWarnings("unchecked")
+  public Contract(String contextPath) {
+    this.contextPath = contextPath;
+    Map<String, Object> file;
+    try (Reader reader = Files.newBufferedReader(FILE)) {
+      LoaderOptions options = new LoaderOptions();
+      options.setMaxAliasesForCollections(ALIAS_LIMIT);
+      file = new Yaml(options).load(reader);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    this.exempt = (List<String>) file.get("exempt");
+    this.resources =
+        ((List<Map<String, Object>>) file.get("resources")).stream().map(Contract::row).toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Resource row(Map<String, Object> row) {
+    Map<String, String> cache = (Map<String, String>) row.get("cache");
+    Map<String, String> etag = (Map<String, String>) row.get("etag");
+    return new Resource(
+        (String) row.get("name"),
+        (String) row.get("path"),
+        ((List<String>) row.get("methods")).stream().map(HttpMethod::valueOf).toList(),
+        ((List<String>) row.get("media")).stream().map(MediaType::parseMediaType).toList(),
+        cache.get("anonymous"),
+        cache.get("authenticated"),
+        etag.get("html"),
+        etag.get("json"),
+        (List<Integer>) row.get("statuses"),
+        row.get("status").equals("done"));
+  }
+
+  public List<Resource> all() {
+    return resources;
+  }
+
+  public List<Resource> done() {
+    return resources.stream().filter(Resource::done).toList();
+  }
+
+  public Resource resource(String name) {
+    return resources.stream().filter(row -> row.name().equals(name)).findFirst().orElseThrow();
+  }
+
+  /** The request path of a resource whose URI template has no variable. */
+  public String path(Resource resource) {
+    if (resource.template().contains("{")) {
+      throw new IllegalArgumentException("The path has a variable: " + resource.template());
+    }
+    return local(resource.template());
+  }
+
+  public String path(String name) {
+    return path(resource(name));
+  }
+
+  /** The path part of a URI template: without the query expression. */
+  public static String pathPattern(Resource resource) {
+    int query = resource.template().indexOf("{?");
+    return query < 0 ? resource.template() : resource.template().substring(0, query);
+  }
+
+  public boolean isExempt(String pattern) {
+    return exempt.stream().anyMatch(rule -> matcher.match(rule, pattern));
+  }
+
+  public String health() {
+    return local(HEALTH);
+  }
+
+  public String unknown() {
+    return local(UNKNOWN);
+  }
+
+  /** Puts the context path in front of a path of the application. */
+  public String local(String path) {
+    return UriComponentsBuilder.fromPath(contextPath).path(path).build().getPath();
+  }
+
+  /** True for the static files and the management endpoints: they are not negotiated. */
+  public boolean isNotNegotiated(String requestPath) {
+    return NOT_NEGOTIATED.stream().anyMatch(rule -> matcher.match(local(rule), requestPath));
+  }
+}

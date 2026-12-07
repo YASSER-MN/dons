@@ -1,0 +1,52 @@
+package fr.uca.dons.shared.web;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.MimeTypeUtils;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.accept.ContentNegotiationManager;
+import org.springframework.web.context.request.NativeWebRequest;
+
+/**
+ * Selects the media type of a response before the handler builds it, with the rule that Spring MVC
+ * applies when it writes a body. A handler needs the type early: the entity tag depends on it.
+ */
+@Component
+class Representations {
+
+  private final ContentNegotiationManager negotiation;
+
+  Representations(ContentNegotiationManager negotiation) {
+    this.negotiation = negotiation;
+  }
+
+  /**
+   * Returns the producible type that the request prefers, type and subtype only. Returns nothing
+   * when the request accepts none of them or when its Accept header does not parse. The order of
+   * the producible types breaks a tie.
+   */
+  Optional<MediaType> select(NativeWebRequest request, List<MediaType> producible) {
+    List<MediaType> acceptable;
+    try {
+      acceptable = negotiation.resolveMediaTypes(request);
+    } catch (HttpMediaTypeNotAcceptableException e) {
+      return Optional.empty();
+    }
+    List<MediaType> compatible = new ArrayList<>();
+    for (MediaType range : acceptable) {
+      for (MediaType candidate : producible) {
+        // The ranges come best first, so the first range that fits a candidate decides its
+        // quality. One entry for each candidate also keeps the list under the limit of the sort.
+        if (range.isCompatibleWith(candidate)
+            && compatible.stream().noneMatch(candidate::equalsTypeAndSubtype)) {
+          compatible.add(candidate.copyQualityValue(range));
+        }
+      }
+    }
+    MimeTypeUtils.sortBySpecificity(compatible);
+    return compatible.stream().findFirst().map(MediaType::removeQualityValue);
+  }
+}

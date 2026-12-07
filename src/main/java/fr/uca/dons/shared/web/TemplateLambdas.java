@@ -1,0 +1,49 @@
+package fr.uca.dons.shared.web;
+
+import com.samskivert.mustache.Escapers;
+import com.samskivert.mustache.Mustache;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+/**
+ * Gives each template its language tag, the lambda "t" (a message key becomes its text) and the
+ * lambda "date" (an ISO instant becomes a date in the language and the time zone of the site).
+ */
+@ControllerAdvice
+class TemplateLambdas {
+
+  private final MessageSource messages;
+  private final ZoneId zone;
+
+  TemplateLambdas(MessageSource messages, @Value("${dons.time-zone}") ZoneId zone) {
+    this.messages = messages;
+    this.zone = zone;
+  }
+
+  @ModelAttribute
+  void addTo(Model model, Locale locale) {
+    model.addAllAttributes(forLocale(locale));
+  }
+
+  Map<String, Object> forLocale(Locale locale) {
+    DateTimeFormatter dates =
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).withZone(zone);
+    Mustache.Lambda text =
+        (fragment, out) ->
+            out.write(
+                Escapers.HTML.escape(messages.getMessage(fragment.execute().trim(), null, locale)));
+    Mustache.Lambda date =
+        (fragment, out) ->
+            out.write(Escapers.HTML.escape(dates.format(Instant.parse(fragment.execute().trim()))));
+    return Map.of("lang", locale.toLanguageTag(), "t", text, "date", date);
+  }
+}

@@ -1,0 +1,35 @@
+package fr.uca.dons.support;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
+
+/** Base of the functional tests: the running application on a free port, test profile. */
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+public abstract class FunctionalTest {
+
+  public static final String BROWSER_ACCEPT =
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+  @LocalServerPort private int port;
+
+  @Value("${server.servlet.context-path:}")
+  private String contextPath;
+
+  protected Contract contract;
+  protected Http http;
+
+  @BeforeEach
+  void connect() {
+    contract = new Contract(contextPath);
+    http = new Http(port, contract);
+  }
+
+  protected String contextPath() {
+    return contextPath;
+  }
+}
