@@ -6,9 +6,12 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
+import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -18,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriTemplate;
 
 class RootRepresentationTest extends FunctionalTest {
 
@@ -228,6 +232,245 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(response.code()).isEqualTo(200);
     assertThat(selfLink(response)).isEqualTo(publicUrl);
     assertThat(response.header(HttpHeaders.LINK)).contains("<" + publicUrl + ">");
+  }
+
+  @Test
+  @Req({"T-08", "T-09"})
+  void returnsTheRegistrationTemplateWithTheTargetOfUsers() {
+    Http.Response response = http.get(root(), HttpHeaders.ACCEPT, MediaTypes.HAL_FORMS_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
+        .containsOnlyKeys("default");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.method"))
+        .isEqualTo("POST");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.target"))
+        .isEqualTo(http.url(contract.path("users")));
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.contentType"))
+        .isEqualTo("application/json");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.title"))
+        .isEqualTo("Créer un compte");
+    assertThat(
+            JsonPath.<List<Map<String, Object>>>read(
+                response.body(), "$._templates.default.properties"))
+        .containsExactly(
+            Map.of(
+                "name", "username",
+                "prompt", "Identifiant",
+                "required", true,
+                "regex", "[a-z0-9_-]{3,30}",
+                "type", "text"),
+            Map.of(
+                "name", "displayName",
+                "prompt", "Nom affiché",
+                "required", true,
+                "regex", "^(?=\\s*\\S).*$",
+                "maxLength", 60,
+                "type", "text"),
+            Map.of(
+                "name",
+                "password",
+                "prompt",
+                "Mot de passe",
+                "required",
+                true,
+                "minLength",
+                8,
+                "maxLength",
+                72,
+                "type",
+                "password"));
+  }
+
+  @Test
+  @Req({"T-09", "T-10"})
+  void returnsTheTitleAndThePromptsOfTheTemplateInEnglish() {
+    Http.Response response =
+        http.get(
+            root(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            "en");
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.title"))
+        .isEqualTo("Create an account");
+    assertThat(
+            JsonPath.<List<String>>read(
+                response.body(), "$._templates.default.properties[*].prompt"))
+        .containsExactly("Username", "Display name", "Password");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"application/hal+json", "application/json"})
+  @Req("T-08")
+  void returnsNoTemplatesAsHal(String accept) {
+    Http.Response response = http.get(root(), HttpHeaders.ACCEPT, accept);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$")).containsOnlyKeys("_links");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"application/prs.hal-forms+json", "application/hal+json"})
+  @Req({"T-09", "H-10"})
+  void returnsTheMeLinkWithTheCurieForAnAuthenticatedUserOnly(String accept) {
+    Http.Response anonymous = http.get(root(), HttpHeaders.ACCEPT, accept);
+    Http.Response authenticated = asCamille(accept);
+
+    assertThat(anonymous.code()).isEqualTo(200);
+    assertThat(JsonPath.<Map<String, Object>>read(anonymous.body(), "$._links"))
+        .containsOnlyKeys("self");
+
+    assertThat(authenticated.code()).isEqualTo(200);
+    assertThat(authenticated.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-store");
+    assertThat(authenticated.header(HttpHeaders.ETAG))
+        .isNotEqualTo(anonymous.header(HttpHeaders.ETAG));
+    assertThat(JsonPath.<Map<String, Object>>read(authenticated.body(), "$._links"))
+        .containsOnlyKeys("self", "curies", "dons:me");
+    assertThat(JsonPath.<String>read(authenticated.body(), "$._links['dons:me'].href"))
+        .isEqualTo(http.url(contract.path("me")));
+    assertThat(JsonPath.<List<Map<String, Object>>>read(authenticated.body(), "$._links.curies"))
+        .hasSize(1);
+    assertThat(JsonPath.<String>read(authenticated.body(), "$._links.curies[0].name"))
+        .isEqualTo("dons");
+    assertThat(JsonPath.<Boolean>read(authenticated.body(), "$._links.curies[0].templated"))
+        .isTrue();
+  }
+
+  @Test
+  @Req("T-09")
+  void followsTheCurieOfTheMeLinkToItsRelationPage() {
+    URI relationPage = relationPageOfTheCurie(asCamille(MediaTypes.HAL_JSON_VALUE), "me");
+
+    Http.Response page = http.get(relationPage.getRawPath(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(relationPage).hasToString(http.url(contract.path("relation", "me")));
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(page.body()).contains("<h1>Utilisateur authentifié</h1>");
+  }
+
+  @Test
+  @Req({"T-05", "T-09"})
+  void returnsTheCurieWithThePublicHostWhenXForwardedHostIsSet() {
+    UriComponentsBuilder publicHost =
+        UriComponentsBuilder.newInstance().scheme("https").host("dons.example");
+
+    Http.Response response =
+        http.get(
+            root(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic(),
+            "X-Forwarded-Proto",
+            "https",
+            "X-Forwarded-Host",
+            "dons.example");
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(relationPageOfTheCurie(response, "me"))
+        .hasToString(publicHost.cloneBuilder().path(contract.path("relation", "me")).toUriString());
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:me'].href"))
+        .isEqualTo(publicHost.cloneBuilder().path(contract.path("me")).toUriString());
+  }
+
+  @Test
+  @Req({"F-14", "H-07", "T-04"})
+  void returnsTheLoginAndRegistrationLinksOnAPublicPageWithNoCsrfFieldForAnAnonymousBrowser() {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("public, max-age=300");
+    assertThat(page.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+    assertThat(page.body())
+        .containsOnlyOnce("<a href=\"" + http.url(contract.path("login")) + "\">Se connecter</a>")
+        .containsOnlyOnce(
+            "<a href=\"" + http.url(contract.path("user-create-form")) + "\">Créer un compte</a>")
+        .doesNotContain("_csrf", "<form", "Mon profil", "Se déconnecter");
+  }
+
+  @Test
+  @Req({"F-14", "S-02", "H-10"})
+  void returnsTheProfileLinkAndTheLogoutFormWithACsrfFieldForAnAuthenticatedBrowser() {
+    Http.Response page = asCamille(BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-store");
+    assertThat(page.body())
+        .containsOnlyOnce("<a href=\"" + http.url(contract.path("me")) + "\">Mon profil</a>")
+        .containsOnlyOnce(
+            "<form method=\"post\" action=\"" + http.url(contract.path("logout")) + "\">")
+        .containsOnlyOnce("<button type=\"submit\">Se déconnecter</button>")
+        .doesNotContain("Se connecter", "Créer un compte");
+    Matcher field = TestUsers.CSRF_FIELD.matcher(page.body());
+    assertThat(field.find()).as("the hidden CSRF field").isTrue();
+    assertThat(field.group(1)).isNotBlank();
+    assertThat(page.headerValues(HttpHeaders.SET_COOKIE))
+        .singleElement()
+        .asString()
+        .startsWith(Http.CSRF_COOKIE + "=");
+  }
+
+  @Test
+  @Req({"F-14", "T-10"})
+  void returnsTheTextsOfTheAccountLinksInEnglish() {
+    Http.Response anonymous =
+        http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.ACCEPT_LANGUAGE, "en");
+    Http.Response authenticated =
+        http.get(
+            root(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            "en",
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(anonymous.code()).isEqualTo(200);
+    assertThat(anonymous.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(anonymous.body()).contains(">Log in</a>", ">Create an account</a>");
+    assertThat(authenticated.code()).isEqualTo(200);
+    assertThat(authenticated.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(authenticated.body())
+        .contains(">My profile</a>", "<button type=\"submit\">Log out</button>");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        BROWSER_ACCEPT,
+        "application/prs.hal-forms+json",
+        "application/hal+json",
+        "application/json"
+      })
+  @Req("H-10")
+  void returnsPrivateNoStoreForEachRepresentationWhenTheRequestCarriesACredential(String accept) {
+    Http.Response response = asCamille(accept);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-store");
+  }
+
+  Http.Response asCamille(String accept) {
+    return http.get(
+        root(), HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic());
+  }
+
+  /** Expands the URI template of the curie as a client does (RFC 6570, simple expansion). */
+  static URI relationPageOfTheCurie(Http.Response response, String relation) {
+    String template = JsonPath.read(response.body(), "$._links.curies[0].href");
+    return new UriTemplate(template).expand(relation);
   }
 
   private void assertOneAlternateForEachRepresentation(Http.Response response) {

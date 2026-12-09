@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriTemplate;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 
@@ -27,6 +28,7 @@ public final class Contract {
 
   private static final String HEALTH = "/actuator/health";
   private static final String UNKNOWN = "/no-such-resource";
+  private static final String SERVER_ERROR = "/error";
   private static final List<String> NOT_NEGOTIATED = List.of("/assets/**", "/actuator/**");
 
   /** One row of the contract. The path is the URI template of the file, with no context path. */
@@ -101,22 +103,36 @@ public final class Contract {
     return resources.stream().filter(row -> row.name().equals(name)).findFirst().orElseThrow();
   }
 
-  /** The request path of a resource whose URI template has no variable. */
+  /** The request path of a resource whose URI template has no path variable, with no query. */
   public String path(Resource resource) {
-    if (resource.template().contains("{")) {
+    String pattern = pathPattern(resource);
+    if (pattern.contains("{")) {
       throw new IllegalArgumentException("The path has a variable: " + resource.template());
     }
-    return local(resource.template());
+    return local(pattern);
   }
 
   public String path(String name) {
     return path(resource(name));
   }
 
+  /** The request path of a row, with one value for each variable of its template, in order. */
+  public String path(String name, Object... values) {
+    return new UriTemplate(local(pathPattern(resource(name)))).expand(values).getRawPath();
+  }
+
   /** The path part of a URI template: without the query expression. */
   public static String pathPattern(Resource resource) {
     int query = resource.template().indexOf("{?");
     return query < 0 ? resource.template() : resource.template().substring(0, query);
+  }
+
+  /**
+   * The values of the template variables of a row in a request path. Empty when the path does not
+   * fit the template.
+   */
+  public Map<String, String> variables(String name, String requestPath) {
+    return new UriTemplate(local(pathPattern(resource(name)))).match(requestPath);
   }
 
   public boolean isExempt(String pattern) {
@@ -129,6 +145,11 @@ public final class Contract {
 
   public String unknown() {
     return local(UNKNOWN);
+  }
+
+  /** The path that the server dispatches to when an error leaves Spring MVC. */
+  public String serverError() {
+    return local(SERVER_ERROR);
   }
 
   /** Puts the context path in front of a path of the application. */

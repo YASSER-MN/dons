@@ -1,0 +1,22 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}login.title{{/t}}</h1>
+{{#page.hasFailed}}
+<p role="alert">{{#t}}login.failed{{/t}}</p>
+{{/page.hasFailed}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="remember-me" value="true">
+<p>
+<label for="username">{{#t}}login.username{{/t}}</label>
+<input id="username" name="username" required autocomplete="username">
+</p>
+<p>
+<label for="password">{{#t}}login.password{{/t}}</label>
+<input id="password" name="password" type="password" required autocomplete="current-password">
+</p>
+<p><button type="submit">{{#t}}login.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

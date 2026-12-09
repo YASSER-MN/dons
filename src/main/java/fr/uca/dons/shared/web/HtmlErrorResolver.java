@@ -13,6 +13,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -52,6 +54,10 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
   @Override
   public ModelAndView resolveException(
       HttpServletRequest request, HttpServletResponse response, Object handler, Exception failure) {
+    // Left unresolved: Spring MVC throws it again and the security chain answers 401 or 403.
+    if (failure instanceof AccessDeniedException || failure instanceof AuthenticationException) {
+      return null;
+    }
     boolean prefersHtml =
         representations
             .select(new ServletWebRequest(request), ERROR_TYPES)
@@ -60,16 +66,11 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     if (!prefersHtml) {
       return null;
     }
-    HttpStatusCode status = HttpStatus.INTERNAL_SERVER_ERROR;
+    HttpStatusCode status = ErrorStatus.of(failure);
     if (failure instanceof ErrorResponse known) {
-      status = known.getStatusCode();
-      Set<HttpMethod> handled = known.getHeaders().getAllow();
-      if (!handled.isEmpty()) {
-        HttpHeaders allow = new HttpHeaders();
-        allow.setAllow(AllowedMethods.complete(handled));
-        response.setHeader(HttpHeaders.ALLOW, allow.getFirst(HttpHeaders.ALLOW));
-      }
-    } else {
+      copyAllowAndAlternates(known, status, request, response);
+    }
+    if (status.is5xxServerError()) {
       log.error("A handler failed", failure);
     }
     Locale locale = RequestContextUtils.getLocale(request);
@@ -77,9 +78,27 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
 
     // The model attributes of a controller advice do not run for an exception resolver.
-    ModelAndView page = new ModelAndView("error/error", lambdas.forLocale(locale));
+    String view = status.is5xxServerError() ? "error/5xx" : "error/4xx";
+    ModelAndView page = new ModelAndView(view, lambdas.forLocale(locale));
     page.addObject("page", new ErrorView(status.value(), titles.of(status, locale)));
     page.setStatus(status);
     return page;
+  }
+
+  private static void copyAllowAndAlternates(
+      ErrorResponse known,
+      HttpStatusCode status,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    Set<HttpMethod> handled = known.getHeaders().getAllow();
+    if (!handled.isEmpty()) {
+      HttpHeaders allow = new HttpHeaders();
+      allow.setAllow(AllowedMethods.complete(handled));
+      response.setHeader(HttpHeaders.ALLOW, allow.getFirst(HttpHeaders.ALLOW));
+    }
+    if (status.value() == HttpStatus.NOT_ACCEPTABLE.value()) {
+      AlternateLinks.of(request, known.getHeaders())
+          .forEach(link -> response.addHeader(HttpHeaders.LINK, link));
+    }
   }
 }

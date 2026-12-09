@@ -5,4 +5,15 @@
 <main>
 <h1>{{#t}}root.title{{/t}}</h1>
 <p>{{#t}}root.intro{{/t}}</p>
+{{#page.isAnonymous}}
+<p><a href="{{page.login}}">{{#t}}root.login{{/t}}</a></p>
+<p><a href="{{page.registration}}">{{#t}}root.register{{/t}}</a></p>
+{{/page.isAnonymous}}
+{{#page.isAuthenticated}}
+<p><a href="{{page.me}}">{{#t}}root.profile{{/t}}</a></p>
+<form method="post" action="{{page.logout}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<p><button type="submit">{{#t}}root.logout{{/t}}</button></p>
+</form>
+{{/page.isAuthenticated}}
 {{>layout/foot}}

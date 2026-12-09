@@ -22,7 +22,7 @@ Status values: `planned`, `done`.
 | F-11 | A registered person can group several listings of one donor into a lot for one grouped transaction. A lot never mixes donors. | planned |
 | F-12 | Two persons can exchange messages inside the platform to arrange a donation. Only the participants can read a conversation. | planned |
 | F-13 | The donor can edit a listing, mark it as given and delete it. | planned |
-| F-14 | A person can register, log in and log out. | planned |
+| F-14 | A person can register, log in and log out. | done |
 
 ## Technical
 
@@ -31,7 +31,7 @@ Status values: `planned`, `done`.
 | T-01 | The application is one executable JAR with an embedded web server. | planned |
 | T-02 | In the `dev` profile the database is embedded and in memory. `java -jar` with no argument starts this profile with demo data. | planned |
 | T-03 | In the `prod` profile the application uses a database server through environment variables. Startup fails when one is missing. | planned |
-| T-04 | The application keeps no server-side session. Any instance can answer any request. | planned |
+| T-04 | The application keeps no server-side session. Any instance can answer any request. | done |
 | T-05 | Behind a reverse proxy, links, redirects and cookies use the public scheme, host and port. Configuration alone enables this. | planned |
 | T-06 | The application works under a URL prefix with no code change. | planned |
 | T-07 | The web interface is server-rendered HTML that works with no JavaScript. | planned |
@@ -63,16 +63,16 @@ Status values: `planned`, `done`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| S-01 | Passwords are stored as bcrypt hashes only. | planned |
+| S-01 | Passwords are stored as bcrypt hashes only. | done |
 | S-02 | Each state-changing request from a browser carries a CSRF token. | planned |
 | S-03 | HTML templates escape all output. | planned |
 | S-04 | SQL uses bound parameters only. | planned |
 | S-05 | Each write checks the owner on the server: donor, participant or creator. | planned |
-| S-06 | A redirect target taken from the request is a local path only. | planned |
-| S-07 | The login answer is the same for an unknown user and for a wrong password. | planned |
-| S-08 | The authentication cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS. | planned |
+| S-06 | A redirect target taken from the request is a local path only. | done |
+| S-07 | The login answer is the same for an unknown user and for a wrong password. | done |
+| S-08 | The authentication cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS. | done |
 | S-09 | A request binds to an input record only. No domain object is bound from a request. | planned |
-| S-10 | Responses carry `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`. | planned |
+| S-10 | Responses carry `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`. | done |
 | S-11 | Spring Boot's default user is never created. In the `prod` profile, the application creates no account by itself. | done |
 
 ## Delivery

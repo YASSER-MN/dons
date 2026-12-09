@@ -1,0 +1,102 @@
+package fr.uca.dons.shared.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class RelationTest extends FunctionalTest {
+
+  @Test
+  @Req({"T-09", "H-07"})
+  void returnsTheRelationPageInFrenchWithTheCacheOfTheRow() {
+    Http.Response french = http.get(me(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(french.code()).isEqualTo(200);
+    assertThat(french.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(french.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(french.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(french.headerValues(HttpHeaders.ETAG)).isEmpty();
+    assertThat(french.body())
+        .contains("<html lang=\"fr\">", "<h1>Utilisateur authentifié</h1>")
+        .containsOnlyOnce("<h1>")
+        .contains("<p>Ce lien mène au profil de la personne authentifiée.");
+  }
+
+  @Test
+  @Req({"T-09", "T-10"})
+  void returnsTheRelationPageInEnglishWhenAcceptLanguageIsEnglish() {
+    Http.Response english =
+        http.get(me(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.ACCEPT_LANGUAGE, "en");
+
+    assertThat(english.code()).isEqualTo(200);
+    assertThat(english.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(english.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(english.body())
+        .contains(
+            "<html lang=\"en\">",
+            "<h1>Authenticated user</h1>",
+            "<p>This link leads to the profile of the authenticated person.");
+  }
+
+  @Test
+  @Req("H-10")
+  void returnsPrivateNoCacheForAnAuthenticatedUser() {
+    Http.Response authenticated =
+        http.get(
+            me(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(authenticated.code()).isEqualTo(200);
+    assertThat(authenticated.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(authenticated.body()).contains("<h1>Utilisateur authentifié</h1>");
+  }
+
+  @Test
+  @Req("H-07")
+  void returnsTheHeadersOfGetAndNoBodyOnHead() {
+    Http.Response head = http.head(me(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(head.code()).isEqualTo(200);
+    assertThat(head.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(head.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("public, max-age=86400");
+    assertThat(head.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(head.body()).isEmpty();
+  }
+
+  @Test
+  @Req("H-11")
+  void returns404ForAnUnknownRelation() {
+    Http.Response response =
+        http.get(contract.path("relation", "no-such-relation"), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(404);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(response.body()).contains("<h1>Non trouvé</h1>");
+  }
+
+  @Test
+  @Req("T-04")
+  void setsNoCookieOnAnonymousGet() {
+    Http.Response response = http.get(me(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+  }
+
+  private String me() {
+    return contract.path("relation", "me");
+  }
+}

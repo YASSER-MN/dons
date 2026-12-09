@@ -19,8 +19,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.context.request.NativeWebRequest;
 
+/** The entry resource. Other features link to it through the public handler. */
 @Controller
-class RootController {
+public class RootController {
 
   private static final List<MediaType> API_TYPES =
       List.of(MediaTypes.HAL_FORMS_JSON, MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
@@ -29,9 +30,13 @@ class RootController {
   private static final long VERSION = 0;
 
   private final Representations representations;
+  private final Validators validators;
+  private final AccountLinks accounts;
 
-  RootController(Representations representations) {
+  RootController(Representations representations, Validators validators, AccountLinks accounts) {
     this.representations = representations;
+    this.validators = validators;
+    this.accounts = accounts;
   }
 
   @GetMapping(path = "/", produces = MediaType.TEXT_HTML_VALUE)
@@ -41,9 +46,9 @@ class RootController {
       HttpServletRequest servletRequest,
       HttpServletResponse response,
       Model model) {
-    RootView view = view();
+    RootView view = view(currentUser(servletRequest));
     describe(response, servletRequest, locale, view, MediaTypes.HAL_FORMS_JSON);
-    if (request.checkNotModified(Validators.weak(VERSION, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.weak(VERSION, view, MediaType.TEXT_HTML, locale))) {
       return null;
     }
     model.addAttribute("page", view);
@@ -57,28 +62,50 @@ class RootController {
         MediaTypes.HAL_JSON_VALUE,
         MediaType.APPLICATION_JSON_VALUE
       })
-  ResponseEntity<RepresentationModel<?>> resource(
+  public ResponseEntity<RepresentationModel<?>> resource(
       Locale locale,
       NativeWebRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse response) {
-    RootView view = view();
+    Link me = currentUser(servletRequest);
+    RootView view = view(me);
     MediaType selected =
         representations
             .select(request, API_TYPES)
             .orElseThrow(() -> new IllegalStateException("The mapping accepted no type."));
     describe(response, servletRequest, locale, view, MediaType.TEXT_HTML);
-    if (request.checkNotModified(Validators.strong(VERSION, view, selected, locale))) {
+    if (request.checkNotModified(validators.strong(VERSION, view, selected, locale))) {
       return null;
     }
-    return ResponseEntity.ok()
-        .contentType(selected)
-        .body(new RepresentationModel<>(Link.of(view.self(), IanaLinkRelations.SELF)));
+    RepresentationModel<?> model =
+        new RepresentationModel<>(
+            accounts.withRegistration(Link.of(view.self(), IanaLinkRelations.SELF)));
+    if (me != null) {
+      model.add(me);
+    }
+    return ResponseEntity.ok().contentType(selected).body(model);
   }
 
-  private static RootView view() {
+  /** A link appears only when the user can follow it: an anonymous request gets none. */
+  private Link currentUser(HttpServletRequest request) {
+    return request.getUserPrincipal() == null ? null : accounts.toTheCurrentUser();
+  }
+
+  private RootView view(Link me) {
+    String self =
+        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString();
+    if (me == null) {
+      return new RootView(
+          self,
+          null,
+          accounts.ofTheLoginPage().toString(),
+          accounts.ofTheRegistrationForm().toString(),
+          null,
+          true,
+          false);
+    }
     return new RootView(
-        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString());
+        self, me.getHref(), null, null, accounts.ofTheLogoutAction().toString(), false, true);
   }
 
   /** Sets the headers that a 200 and a 304 share. They must be set before the conditional check. */
@@ -88,9 +115,10 @@ class RootController {
       Locale locale,
       RootView view,
       MediaType otherRepresentation) {
+    // The page of an authenticated user holds a CSRF token: no cache may keep it.
     response.setHeader(
         HttpHeaders.CACHE_CONTROL,
-        Credentials.arePresentIn(request) ? "private, no-cache" : "public, max-age=300");
+        Credentials.arePresentIn(request) ? "private, no-store" : "public, max-age=300");
     response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
     response.addHeader(
         HttpHeaders.LINK,

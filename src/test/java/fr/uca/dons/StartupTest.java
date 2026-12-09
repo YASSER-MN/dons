@@ -21,6 +21,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Profiles;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -28,10 +29,13 @@ class StartupTest {
 
   private static final Map<String, String> PROD_VARIABLES =
       Map.of(
-          "DONS_DB_URL", "jdbc:h2:mem:dons-prod-check;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+          "DONS_DB_URL",
+              "jdbc:h2:mem:dons-prod-check;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
           "DONS_DB_USER", "dons",
           "DONS_DB_PASSWORD", "not-a-secret",
-          "DONS_AUTH_KEY", "not-a-secret");
+          "DONS_AUTH_KEY", "not-a-secret-not-a-secret-not-a-secret");
+
+  private static final String KEY_OF_31_CHARACTERS = "short-key-of-31-characters-0000";
 
   @Test
   @Req({"T-01", "T-02"})
@@ -62,6 +66,13 @@ class StartupTest {
       assertThat(health.body()).contains("\"status\":\"UP\"");
       assertThat(context.getBeansOfType(InMemoryUserDetailsManager.class)).isEmpty();
       assertThat(flywayLocations(context)).isNotEmpty().doesNotContain("classpath:db/seed");
+      assertThat(
+              context
+                  .getBean(JdbcClient.class)
+                  .sql("select count(*) from users")
+                  .query(Long.class)
+                  .single())
+          .isEqualTo(0L);
     }
   }
 
@@ -102,6 +113,40 @@ class StartupTest {
   }
 
   @Test
+  @Req("T-03")
+  void namesEveryMissingProdVariableInOneMessageInAFixedOrder() {
+    assertThatThrownBy(() -> TestApplication.start("--spring.profiles.active=prod").close())
+        .hasMessageContaining("DONS_DB_URL, DONS_DB_USER, DONS_DB_PASSWORD, DONS_AUTH_KEY");
+  }
+
+  @Test
+  @Req("T-03")
+  void stopsAtStartupWhenTheAuthKeyIsShorterThan32Characters() {
+    assertThatThrownBy(() -> TestApplication.start(prodArgumentsWithTheShortKey()).close())
+        .hasMessageContaining("DONS_AUTH_KEY")
+        .hasMessageContaining("32");
+  }
+
+  @Test
+  @Req("T-03")
+  void keepsTheAuthKeyOutOfTheStartupMessageWhenItIsTooShort(CapturedOutput output) {
+    assertThatThrownBy(() -> TestApplication.start(prodArgumentsWithTheShortKey()).close())
+        .hasMessageNotContaining("short-key");
+    assertThat(output.getAll()).doesNotContain("short-key");
+  }
+
+  @Test
+  @Req("S-11")
+  void setsNoPasswordOfTheDefaultUser() {
+    try (ConfigurableApplicationContext dev = TestApplication.start()) {
+      assertThat(dev.getEnvironment().containsProperty("spring.security.user.password")).isFalse();
+    }
+    try (ConfigurableApplicationContext prod = TestApplication.start(prodArguments(null))) {
+      assertThat(prod.getEnvironment().containsProperty("spring.security.user.password")).isFalse();
+    }
+  }
+
+  @Test
   @Req("S-11")
   void logsNoGeneratedPasswordAndCreatesNoDefaultAccountAtStartup(CapturedOutput output) {
     try (ConfigurableApplicationContext context = TestApplication.start()) {
@@ -133,6 +178,13 @@ class StartupTest {
             PROD_VARIABLES.entrySet().stream()
                 .filter(variable -> !variable.getKey().equals(missing))
                 .map(variable -> "--" + variable.getKey() + "=" + variable.getValue()))
+        .toArray(String[]::new);
+  }
+
+  private static String[] prodArgumentsWithTheShortKey() {
+    return Stream.concat(
+            Arrays.stream(prodArguments("DONS_AUTH_KEY")),
+            Stream.of("--DONS_AUTH_KEY=" + KEY_OF_31_CHARACTERS))
         .toArray(String[]::new);
   }
 

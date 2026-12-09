@@ -15,7 +15,7 @@ import org.springframework.web.context.request.NativeWebRequest;
  * applies when it writes a body. A handler needs the type early: the entity tag depends on it.
  */
 @Component
-class Representations {
+public class Representations {
 
   private final ContentNegotiationManager negotiation;
 
@@ -28,7 +28,7 @@ class Representations {
    * when the request accepts none of them or when its Accept header does not parse. The order of
    * the producible types breaks a tie.
    */
-  Optional<MediaType> select(NativeWebRequest request, List<MediaType> producible) {
+  public Optional<MediaType> select(NativeWebRequest request, List<MediaType> producible) {
     List<MediaType> acceptable;
     try {
       acceptable = negotiation.resolveMediaTypes(request);

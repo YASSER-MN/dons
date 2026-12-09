@@ -1,0 +1,13 @@
+package fr.uca.dons.identity.domain;
+
+import java.time.Instant;
+import java.util.UUID;
+
+// The version is null until the user is stored for the first time.
+public record User(
+    UUID id,
+    Username username,
+    String displayName,
+    String passwordHash,
+    Instant registeredAt,
+    Long version) {}

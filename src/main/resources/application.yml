@@ -7,6 +7,9 @@ spring:
     locale: fr
   messages:
     fallback-to-system-locale: false
+  mustache:
+    servlet:
+      expose-request-attributes: true
   flyway:
     locations: classpath:db/migration/common,classpath:db/migration/{vendor}
 server:
@@ -25,6 +28,9 @@ spring:
     url: jdbc:h2:mem:dons;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
   flyway:
     locations: classpath:db/migration/common,classpath:db/migration/{vendor},classpath:db/seed
+dons:
+  auth:
+    key: dev-only-key-not-a-secret-0123456789
 ---
 spring:
   config:
@@ -34,6 +40,9 @@ spring:
     url: jdbc:h2:mem:dons-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
   flyway:
     locations: classpath:db/migration/common,classpath:db/migration/{vendor},classpath:db/testdata
+dons:
+  auth:
+    key: test-only-key-not-a-secret-0123456789
 ---
 spring:
   config:

@@ -1,0 +1,29 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}registration.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<p>
+<label for="username">{{#t}}registration.username{{/t}}</label>
+<input id="username" name="username" value="{{page.username}}" required maxlength="30" autocomplete="username">
+</p>
+<p>
+<label for="displayName">{{#t}}registration.displayName{{/t}}</label>
+<input id="displayName" name="displayName" value="{{page.displayName}}" required maxlength="60" autocomplete="name">
+</p>
+<p>
+<label for="password">{{#t}}registration.password{{/t}}</label>
+<input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+</p>
+<p><button type="submit">{{#t}}registration.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

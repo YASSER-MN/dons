@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 
 /** What the application reads as a credential in a request, valid or not. */
-final class Credentials {
+public final class Credentials {
 
   static final String AUTH_COOKIE = "dons-auth";
 
@@ -25,7 +25,12 @@ final class Credentials {
   }
 
   /** A response to such a request may depend on the user: a shared cache must not store it. */
-  static boolean arePresentIn(HttpServletRequest request) {
+  public static boolean arePresentIn(HttpServletRequest request) {
     return request.getHeader(HttpHeaders.AUTHORIZATION) != null || hasAuthCookie(request);
+  }
+
+  /** The Cache-Control of a public resource: its anonymous policy only for a request with none. */
+  public static String cachePolicy(HttpServletRequest request, String anonymousPolicy) {
+    return arePresentIn(request) ? "private, no-cache" : anonymousPolicy;
   }
 }

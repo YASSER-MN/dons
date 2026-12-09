@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -12,8 +13,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 class RootCsrfTest extends FunctionalTest {
-
-  private static final String AUTH_COOKIE = Http.AUTH_COOKIE + "=not-a-valid-token";
 
   @Test
   @Req("S-02")
@@ -63,18 +62,39 @@ class RootCsrfTest extends FunctionalTest {
   @Req("S-02")
   void returns403WhenADeleteWithTheAuthCookieCarriesNoToken() {
     Http.Response response =
-        http.send(HttpMethod.DELETE, contract.path("root"), null, HttpHeaders.COOKIE, AUTH_COOKIE);
+        http.send(HttpMethod.DELETE, contract.path("root"), null, HttpHeaders.COOKIE, authCookie());
 
     assertThat(response.code()).isEqualTo(403);
+    assertThat(response.headerValues(HttpHeaders.SET_COOKIE))
+        .as("a valid cookie is not cleared")
+        .noneMatch(cookie -> cookie.startsWith(Http.AUTH_COOKIE));
   }
 
   @Test
   @Req({"S-02", "H-10"})
-  void returns200WithPrivateNoCacheWhenAGetCarriesTheAuthCookieAndNoToken() {
-    Http.Response response = http.get(contract.path("root"), HttpHeaders.COOKIE, AUTH_COOKIE);
+  void returns200WithPrivateNoStoreWhenAGetCarriesTheAuthCookieAndNoToken() {
+    Http.Response response = http.get(contract.path("root"), HttpHeaders.COOKIE, authCookie());
 
     assertThat(response.code()).isEqualTo(200);
-    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-store");
+    assertThat(response.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
     assertThat(response.body()).contains("_links");
+  }
+
+  @Test
+  @Req("S-02")
+  void keepsTheCsrfTokenOfAnOpenFormWhenARequestCarriesTheAuthCookie() {
+    String authCookie = authCookie();
+    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
+
+    Http.Response response =
+        http.get(contract.path("root"), HttpHeaders.COOKIE, authCookie + "; " + open.cookie());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+  }
+
+  private String authCookie() {
+    return TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE));
   }
 }

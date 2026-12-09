@@ -20,6 +20,7 @@ public final class Http {
 
   public static final String VARY = "Accept, Accept-Language, Cookie, Authorization";
   public static final String AUTH_COOKIE = "dons-auth";
+  public static final String CSRF_COOKIE = "XSRF-TOKEN";
 
   /** A response with the body as text. An empty body is the empty string. */
   public record Response(HttpStatusCode status, HttpHeaders headers, String body) {

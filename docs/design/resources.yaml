@@ -20,6 +20,7 @@
 #
 # Every negotiated response also carries: Vary: Accept, Accept-Language, Cookie, Authorization
 # Every resource can also answer 403 to a state-changing browser request with no valid CSRF token.
+# Every resource can also answer 401 with WWW-Authenticate to wrong HTTP Basic credentials, and 500 to a server failure.
 
 x-media:
   api: &api [application/prs.hal-forms+json, application/hal+json, application/json]
@@ -49,7 +50,7 @@ resources:
     methods: [GET, HEAD]
     media: *page
     auth: public
-    cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
+    cache: {anonymous: "public, max-age=300", authenticated: "private, no-store"}
     etag: *item
     statuses: [200, 304, 406]
     status: done
@@ -64,8 +65,8 @@ resources:
     auth: public
     cache: *form
     etag: *none
-    statuses: [201, 400, 405, 409, 415, 422]
-    status: planned
+    statuses: [201, 400, 406, 409, 415, 422]
+    status: done
 
   - name: user-create-form
     path: /users/form
@@ -75,8 +76,8 @@ resources:
     auth: public
     cache: *form
     etag: *none
-    statuses: [200, 303, 409, 422]
-    status: planned
+    statuses: [200, 303, 406, 409, 415, 422]
+    status: done
 
   - name: user
     path: /users/{id}
@@ -86,7 +87,7 @@ resources:
     cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
     etag: *item
     statuses: [200, 304, 404, 406]
-    status: planned
+    status: done
 
   - name: me
     path: /me
@@ -96,29 +97,29 @@ resources:
     cache: {anonymous: none, authenticated: "private, no-store"}
     etag: *none
     statuses: [303, 307, 401]
-    status: planned
+    status: done
 
   - name: login
-    path: /login
+    path: /login{?ref,error}
     methods: [GET, HEAD, POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
     auth: public
     cache: *form
     etag: *none
-    statuses: [200, 303]
-    status: planned
+    statuses: [200, 303, 406, 415]
+    status: done
 
   - name: logout
     path: /logout
     methods: [POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
-    auth: user
+    auth: public
     cache: *form
     etag: *none
-    statuses: [303, 403, 405]
-    status: planned
+    statuses: [303, 415]
+    status: done
 
   # Listings
 
@@ -510,8 +511,8 @@ resources:
     auth: public
     cache: *vocabulary
     etag: *none
-    statuses: [200, 404]
-    status: planned
+    statuses: [200, 404, 406]
+    status: done
 
   - name: problem
     path: /problems/{code}
@@ -520,5 +521,5 @@ resources:
     auth: public
     cache: *vocabulary
     etag: *none
-    statuses: [200, 404]
-    status: planned
+    statuses: [200, 404, 406]
+    status: done

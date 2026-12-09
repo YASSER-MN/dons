@@ -1,11 +1,17 @@
 package fr.uca.dons.shared.web;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.config.EnableHypermediaSupport;
 import org.springframework.hateoas.config.EnableHypermediaSupport.HypermediaType;
+import org.springframework.hateoas.mediatype.MessageResolver;
+import org.springframework.hateoas.mediatype.hal.forms.HalFormsConfiguration;
 import org.springframework.http.MediaType;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.accept.ContentNegotiationStrategy;
@@ -17,6 +23,26 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 @EnableHypermediaSupport(type = {HypermediaType.HAL, HypermediaType.HAL_FORMS})
 class NegotiationConfig implements WebMvcConfigurer {
+
+  /**
+   * The titles and prompts of the form templates, from the bundle `rest-messages`. A missing
+   * language gives the default bundle, never the locale of the machine.
+   */
+  @Bean
+  @Primary
+  MessageResolver formTemplateMessages() {
+    ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
+    messages.setBasename("rest-messages");
+    messages.setDefaultCharset(StandardCharsets.UTF_8);
+    messages.setFallbackToSystemLocale(false);
+    return MessageResolver.of(messages);
+  }
+
+  /** The first template of a document gets the key `default`. A later one keeps its own name. */
+  @Bean
+  HalFormsConfiguration formTemplateNames() {
+    return new HalFormsConfiguration().withDefaultSingleTemplate(true);
+  }
 
   @Override
   public void configureContentNegotiation(ContentNegotiationConfigurer configurer) {

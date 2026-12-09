@@ -17,7 +17,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
-@Import(FailingController.class)
+@Import({
+  FailingController.class,
+  ServerErrorSource.class,
+  FailingFilter.class,
+  JsonOnlyController.class
+})
 class ErrorTest extends FunctionalTest {
 
   @Test
@@ -26,8 +31,8 @@ class ErrorTest extends FunctionalTest {
     Http.Response api = http.get(contract.unknown());
     Http.Response browser = http.get(contract.unknown(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
-    assertProblem(api, 404, "Ressource introuvable");
-    assertPage(browser, 404, "Ressource introuvable");
+    assertProblem(api, 404, "Non trouvé");
+    assertPage(browser, 404, "Non trouvé");
   }
 
   @Test
@@ -52,7 +57,22 @@ class ErrorTest extends FunctionalTest {
     Http.Response api =
         http.get(contract.path("root"), HttpHeaders.ACCEPT, MediaType.APPLICATION_XML_VALUE);
 
-    assertProblem(api, 406, "Représentation non disponible");
+    assertProblem(api, 406, "Non acceptable");
+  }
+
+  @Test
+  @Req("H-05")
+  void returns406AsHtmlWithOneLinkAlternateForEachRepresentation() {
+    String path = contract.local(JsonOnlyController.PATH);
+
+    Http.Response browser = http.get(path, HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
+
+    assertPage(browser, 406, "Non acceptable");
+    String target = "<" + http.url(path) + ">";
+    assertThat(browser.headerValues(HttpHeaders.LINK))
+        .containsExactlyInAnyOrder(
+            target + ";rel=\"alternate\";type=\"application/hal+json\"",
+            target + ";rel=\"alternate\";type=\"application/json\"");
   }
 
   @Test
@@ -62,8 +82,8 @@ class ErrorTest extends FunctionalTest {
     Http.Response browser =
         http.get(contract.local(FailingController.PATH), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
-    assertProblem(api, 500, "Erreur interne");
-    assertPage(browser, 500, "Erreur interne");
+    assertProblem(api, 500, "Erreur interne du serveur");
+    assertPage(browser, 500, "Erreur interne du serveur");
     for (Http.Response response : List.of(api, browser)) {
       assertThat(response.body())
           .doesNotContain(FailingController.SECRET, "Exception", "fr.uca.dons", "\tat ");
@@ -96,9 +116,9 @@ class ErrorTest extends FunctionalTest {
             "en");
 
     assertThat(api.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
-    assertThat(JsonPath.<String>read(api.body(), "$.title")).isEqualTo("Resource not found");
+    assertThat(JsonPath.<String>read(api.body(), "$.title")).isEqualTo("Not Found");
     assertThat(browser.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
-    assertThat(browser.body()).contains("<html lang=\"en\">", "Resource not found");
+    assertThat(browser.body()).contains("<html lang=\"en\">", "<h1>Not Found</h1>");
   }
 
   @Test
@@ -112,7 +132,65 @@ class ErrorTest extends FunctionalTest {
 
     Http.Response browser = http.get(contract.unknown(), HttpHeaders.ACCEPT, accept);
 
-    assertPage(browser, 404, "Ressource introuvable");
+    assertPage(browser, 404, "Non trouvé");
+  }
+
+  @Test
+  @Req("H-13")
+  void returnsTheHtmlErrorPageOnTheErrorPathOfTheServer() {
+    Http.Response browser =
+        http.get(contract.local(ServerErrorSource.PATH), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertPage(browser, 409, "Conflit");
+    assertThat(browser.body()).doesNotContain(FailingController.SECRET);
+  }
+
+  @Test
+  @Req("H-13")
+  void returnsAProblemDocumentOnTheErrorPathOfTheServer() {
+    Http.Response api = http.get(contract.local(ServerErrorSource.PATH));
+
+    assertProblem(api, 409, "Conflit");
+    assertThat(api.body()).doesNotContain(FailingController.SECRET);
+  }
+
+  @Test
+  @Req("H-13")
+  void returns500WithNoDetailOfTheExceptionWhenAFilterFails() {
+    Http.Response api = http.get(contract.local(FailingFilter.PATH));
+    Http.Response browser =
+        http.get(contract.local(FailingFilter.PATH), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertProblem(api, 500, "Erreur interne du serveur");
+    assertPage(browser, 500, "Erreur interne du serveur");
+    for (Http.Response response : List.of(api, browser)) {
+      assertThat(response.body())
+          .doesNotContain(FailingController.SECRET, "Exception", "fr.uca.dons", "\tat ");
+    }
+  }
+
+  @Test
+  @Req("H-13")
+  void returns404WhenAClientAsksForTheErrorPathOfTheServer() {
+    Http.Response api = http.get(contract.serverError());
+    Http.Response browser = http.get(contract.serverError(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertProblem(api, 404, "Non trouvé");
+    assertPage(browser, 404, "Non trouvé");
+  }
+
+  @Test
+  @Req("H-13")
+  void permitsTheErrorDispatchOfAWriteWithNoCredentials() {
+    Http.Response api =
+        http.send(
+            HttpMethod.POST,
+            contract.local(ServerErrorSource.PATH),
+            "{}",
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE);
+
+    assertProblem(api, 409, "Conflit");
   }
 
   private static void assertProblem(Http.Response response, int status, String title) {
