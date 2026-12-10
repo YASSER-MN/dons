@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -58,6 +59,8 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     if (failure instanceof AccessDeniedException || failure instanceof AuthenticationException) {
       return null;
     }
+    HttpStatusCode status = ErrorStatus.of(failure);
+    logServerFailure(status, request, failure);
     boolean prefersHtml =
         representations
             .select(new ServletWebRequest(request), ERROR_TYPES)
@@ -66,23 +69,28 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     if (!prefersHtml) {
       return null;
     }
-    HttpStatusCode status = ErrorStatus.of(failure);
+    Locale locale = RequestContextUtils.getLocale(request);
+    ErrorHeaders.replaceHandlerHeaders(response, locale);
     if (failure instanceof ErrorResponse known) {
       copyAllowAndAlternates(known, status, request, response);
     }
-    if (status.is5xxServerError()) {
-      log.error("A handler failed", failure);
-    }
-    Locale locale = RequestContextUtils.getLocale(request);
-    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
 
     // The model attributes of a controller advice do not run for an exception resolver.
-    String view = status.is5xxServerError() ? "error/5xx" : "error/4xx";
-    ModelAndView page = new ModelAndView(view, lambdas.forLocale(locale));
+    ModelAndView page = new ModelAndView("error/page", lambdas.forLocale(locale));
     page.addObject("page", new ErrorView(status.value(), titles.of(status, locale)));
     page.setStatus(status);
     return page;
+  }
+
+  /**
+   * Tomcat already logs a failure that leads to the error dispatch, with its cause. The line holds
+   * the method and the path as sent: the query, the headers and the body stay out of the log.
+   */
+  private static void logServerFailure(
+      HttpStatusCode status, HttpServletRequest request, Exception failure) {
+    if (status.is5xxServerError() && request.getDispatcherType() != DispatcherType.ERROR) {
+      log.error("A handler failed: {} {}", request.getMethod(), request.getRequestURI(), failure);
+    }
   }
 
   private static void copyAllowAndAlternates(

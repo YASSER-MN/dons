@@ -3,12 +3,9 @@ package fr.uca.dons.shared.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -35,8 +32,6 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 @RestControllerAdvice
 class ApiErrorAdvice extends ResponseEntityExceptionHandler {
 
-  private static final Logger log = LoggerFactory.getLogger(ApiErrorAdvice.class);
-
   private final ErrorTitles titles;
   private final MessageSource messages;
   private final BrokenRules brokenRules;
@@ -58,11 +53,7 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<Object> unexpected(Exception exception, WebRequest request) {
-    HttpStatusCode status = ErrorStatus.of(exception);
-    if (status.is5xxServerError()) {
-      log.error("A handler failed", exception);
-    }
-    return createResponseEntity(null, new HttpHeaders(), status, request);
+    return createResponseEntity(null, new HttpHeaders(), ErrorStatus.of(exception), request);
   }
 
   // Each exception that the base class routes and this class does not override, every
@@ -120,13 +111,8 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
   private static ResponseEntity<Object> answer(
       ProblemDetail problem, HttpHeaders headers, WebRequest request) {
     ServletWebRequest servlet = (ServletWebRequest) request;
-    Locale locale = locale(request);
     HttpStatusCode status = HttpStatusCode.valueOf(problem.getStatus());
-    HttpServletResponse response = servlet.getResponse();
-    // Set on the servlet response: a value of the response entity would be added to the value
-    // that a handler set before it failed.
-    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
+    ErrorHeaders.replaceHandlerHeaders(servlet.getResponse(), locale(request));
 
     HttpHeaders added = new HttpHeaders();
     Set<HttpMethod> handled = headers.getAllow();
