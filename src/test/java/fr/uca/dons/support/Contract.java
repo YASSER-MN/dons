@@ -5,6 +5,7 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpMethod;
@@ -31,12 +32,16 @@ public final class Contract {
   private static final String SERVER_ERROR = "/error";
   private static final List<String> NOT_NEGOTIATED = List.of("/assets/**", "/actuator/**");
 
+  /** The value of {@code consumes} for a method that takes no body. */
+  private static final String NO_BODY = "none";
+
   /** One row of the contract. The path is the URI template of the file, with no context path. */
   public record Resource(
       String name,
       String template,
       List<HttpMethod> methods,
       List<MediaType> media,
+      Map<HttpMethod, MediaType> consumes,
       String anonymousCache,
       String authenticatedCache,
       String htmlTag,
@@ -78,11 +83,19 @@ public final class Contract {
   private static Resource row(Map<String, Object> row) {
     Map<String, String> cache = (Map<String, String>) row.get("cache");
     Map<String, String> etag = (Map<String, String>) row.get("etag");
+    Map<HttpMethod, MediaType> consumes = new LinkedHashMap<>();
+    ((Map<String, String>) row.getOrDefault("consumes", Map.of()))
+        .forEach((method, type) -> {
+          if (!type.equals(NO_BODY)) {
+            consumes.put(HttpMethod.valueOf(method), MediaType.parseMediaType(type));
+          }
+        });
     return new Resource(
         (String) row.get("name"),
         (String) row.get("path"),
         ((List<String>) row.get("methods")).stream().map(HttpMethod::valueOf).toList(),
         ((List<String>) row.get("media")).stream().map(MediaType::parseMediaType).toList(),
+        Map.copyOf(consumes),
         cache.get("anonymous"),
         cache.get("authenticated"),
         etag.get("html"),

@@ -4,14 +4,22 @@ import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import fr.uca.dons.shared.web.PathPatterns;
 import jakarta.servlet.ServletRequest;
+import java.lang.reflect.AnnotatedElement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,11 +29,16 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.WebRequest;
 
 @AnalyzeClasses(packages = "fr.uca.dons", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -66,6 +79,74 @@ class ArchitectureTest {
         .notHaveRawType(assignableTo(Set.class))
         .andShould()
         .notHaveRawType(assignableTo(Map.class))
+        .check(classes);
+  }
+
+  /**
+   * An id is a lower-case UUID on every path, so {@code /users/form} never matches {@code {id}}.
+   */
+  @ArchTest
+  static void everyIdPathVariableUsesTheUuidPattern(JavaClasses classes) {
+    String required = "{id:" + PathPatterns.UUID + "}";
+    classes()
+        .should(
+            new ArchCondition<JavaClass>("map each {id} path variable as " + required) {
+              @Override
+              public void check(JavaClass mapped, ConditionEvents events) {
+                Class<?> type = mapped.reflect();
+                List<AnnotatedElement> elements = new ArrayList<>();
+                elements.add(type);
+                elements.addAll(Arrays.asList(type.getDeclaredMethods()));
+                for (AnnotatedElement element : elements) {
+                  RequestMapping mapping =
+                      AnnotatedElementUtils.findMergedAnnotation(element, RequestMapping.class);
+                  if (mapping == null) {
+                    continue;
+                  }
+                  for (String path : mapping.path()) {
+                    String others = path.replace(required, "");
+                    if (others.contains("{id}") || others.contains("{id:")) {
+                      events.add(SimpleConditionEvent.violated(mapped, element + " maps " + path));
+                    }
+                  }
+                }
+              }
+            })
+        .check(classes);
+  }
+
+  /**
+   * The generated {@code toString} of a record prints every component into logs and error pages. It
+   * is a final method of the class file; an own {@code toString} is not final.
+   */
+  @ArchTest
+  static void recordsWithASecretComponentDeclareToString(JavaClasses classes) {
+    List<String> secretWords = List.of("hash", "password", "secret", "token");
+    classes()
+        .should(
+            new ArchCondition<JavaClass>("declare toString when a record has a secret component") {
+              @Override
+              public void check(JavaClass record, ConditionEvents events) {
+                if (!record.isRecord()) {
+                  return;
+                }
+                Class<?> type = record.reflect();
+                boolean holdsASecret =
+                    Arrays.stream(type.getRecordComponents())
+                        .map(component -> component.getName().toLowerCase(Locale.ROOT))
+                        .anyMatch(name -> secretWords.stream().anyMatch(name::contains));
+                boolean ownToString =
+                    record
+                        .tryGetMethod("toString")
+                        .filter(method -> !method.getModifiers().contains(JavaModifier.FINAL))
+                        .isPresent();
+                if (holdsASecret && !ownToString) {
+                  events.add(
+                      SimpleConditionEvent.violated(
+                          record, record.getName() + " prints its secret components"));
+                }
+              }
+            })
         .check(classes);
   }
 

@@ -4,19 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.Contract.Resource;
+import fr.uca.dons.support.ContractHeader;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestApplication;
 import fr.uca.dons.support.TestUsers;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -29,6 +38,20 @@ class ContractConformanceTest extends FunctionalTest {
 
   private static final List<HttpMethod> READS = List.of(HttpMethod.GET, HttpMethod.HEAD);
 
+  /** A media type that no resource of the application offers. */
+  private static final String NOT_OFFERED = "application/x-not-offered";
+
+  private static final String NOT_TAKEN = "application/x-not-taken";
+
+  private static final String NO_TAG = "none";
+
+  /**
+   * The statuses of the header that a request can meet before the media type is checked: the
+   * credentials, the CSRF token, the method. The 400 and 413 of a syntax error stay out, so that a
+   * wrong answer to an unknown media type still fails.
+   */
+  private static final List<Integer> STATUSES_BEFORE_NEGOTIATION = List.of(401, 403, 405);
+
   /**
    * One value for each path variable of a row: the fixture user camille, a relation and a problem
    * type that the application documents.
@@ -39,9 +62,12 @@ class ContractConformanceTest extends FunctionalTest {
           "relation", List.of("me"),
           "problem", List.of("validation"));
 
-  @Autowired
-  @Qualifier("requestMappingHandlerMapping")
-  private RequestMappingHandlerMapping mappings;
+  private final RequestMappingHandlerMapping mappings;
+
+  ContractConformanceTest(
+      @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings) {
+    this.mappings = mappings;
+  }
 
   @Test
   @Req({"T-08", "H-07"})
@@ -57,7 +83,7 @@ class ContractConformanceTest extends FunctionalTest {
               .as("%s %s as %s", method, resource.name(), type)
               .isEqualTo(200);
           assertThat(response.contentType().equalsTypeAndSubtype(type)).isTrue();
-          if (resource.tagStrength(type).equals("none")) {
+          if (resource.tagStrength(type).equals(NO_TAG)) {
             assertThat(response.headerValues(HttpHeaders.ETAG))
                 .as("ETag of %s as %s", resource.name(), type)
                 .isEmpty();
@@ -129,13 +155,114 @@ class ContractConformanceTest extends FunctionalTest {
       }
       // A row with no GET proves its 406 in its own test: the probe here is a GET.
       if (resource.statuses().contains(406) && resource.methods().contains(HttpMethod.GET)) {
-        Http.Response response =
-            http.get(pathOf(resource), HttpHeaders.ACCEPT, "application/x-not-offered");
+        Http.Response response = http.get(pathOf(resource), HttpHeaders.ACCEPT, NOT_OFFERED);
 
         assertThat(response.code()).as(resource.name()).isEqualTo(406);
         assertThat(response.headerValues(HttpHeaders.LINK)).hasSameSizeAs(resource.media());
       }
     }
+  }
+
+  @Test
+  @Req("H-05")
+  void returnsAStatusOfTheContractWhenNoHandlerGivesTheAcceptedType() {
+    for (Resource resource : contract.done()) {
+      for (HttpMethod method : resource.methods()) {
+        MediaType contentType = resource.consumes().get(method);
+        // An empty object and an empty form hold no field: they create nothing.
+        Http.Response response =
+            contentType == null
+                ? http.send(method, pathOf(resource), null, HttpHeaders.ACCEPT, NOT_OFFERED)
+                : sendWithToken(
+                    method,
+                    resource,
+                    MediaType.APPLICATION_JSON.equalsTypeAndSubtype(contentType) ? "{}" : "",
+                    HttpHeaders.CONTENT_TYPE,
+                    contentType.toString(),
+                    HttpHeaders.ACCEPT,
+                    NOT_OFFERED);
+
+        List<Integer> allowed = new ArrayList<>(resource.statuses());
+        allowed.addAll(STATUSES_BEFORE_NEGOTIATION);
+        assertThat(response.code())
+            .as("%s %s", method, resource.name())
+            .isIn(allowed)
+            .isGreaterThanOrEqualTo(300);
+        if (response.code() >= 400) {
+          assertThat(
+                  response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+              .as("problem document for %s %s", method, resource.name())
+              .isTrue();
+        }
+      }
+    }
+  }
+
+  @Test
+  @Req("H-06")
+  void returns415WhenNoHandlerTakesTheContentType() {
+    List<Resource> writes =
+        contract.done().stream().filter(resource -> !resource.consumes().isEmpty()).toList();
+    assertThat(writes).isNotEmpty();
+    for (Resource resource : writes) {
+      for (HttpMethod method : resource.consumes().keySet()) {
+        Http.Response json =
+            sendWithToken(
+                method,
+                resource,
+                "{}",
+                HttpHeaders.CONTENT_TYPE,
+                NOT_TAKEN,
+                HttpHeaders.ACCEPT,
+                MediaType.APPLICATION_JSON_VALUE);
+        Http.Response html =
+            sendWithToken(
+                method,
+                resource,
+                "{}",
+                HttpHeaders.CONTENT_TYPE,
+                NOT_TAKEN,
+                HttpHeaders.ACCEPT,
+                BROWSER_ACCEPT);
+
+        assertThat(json.code()).as("%s %s for JSON", method, resource.name()).isEqualTo(415);
+        assertThat(html.code()).as("%s %s for a browser", method, resource.name()).isEqualTo(415);
+        assertBothFormats(resource, json, html, MediaType.TEXT_HTML);
+      }
+    }
+  }
+
+  @ParameterizedTest(name = "{0}: {1}")
+  @MethodSource("malformedGets")
+  @Req("H-13")
+  void answersAMalformedGetBelow500InBothFormats(String row, MalformedGet malformed) {
+    Resource resource = contract.resource(row);
+    Http.Response json = sendMalformed(resource, malformed, MediaType.APPLICATION_JSON_VALUE);
+    Http.Response html = sendMalformed(resource, malformed, BROWSER_ACCEPT);
+
+    assertBothFormats(resource, json, html, malformed.browserError());
+  }
+
+  /** Each representation of a row with a tag keeps its tag when the same build starts again. */
+  @Test
+  @Req("H-08")
+  void returnsTheSameTagAfterAContextRestart() {
+    List<String> firstStart = tagsOfANewStart();
+    List<String> secondStart = tagsOfANewStart();
+
+    assertThat(firstStart).isNotEmpty().doesNotContainNull().doesNotHaveDuplicates();
+    assertThat(secondStart).isEqualTo(firstStart);
+  }
+
+  @ParameterizedTest(name = "{0}: {1}")
+  @MethodSource("malformedBodies")
+  @Req("H-13")
+  void answersAMalformedPostBodyBelow500InBothFormats(String row, MalformedBody malformed) {
+    Resource resource = contract.resource(row);
+    Http.Response json = sendMalformed(resource, malformed, MediaType.APPLICATION_JSON_VALUE);
+    Http.Response html = sendMalformed(resource, malformed, BROWSER_ACCEPT);
+
+    assertBothFormats(resource, json, html, MediaType.TEXT_HTML);
   }
 
   @Test
@@ -223,6 +350,195 @@ class ContractConformanceTest extends FunctionalTest {
       }
     }
     return result.toString();
+  }
+
+  /**
+   * A GET whose query or one header breaks its syntax. The browser error type is the type of an
+   * error answer to the browser {@code Accept}.
+   */
+  record MalformedGet(
+      String name, String query, String moreAccept, List<String> headers, MediaType browserError) {
+
+    @Override
+    public String toString() {
+      return name;
+    }
+  }
+
+  private static final List<MalformedGet> MALFORMED_GETS =
+      List.of(
+          new MalformedGet("query with a bad escape", "x=%zz", "", List.of(), MediaType.TEXT_HTML),
+          new MalformedGet(
+              "query with brackets and a bare equals sign",
+              "a[0]=1&x=a=b",
+              "",
+              List.of(),
+              MediaType.TEXT_HTML),
+          // An Accept with more ranges than the server sorts states no preference (H-05).
+          new MalformedGet(
+              "Accept with 60 more ranges",
+              null,
+              ", */*".repeat(60),
+              List.of(),
+              MediaType.APPLICATION_PROBLEM_JSON),
+          new MalformedGet(
+              "auth cookie with a bad escape",
+              null,
+              "",
+              List.of(HttpHeaders.COOKIE, Http.AUTH_COOKIE + "=%zz"),
+              MediaType.TEXT_HTML),
+          new MalformedGet(
+              "Accept-Language with a bad weight",
+              null,
+              "",
+              List.of(HttpHeaders.ACCEPT_LANGUAGE, "en;q=x"),
+              MediaType.TEXT_HTML),
+          new MalformedGet(
+              "Basic with bad Base64",
+              null,
+              "",
+              List.of(HttpHeaders.AUTHORIZATION, "Basic !!!"),
+              MediaType.TEXT_HTML),
+          new MalformedGet(
+              "Basic with no token",
+              null,
+              "",
+              List.of(HttpHeaders.AUTHORIZATION, "Basic"),
+              MediaType.TEXT_HTML),
+          new MalformedGet(
+              "If-None-Match with no closing quote",
+              null,
+              "",
+              List.of(HttpHeaders.IF_NONE_MATCH, "\"abc"),
+              MediaType.TEXT_HTML));
+
+  static Stream<Arguments> malformedGets() {
+    return new Contract("")
+        .done().stream()
+            .filter(resource -> resource.methods().contains(HttpMethod.GET))
+            .flatMap(
+                resource -> MALFORMED_GETS.stream().map(get -> Arguments.of(resource.name(), get)));
+  }
+
+  private Http.Response sendMalformed(Resource resource, MalformedGet malformed, String accept) {
+    List<String> headers = new ArrayList<>(malformed.headers());
+    headers.addAll(List.of(HttpHeaders.ACCEPT, accept + malformed.moreAccept()));
+    return http.sendRaw(
+        HttpMethod.GET, pathOf(resource), malformed.query(), null, headers.toArray(String[]::new));
+  }
+
+  private List<String> tagsOfANewStart() {
+    try (ConfigurableApplicationContext context =
+        TestApplication.start(
+            "--spring.profiles.active=test", "--server.servlet.context-path=" + contextPath())) {
+      Http restarted = TestApplication.http(context);
+      List<String> tags = new ArrayList<>();
+      for (Resource resource : readable()) {
+        resource.media().stream()
+            .filter(type -> !NO_TAG.equals(resource.tagStrength(type)))
+            .forEach(type -> tags.add(tagOf(restarted, resource, type)));
+      }
+      return tags;
+    }
+  }
+
+  /** Each start listens on another port. The forwarded host keeps the links and the tag equal. */
+  private String tagOf(Http client, Resource resource, MediaType type) {
+    return client
+        .get(
+            pathOf(resource),
+            HttpHeaders.ACCEPT,
+            type.toString(),
+            "X-Forwarded-Proto",
+            "https",
+            "X-Forwarded-Host",
+            "dons.example")
+        .header(HttpHeaders.ETAG);
+  }
+
+  /** A POST body that breaks the syntax of its content type. */
+  record MalformedBody(String name, byte[] body) {
+
+    @Override
+    public String toString() {
+      return name;
+    }
+  }
+
+  private static final List<MalformedBody> MALFORMED_BODIES =
+      List.of(
+          // C3 opens a two-byte UTF-8 sequence and 28 cannot continue it.
+          new MalformedBody("invalid UTF-8", new byte[] {(byte) 0xC3, 0x28}),
+          new MalformedBody("an array", "[]".getBytes(StandardCharsets.UTF_8)));
+
+  static Stream<Arguments> malformedBodies() {
+    return new Contract("")
+        .done().stream()
+            .filter(resource -> resource.consumes().containsKey(HttpMethod.POST))
+            .flatMap(resource ->
+                MALFORMED_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
+  }
+
+  private Http.Response sendMalformed(Resource resource, MalformedBody malformed, String accept) {
+    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
+    return http.sendRaw(
+        HttpMethod.POST,
+        pathOf(resource),
+        null,
+        malformed.body(),
+        HttpHeaders.CONTENT_TYPE,
+        resource.consumes().get(HttpMethod.POST).toString(),
+        HttpHeaders.ACCEPT,
+        accept,
+        HttpHeaders.COOKIE,
+        open.cookie(),
+        Http.CSRF_HEADER,
+        open.token());
+  }
+
+  /**
+   * The rule of an error for the two kinds of client (H-13): no 5xx, a status of the row or of the
+   * header of resources.yaml, one status, each in its format. A 406 and the 303 that sends a
+   * browser to the login page differ by nature.
+   */
+  private void assertBothFormats(
+      Resource resource, Http.Response json, Http.Response html, MediaType browserError) {
+    List<Integer> allowed = new ArrayList<>(resource.statuses());
+    allowed.addAll(ContractHeader.STATUSES);
+    assertThat(json.code()).as("status for JSON").isIn(allowed).isLessThan(500);
+    assertThat(html.code()).as("status for a browser").isIn(allowed).isLessThan(500);
+    boolean toTheLogin =
+        html.code() == 303
+            && URI.create(html.header(HttpHeaders.LOCATION))
+                .getRawPath()
+                .equals(contract.path("login"));
+    if (json.code() != 406 && html.code() != 406 && !toTheLogin) {
+      assertThat(html.code()).as("same status in both formats").isEqualTo(json.code());
+    }
+    if (json.code() >= 400) {
+      assertThat(json.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+          .as("problem document for %s, got %s", json.code(), json.contentType())
+          .isTrue();
+    }
+    if (html.code() >= 400) {
+      assertThat(html.contentType().equalsTypeAndSubtype(browserError))
+          .as("%s for %s, got %s", browserError, html.code(), html.contentType())
+          .isTrue();
+    }
+  }
+
+  /**
+   * Sends a write with the CSRF cookie and the masked token of a fresh login form, so that the
+   * answer comes from the handler and not from the CSRF check. The headers are name and value
+   * pairs.
+   */
+  private Http.Response sendWithToken(
+      HttpMethod method, Resource resource, String body, String... headers) {
+    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
+    List<String> all =
+        new ArrayList<>(List.of(HttpHeaders.COOKIE, open.cookie(), Http.CSRF_HEADER, open.token()));
+    all.addAll(List.of(headers));
+    return http.send(method, pathOf(resource), body, all.toArray(String[]::new));
   }
 
   private List<Resource> readable() {

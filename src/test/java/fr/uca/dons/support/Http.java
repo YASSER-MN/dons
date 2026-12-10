@@ -2,7 +2,14 @@ package fr.uca.dons.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -21,6 +28,9 @@ public final class Http {
   public static final String VARY = "Accept, Accept-Language, Cookie, Authorization";
   public static final String AUTH_COOKIE = "dons-auth";
   public static final String CSRF_COOKIE = "XSRF-TOKEN";
+
+  /** The header that carries the masked token of a form, for a request that is not a form. */
+  public static final String CSRF_HEADER = "X-XSRF-TOKEN";
 
   /** A response with the body as text. An empty body is the empty string. */
   public record Response(HttpStatusCode status, HttpHeaders headers, String body) {
@@ -44,11 +54,17 @@ public final class Http {
     }
   }
 
+  private static final byte[] LINE_END = {'\r', '\n'};
+  private static final byte[] HEAD_END = {'\r', '\n', '\r', '\n'};
+  private static final Duration RAW_TIMEOUT = Duration.ofSeconds(10);
+
+  private final int port;
   private final String baseUrl;
   private final Contract contract;
   private final RestTestClient client;
 
   public Http(int port, Contract contract) {
+    this.port = port;
     this.baseUrl =
         UriComponentsBuilder.newInstance()
             .scheme("http")
@@ -90,6 +106,92 @@ public final class Http {
             content == null ? "" : new String(content, StandardCharsets.UTF_8));
     checkSuiteRules(path, result.getRequestHeaders(), response);
     return response;
+  }
+
+  /**
+   * Sends a request on a socket with the query as written, because the test client refuses a bad
+   * escape such as {@code %zz}. The headers are name and value pairs.
+   */
+  public Response sendRaw(
+      HttpMethod method, String path, String query, byte[] body, String... headers) {
+    HttpHeaders sent = new HttpHeaders();
+    for (int i = 0; i < headers.length; i += 2) {
+      sent.add(headers[i], headers[i + 1]);
+    }
+    String target = UriComponentsBuilder.fromPath(path).query(query).build().toUriString();
+    byte[] answer;
+    try (Socket socket = new Socket("localhost", port)) {
+      socket.setSoTimeout((int) RAW_TIMEOUT.toMillis());
+      OutputStream out = socket.getOutputStream();
+      out.write(requestHead(method, target, sent, body));
+      if (body != null) {
+        out.write(body);
+      }
+      out.flush();
+      answer = socket.getInputStream().readAllBytes();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    Response response = parse(answer);
+    checkSuiteRules(path, sent, response);
+    return response;
+  }
+
+  private byte[] requestHead(HttpMethod method, String target, HttpHeaders sent, byte[] body) {
+    StringBuilder head = new StringBuilder();
+    head.append(method.name()).append(' ').append(target).append(" HTTP/1.1\r\n");
+    head.append(HttpHeaders.HOST).append(": localhost:").append(port).append("\r\n");
+    head.append(HttpHeaders.CONNECTION).append(": close\r\n");
+    sent.forEach((name, values) ->
+        values.forEach(value -> head.append(name).append(": ").append(value).append("\r\n")));
+    if (body != null) {
+      head.append(HttpHeaders.CONTENT_LENGTH).append(": ").append(body.length).append("\r\n");
+    }
+    head.append("\r\n");
+    return head.toString().getBytes(StandardCharsets.ISO_8859_1);
+  }
+
+  private static Response parse(byte[] answer) {
+    int headEnd = indexOf(answer, HEAD_END, 0);
+    String[] lines = new String(answer, 0, headEnd, StandardCharsets.ISO_8859_1).split("\r\n");
+    int status = Integer.parseInt(lines[0].split(" ")[1]);
+    HttpHeaders headers = new HttpHeaders();
+    for (int i = 1; i < lines.length; i++) {
+      int colon = lines[i].indexOf(':');
+      headers.add(lines[i].substring(0, colon).trim(), lines[i].substring(colon + 1).trim());
+    }
+    byte[] content = Arrays.copyOfRange(answer, headEnd + HEAD_END.length, answer.length);
+    if ("chunked".equalsIgnoreCase(headers.getFirst(HttpHeaders.TRANSFER_ENCODING))) {
+      content = dechunk(content);
+    }
+    return new Response(
+        HttpStatusCode.valueOf(status), headers, new String(content, StandardCharsets.UTF_8));
+  }
+
+  /** The body of a chunked transfer (RFC 9112 section 7.1). The answer has no trailer field. */
+  private static byte[] dechunk(byte[] chunked) {
+    ByteArrayOutputStream body = new ByteArrayOutputStream();
+    int position = 0;
+    while (true) {
+      int sizeEnd = indexOf(chunked, LINE_END, position);
+      String sizeLine =
+          new String(chunked, position, sizeEnd - position, StandardCharsets.US_ASCII);
+      int size = Integer.parseInt(sizeLine.split(";")[0].trim(), 16);
+      if (size == 0) {
+        return body.toByteArray();
+      }
+      body.write(chunked, sizeEnd + LINE_END.length, size);
+      position = sizeEnd + LINE_END.length + size + LINE_END.length;
+    }
+  }
+
+  private static int indexOf(byte[] data, byte[] pattern, int from) {
+    for (int i = from; i <= data.length - pattern.length; i++) {
+      if (Arrays.equals(data, i, i + pattern.length, pattern, 0, pattern.length)) {
+        return i;
+      }
+    }
+    throw new AssertionError("The answer is not complete.");
   }
 
   private void checkSuiteRules(String path, HttpHeaders sent, Response response) {

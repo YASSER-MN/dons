@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 
 @Import(ServerErrorSource.class)
 class SecurityHeadersTest extends FunctionalTest {
@@ -23,11 +24,19 @@ class SecurityHeadersTest extends FunctionalTest {
             http.get(contract.unknown(), HttpHeaders.ACCEPT, BROWSER_ACCEPT),
             http.get(contract.unknown()),
             http.get(contract.local(ServerErrorSource.PATH), HttpHeaders.ACCEPT, BROWSER_ACCEPT),
-            http.get(contract.local(ServerErrorSource.PATH)));
+            http.get(contract.local(ServerErrorSource.PATH)),
+            http.sendRaw(
+                HttpMethod.GET,
+                contract.path("root"),
+                "a[0]=1",
+                null,
+                HttpHeaders.ACCEPT,
+                BROWSER_ACCEPT),
+            http.sendRaw(HttpMethod.GET, contract.path("root"), "a[0]=1", null));
 
     assertThat(responses)
         .extracting(Http.Response::code)
-        .containsExactly(200, 200, 404, 404, 409, 409);
+        .containsExactly(200, 200, 404, 404, 409, 409, 400, 400);
     for (Http.Response response : responses) {
       assertThat(response.header("Content-Security-Policy"))
           .isEqualTo(
