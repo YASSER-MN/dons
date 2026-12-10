@@ -170,7 +170,7 @@ class ErrorTest extends FunctionalTest {
   }
 
   @Test
-  @Req("H-13")
+  @Req({"H-11", "H-13"})
   void returns404WhenAClientAsksForTheErrorPathOfTheServer() {
     Http.Response api = http.get(contract.serverError());
     Http.Response browser = http.get(contract.serverError(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
