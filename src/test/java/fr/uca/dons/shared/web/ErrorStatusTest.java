@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.Req;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
@@ -42,6 +43,22 @@ class ErrorStatusTest {
   void returns400ForATypeMismatch() {
     assertThat(ErrorStatus.of(new TypeMismatchException("x", Integer.class)).value())
         .isEqualTo(400);
+  }
+
+  @Test
+  @Req("H-13")
+  void returns400ForAParameterThatDoesNotDecode() {
+    Exception undecodable = new InvalidParameterException("Character decoding failed.");
+
+    assertThat(ErrorStatus.of(undecodable).value()).isEqualTo(400);
+  }
+
+  @Test
+  @Req("H-13")
+  void returns413ForAFormBodyOverTheSizeLimit() {
+    Exception tooLarge = new InvalidParameterException("Parameters were not parsed.", 413);
+
+    assertThat(ErrorStatus.of(tooLarge).value()).isEqualTo(413);
   }
 
   // No converter exists for the type: a defect of the server, not of the request.

@@ -21,6 +21,8 @@
 # Every negotiated response also carries: Vary: Accept, Accept-Language, Cookie, Authorization
 # Every resource can also answer 403 to a state-changing browser request with no valid CSRF token.
 # Every resource can also answer 401 with WWW-Authenticate to wrong HTTP Basic credentials, and 500 to a server failure.
+# Every resource can also answer 400 to a request whose query or body breaks its syntax (RFC 9110 section 15.5.1),
+# and 413 to a form body over the size limit of the server (RFC 9110 section 15.5.14).
 
 x-media:
   api: &api [application/prs.hal-forms+json, application/hal+json, application/json]

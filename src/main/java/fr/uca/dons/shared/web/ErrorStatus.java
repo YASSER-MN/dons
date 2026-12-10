@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,11 @@ final class ErrorStatus {
     // A subclass of TypeMismatchException, but no converter for the type is a defect of the server.
     if (failure instanceof ConversionNotSupportedException) {
       return HttpStatus.INTERNAL_SERVER_ERROR;
+    }
+    // Tomcat throws it when the handler reads a parameter, with 400 for a query or a form body that
+    // does not decode and 413 for a form body over its size limit; Spring MVC passes it unwrapped.
+    if (failure instanceof InvalidParameterException invalid) {
+      return HttpStatusCode.valueOf(invalid.getErrorCode());
     }
     if (failure instanceof HttpMessageNotReadableException
         || failure instanceof TypeMismatchException) {

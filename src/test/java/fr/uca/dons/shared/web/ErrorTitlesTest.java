@@ -3,6 +3,7 @@ package fr.uca.dons.shared.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.Contract;
+import fr.uca.dons.support.ContractHeader;
 import fr.uca.dons.support.Req;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -28,6 +29,7 @@ class ErrorTitlesTest {
           new Title(409, "Conflict", "Conflit"),
           new Title(410, "Gone", "Ressource supprimée"),
           new Title(412, "Precondition Failed", "Précondition échouée"),
+          new Title(413, "Content Too Large", "Contenu trop volumineux"),
           new Title(415, "Unsupported Media Type", "Type de média non pris en charge"),
           new Title(422, "Unprocessable Content", "Contenu non traitable"),
           new Title(428, "Precondition Required", "Précondition requise"),
@@ -41,8 +43,7 @@ class ErrorTitlesTest {
     List<Integer> errorStatuses =
         Stream.concat(
                 new Contract("").all().stream().flatMap(row -> row.statuses().stream()),
-                // The header of resources.yaml gives these statuses to every resource.
-                Stream.of(401, 403, 405, 500))
+                ContractHeader.STATUSES.stream())
             .filter(status -> status >= 400)
             .distinct()
             .sorted()
