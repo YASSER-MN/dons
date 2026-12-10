@@ -20,6 +20,12 @@ record UserRow(
     @Column("created_at") Instant createdAt,
     @Version @Column("version") Long version) {
 
+  // A log line or an error page may print this object: the username and the hash stay out of it.
+  @Override
+  public String toString() {
+    return "UserRow[id=" + id + "]";
+  }
+
   static UserRow of(User user) {
     return new UserRow(
         user.id(),
