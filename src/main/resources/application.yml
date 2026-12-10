@@ -17,6 +17,9 @@ server:
     header:
       forwarded:
         strategy: web-server
+  tomcat:
+    # Tomcat refuses these two with its own page; QuerySyntaxFilter answers the 400 itself.
+    relaxed-query-chars: ['[', ']']
 dons:
   time-zone: Europe/Paris
 ---
