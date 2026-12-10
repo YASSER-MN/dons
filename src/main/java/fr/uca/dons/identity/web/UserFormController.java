@@ -51,7 +51,10 @@ class UserFormController {
     return page(HttpStatus.OK, "", "", List.of(), locale, response);
   }
 
-  @PostMapping(path = "/users/form", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  @PostMapping(
+      path = "/users/form",
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+      produces = MediaType.TEXT_HTML_VALUE)
   ModelAndView register(
       @Valid RegistrationInput input,
       BindingResult binding,
