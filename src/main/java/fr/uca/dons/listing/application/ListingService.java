@@ -6,8 +6,10 @@ import fr.uca.dons.listing.domain.ListingDeleted;
 import fr.uca.dons.listing.domain.ListingGiven;
 import fr.uca.dons.listing.domain.ListingNotFound;
 import fr.uca.dons.listing.domain.NotTheDonor;
+import fr.uca.dons.listing.domain.Publication;
 import fr.uca.dons.shared.CurrentUser;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,27 @@ public class ListingService {
       return Optional.empty();
     }
     return Optional.of(search.find(criteria, size));
+  }
+
+  /** The donor and the dates come from the server, never from the client (S-09). */
+  @Transactional
+  public Listing publish(CurrentUser donor, Publication publication) {
+    Instant now = clock.instant();
+    return listings.save(
+        new Listing(
+            UUID.randomUUID(),
+            donor.id(),
+            publication.title(),
+            publication.description(),
+            publication.condition(),
+            publication.zone(),
+            publication.delivery(),
+            publication.keywords(),
+            now,
+            now,
+            false,
+            null,
+            null));
   }
 
   /**

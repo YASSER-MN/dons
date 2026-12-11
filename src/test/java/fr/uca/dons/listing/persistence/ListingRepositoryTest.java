@@ -63,6 +63,15 @@ class ListingRepositoryTest {
   }
 
   @Test
+  @Req({"F-01", "T-03", "S-04"})
+  void insertsANewListingWhenTheVersionIsNull() {
+    Listing inserted = listings.save(listing(null, null));
+
+    assertThat(inserted).isEqualTo(listing(0L, null));
+    assertThat(listings.findById(ID)).contains(listing(0L, null));
+  }
+
+  @Test
   @Req({"F-02", "H-09"})
   void savesAnEditAndRaisesTheVersion() {
     Listing stored = listings.save(listing(null, null));
