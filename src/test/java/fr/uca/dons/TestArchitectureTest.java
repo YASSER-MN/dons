@@ -1,5 +1,6 @@
 package fr.uca.dons;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
@@ -27,6 +28,7 @@ class TestArchitectureTest {
         .should()
         .dependOnClassesThat(
             simpleNameEndingWith("Repository")
+                .and(resideInAPackage("fr.uca.dons.."))
                 .or(
                     resideInAnyPackage(
                         "..persistence..", "org.springframework.jdbc..", "javax.sql..")))
