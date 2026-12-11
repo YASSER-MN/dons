@@ -3,10 +3,16 @@ package fr.uca.dons.shared.web;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
+import org.springframework.http.ETag;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
@@ -32,6 +38,42 @@ public final class Validators {
   /** Weak entity tag for an HTML page: a page can hold a token that changes at each render. */
   public String weak(long version, Object viewModel, MediaType representation, Locale locale) {
     return "W/\"" + tag(version, viewModel, representation, locale) + "\"";
+  }
+
+  /**
+   * Evaluates the preconditions of a write in the order of RFC 9110, section 13.2.2. If-None-Match
+   * alone cannot prevent a lost update, so a request with neither If-Match nor a valid
+   * If-Unmodified-Since gets 428 (RFC 6585, section 3).
+   */
+  public static void requireMatch(HttpHeaders requestHeaders, long version, Instant lastModified) {
+    List<String> ifMatch = requestHeaders.get(HttpHeaders.IF_MATCH);
+    long unmodifiedSince = requestHeaders.getIfUnmodifiedSince();
+    if (ifMatch != null) {
+      if (tags(ifMatch)
+          .noneMatch(tag -> tag.isWildcard() || !tag.weak() && carries(tag, version))) {
+        throw new PreconditionFailedException();
+      }
+    } else if (unmodifiedSince != -1
+        // The Last-Modified field holds whole seconds (RFC 9110, section 5.6.7).
+        && unmodifiedSince < lastModified.truncatedTo(ChronoUnit.SECONDS).toEpochMilli()) {
+      throw new PreconditionFailedException();
+    }
+    List<String> ifNoneMatch = requestHeaders.get(HttpHeaders.IF_NONE_MATCH);
+    if (ifNoneMatch != null
+        && tags(ifNoneMatch).anyMatch(tag -> tag.isWildcard() || carries(tag, version))) {
+      throw new PreconditionFailedException();
+    }
+    if (ifMatch == null && unmodifiedSince == -1) {
+      throw new PreconditionRequiredException();
+    }
+  }
+
+  private static Stream<ETag> tags(List<String> fieldValues) {
+    return fieldValues.stream().flatMap(value -> ETag.parse(value).stream());
+  }
+
+  private static boolean carries(ETag tag, long version) {
+    return tag.tag().startsWith(version + "-");
   }
 
   private String tag(long version, Object viewModel, MediaType representation, Locale locale) {

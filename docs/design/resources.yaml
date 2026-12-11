@@ -14,6 +14,7 @@
 #   owner          who the owner is, when a rule says "owner"
 #   cache          Cache-Control for an anonymous user and for an authenticated user ("none" = the audience cannot read it)
 #   etag           strong | weak | none, for the HTML representation and for the JSON family
+#   templates      owner: HAL-FORMS exists only for the owner. No key: every user has the same representations.
 #   preconditions  required: a write needs If-Match or If-Unmodified-Since (428, 412). none: the write is a set membership.
 #   statuses       the status codes that the resource can answer
 #   status         planned | done
@@ -158,9 +159,10 @@ resources:
     owner: the donor of the listing
     cache: {anonymous: "public, max-age=60, s-maxage=60", authenticated: "private, no-cache"}
     etag: *item
+    templates: owner
     preconditions: required
-    statuses: [200, 204, 304, 400, 401, 403, 404, 405, 406, 410, 412, 415, 422, 428]
-    status: planned
+    statuses: [200, 204, 304, 400, 401, 403, 404, 405, 406, 409, 410, 412, 415, 422, 428]
+    status: done
 
   - name: listing-edit-form
     path: /listings/{id}/form
@@ -171,8 +173,8 @@ resources:
     owner: the donor of the listing
     cache: *form
     etag: *none
-    statuses: [200, 303, 403, 404, 409, 410, 422]
-    status: planned
+    statuses: [200, 303, 401, 403, 404, 406, 409, 410, 415, 422]
+    status: done
 
   # Vocabularies
 

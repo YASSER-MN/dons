@@ -1,0 +1,125 @@
+package fr.uca.dons.listing.web;
+
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+import fr.uca.dons.listing.web.ListingFormView.Choice;
+import fr.uca.dons.shared.web.GoldenPages;
+import fr.uca.dons.support.Contract;
+import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.Req;
+import java.time.Instant;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+
+class ListingGoldenTest extends FunctionalTest {
+
+  /** The links of a golden page are paths with no context path: the page must not change. */
+  private static final Contract PATHS = new Contract("");
+
+  private static final String PAGE = PATHS.path("listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
+  private static final String FORM =
+      PATHS.path("listing-edit-form", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
+  private static final String AUTHOR = PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74");
+
+  /** Characters that the page must escape. */
+  private static final String TITLE = "Chaise de l'atelier";
+
+  private static final String DESCRIPTION = "Une chaise en hêtre, assise paillée & dossier haut.";
+
+  /** 23:30 UTC on 31 December is 1 January in Paris, the zone of the site. */
+  private static final Instant PUBLISHED_AT = Instant.parse("2026-12-31T23:30:00Z");
+
+  private final GoldenPages pages;
+
+  ListingGoldenTest(@Autowired ApplicationContext context) {
+    this.pages = new GoldenPages(context);
+  }
+
+  static Stream<Arguments> pages() {
+    return Stream.of(
+        arguments(
+            "listing-for-the-donor",
+            "listing/show",
+            listing("application/prs.hal-forms+json", true, false)),
+        arguments(
+            "listing-for-others", "listing/show", listing("application/hal+json", false, false)),
+        arguments("listing-given", "listing/show", listing("application/hal+json", false, true)),
+        arguments(
+            "listing-edit-form",
+            "listing/edit",
+            form(true, TITLE, "chaise hetre atelier", false, List.of())),
+        arguments(
+            "listing-edit-form-with-errors",
+            "listing/edit",
+            form(
+                true,
+                "",
+                "chaise Hêtre",
+                false,
+                List.of(
+                    "Le titre est obligatoire.",
+                    "La liste compte au plus 10 mots-clés distincts, chacun de 1 à 30 caractères"
+                        + " parmi les minuscules de a à z, les chiffres et le tiret."))),
+        arguments(
+            "listing-delete-only-form",
+            "listing/edit",
+            form(false, TITLE, "chaise hetre atelier", true, List.of())));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("pages")
+  @Req({"T-07", "F-02"})
+  void rendersEachListingPageAsItsGoldenFile(String name, String template, Object view) {
+    pages.assertMatchesGoldenFile(name, template, view);
+  }
+
+  private static ListingView listing(String alternateType, boolean canEdit, boolean given) {
+    return new ListingView(
+        PAGE,
+        alternateType,
+        AUTHOR,
+        canEdit,
+        FORM,
+        TITLE,
+        DESCRIPTION,
+        "very-good",
+        "63",
+        "shipping",
+        List.of("chaise", "hetre", "atelier"),
+        PUBLISHED_AT,
+        given);
+  }
+
+  private static ListingFormView form(
+      boolean canEdit, String title, String keywords, boolean given, List<String> errors) {
+    return new ListingFormView(
+        FORM,
+        3,
+        canEdit,
+        title,
+        120,
+        DESCRIPTION,
+        4000,
+        List.of(
+            new Choice("new", false),
+            new Choice("very-good", true),
+            new Choice("good", false),
+            new Choice("fair", false),
+            new Choice("for-parts", false)),
+        List.of(
+            new Choice("03", false),
+            new Choice("15", false),
+            new Choice("43", false),
+            new Choice("63", true)),
+        List.of(new Choice("hand", false), new Choice("shipping", true)),
+        keywords,
+        given,
+        !errors.isEmpty(),
+        errors);
+  }
+}

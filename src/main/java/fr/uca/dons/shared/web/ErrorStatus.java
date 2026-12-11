@@ -3,6 +3,7 @@ package fr.uca.dons.shared.web;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -36,6 +37,11 @@ final class ErrorStatus {
     }
     if (failure instanceof ErrorResponse known) {
       return known.getStatusCode();
+    }
+    // The save met a newer version than the one that the precondition checked: another write came
+    // in between, so the validator that the client sent is old (RFC 9110, section 13.1.1).
+    if (failure instanceof OptimisticLockingFailureException) {
+      return HttpStatus.PRECONDITION_FAILED;
     }
     return HttpStatus.INTERNAL_SERVER_ERROR;
   }

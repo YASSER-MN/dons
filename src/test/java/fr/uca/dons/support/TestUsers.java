@@ -39,8 +39,11 @@ public final class TestUsers {
   public static final Pattern CSRF_FIELD =
       Pattern.compile("<input type=\"hidden\" name=\"_csrf\" value=\"([^\"]+)\">");
 
-  /** What a browser keeps of a form page: the CSRF cookie and the token of the hidden field. */
-  public record OpenForm(String cookie, String token) {}
+  /**
+   * What a browser keeps of a form page: the CSRF cookie, the token of the hidden field and the
+   * page, with the other hidden fields.
+   */
+  public record OpenForm(String cookie, String token, String page) {}
 
   private TestUsers() {}
 
@@ -59,7 +62,7 @@ public final class TestUsers {
       throw new AssertionError("The page has no hidden CSRF field.");
     }
     String cookie = page.header(HttpHeaders.SET_COOKIE);
-    return new OpenForm(cookie.substring(0, cookie.indexOf(';')), field.group(1));
+    return new OpenForm(cookie.substring(0, cookie.indexOf(';')), field.group(1), page.body());
   }
 
   /**

@@ -1,0 +1,76 @@
+package fr.uca.dons.support;
+
+/** The listings of db/testdata. */
+public final class TestListings {
+
+  /** A listing of camille that no test writes. */
+  public static final String BICYCLE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01";
+
+  /** A given listing of camille: an edit of it answers 409. */
+  public static final String LAMP_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f02";
+
+  /** A listing of dominique with markup in its title and its description, that no test writes. */
+  public static final String MARKUP_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f03";
+
+  /** A deleted listing of camille: its row stays as a tombstone, so a read answers 410. */
+  public static final String DELETED_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f04";
+
+  /**
+   * A listing of camille that the edit tests share: each test reads its current tag first and
+   * checks only its own change.
+   */
+  public static final String EDITED_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f05";
+
+  /**
+   * A listing of camille that only the test of marking it given writes: a given listing is final.
+   */
+  public static final String TO_GIVE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f06";
+
+  /** A listing of camille that only the test of its deletion writes. */
+  public static final String TO_DELETE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f07";
+
+  /** A given listing of camille that only the test of its deletion writes. */
+  public static final String GIVEN_TO_DELETE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f08";
+
+  /**
+   * A listing of camille that only the tests of refused writes use. The test of a stale tag edits
+   * it with its own values, so its representation stays the same.
+   */
+  public static final String GUARDED_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f09";
+
+  /**
+   * A listing of camille that only the form test of marking it given writes: a given listing is
+   * final.
+   */
+  public static final String FORM_TO_GIVE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f0b";
+
+  /** A listing of camille that only the form test of its deletion writes. */
+  public static final String FORM_TO_DELETE_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f0c";
+
+  /** A listing of camille that only the form test of its deletion under a context path writes. */
+  public static final String FORM_TO_DELETE_UNDER_CONTEXT_PATH_ID =
+      "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f0d";
+
+  /**
+   * A listing of camille that only the form tests of a concurrent write use: another write of it
+   * commits between the read of a request and its save.
+   */
+  public static final String RACED_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f0e";
+
+  /**
+   * A listing of camille that only the test of the HAL-FORMS answer to a PUT that marks it given
+   * writes: a given listing is final.
+   */
+  public static final String HAL_FORMS_TO_GIVE_BY_PUT_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f0f";
+
+  /**
+   * A listing of camille that only the test of the HAL-FORMS answer to a PATCH that marks it given
+   * writes: a given listing is final.
+   */
+  public static final String HAL_FORMS_TO_GIVE_BY_PATCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f10";
+
+  /** An id of the listing pattern that no row has. */
+  public static final String NO_SUCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2fff";
+
+  private TestListings() {}
+}

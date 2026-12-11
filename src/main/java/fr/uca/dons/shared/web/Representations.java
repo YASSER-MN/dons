@@ -29,6 +29,11 @@ public class Representations {
     this.negotiation = negotiation;
   }
 
+  /** The API type that an HTML page names as its alternate: the first that exists for this user. */
+  public static MediaType pageAlternate(boolean hasTemplates) {
+    return (hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES).getFirst();
+  }
+
   /**
    * Returns the API type that the request prefers. HAL-FORMS is a candidate only when the
    * representation holds a template for this request: a HAL-FORMS document has at least one entry
@@ -36,6 +41,20 @@ public class Representations {
    */
   public Optional<MediaType> select(NativeWebRequest request, boolean hasTemplates) {
     return select(request, hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES);
+  }
+
+  /**
+   * Returns the API type that the request prefers, for a resource that also has an HTML page. When
+   * no API type is left for this request, the refusal names the representations that exist for it,
+   * the page included.
+   */
+  public MediaType selectBesideThePage(NativeWebRequest request, boolean hasTemplates)
+      throws HttpMediaTypeNotAcceptableException {
+    List<MediaType> api = hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES;
+    List<MediaType> existing = new ArrayList<>(List.of(MediaType.TEXT_HTML));
+    existing.addAll(api);
+    return select(request, api)
+        .orElseThrow(() -> new HttpMediaTypeNotAcceptableException(existing));
   }
 
   /**

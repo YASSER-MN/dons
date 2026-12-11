@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
@@ -75,6 +76,14 @@ class ErrorStatusTest {
   void returnsTheOwnStatusOfAnErrorResponse() {
     assertThat(ErrorStatus.of(new ErrorResponseException(HttpStatus.CONFLICT)).value())
         .isEqualTo(409);
+  }
+
+  @Test
+  @Req("H-09")
+  void returns412ForASaveThatFindsAnotherVersion() {
+    Exception lostUpdate = new OptimisticLockingFailureException("stale version");
+
+    assertThat(ErrorStatus.of(lostUpdate).value()).isEqualTo(412);
   }
 
   @Test

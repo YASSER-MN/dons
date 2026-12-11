@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.util.AntPathMatcher;
@@ -35,17 +36,27 @@ public final class Contract {
   /** The value of {@code consumes} for a method that takes no body. */
   private static final String NO_BODY = "none";
 
+  private static final String PUBLIC = "public";
+  private static final String OWNER = "owner";
+
   /**
-   * One value for each path variable of a row: the fixture user camille, a relation and a problem
-   * type that the application documents.
+   * One value for each path variable of a row: the fixture user camille, a listing that camille
+   * gives and no test writes, a relation and a problem type that the application documents. Each
+   * value that has an owner belongs to camille.
    */
   private static final Map<String, List<String>> EXAMPLE_VALUES =
       Map.of(
           "user", List.of(TestUsers.CAMILLE_ID),
+          "listing", List.of(TestListings.BICYCLE_ID),
+          "listing-edit-form", List.of(TestListings.BICYCLE_ID),
           "relation", List.of("me"),
           "problem", List.of("validation"));
 
-  /** One row of the contract. The path is the URI template of the file, with no context path. */
+  /**
+   * One row of the contract. The path is the URI template of the file, with no context path. The
+   * read and write rules come from {@code auth}; {@code ownerTemplates} comes from {@code
+   * templates: owner}.
+   */
   public record Resource(
       String name,
       String template,
@@ -57,10 +68,19 @@ public final class Contract {
       String htmlTag,
       String jsonTag,
       List<Integer> statuses,
+      boolean publicRead,
+      boolean publicWrite,
+      boolean ownerTemplates,
       boolean done) {
 
     public boolean isHtml(MediaType type) {
       return MediaType.TEXT_HTML.equalsTypeAndSubtype(type);
+    }
+
+    /** HAL-FORMS of a row with {@code templates: owner} exists for its owner only. */
+    public boolean anonymousCanRead(MediaType type) {
+      return publicRead
+          && !(ownerTemplates && MediaTypes.HAL_FORMS_JSON.equalsTypeAndSubtype(type));
     }
 
     public String tagStrength(MediaType type) {
@@ -100,6 +120,11 @@ public final class Contract {
             consumes.put(HttpMethod.valueOf(method), MediaType.parseMediaType(type));
           }
         });
+    Object auth = row.get("auth");
+    Map<String, String> rules =
+        auth instanceof Map<?, ?>
+            ? (Map<String, String>) auth
+            : Map.of("read", (String) auth, "write", (String) auth);
     return new Resource(
         (String) row.get("name"),
         (String) row.get("path"),
@@ -111,6 +136,9 @@ public final class Contract {
         etag.get("html"),
         etag.get("json"),
         (List<Integer>) row.get("statuses"),
+        rules.get("read").equals(PUBLIC),
+        rules.get("write").equals(PUBLIC),
+        OWNER.equals(row.get("templates")),
         row.get("status").equals("done"));
   }
 

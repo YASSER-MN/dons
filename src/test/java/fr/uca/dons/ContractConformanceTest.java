@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -69,8 +70,8 @@ class ContractConformanceTest extends FunctionalTest {
                   method,
                   contract.examplePath(resource),
                   null,
-                  HttpHeaders.ACCEPT,
-                  type.toString());
+                  withOwnerCredentials(
+                      !resource.anonymousCanRead(type), HttpHeaders.ACCEPT, type.toString()));
 
           assertThat(response.code())
               .as("%s %s as %s", method, resource.name(), type)
@@ -94,7 +95,7 @@ class ContractConformanceTest extends FunctionalTest {
   @Req("H-07")
   void returnsTheAnonymousCachePolicyWhenTheRequestCarriesNoCredentials() {
     for (Resource resource : readable()) {
-      for (MediaType type : resource.media()) {
+      for (MediaType type : resource.media().stream().filter(resource::anonymousCanRead).toList()) {
         Http.Response response =
             http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, type.toString());
 
@@ -135,16 +136,21 @@ class ContractConformanceTest extends FunctionalTest {
     for (Resource resource : contract.done()) {
       if (resource.statuses().contains(304)) {
         for (MediaType type : resource.media()) {
+          boolean asTheOwner = !resource.anonymousCanRead(type);
           Http.Response first =
-              http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, type.toString());
+              http.get(
+                  contract.examplePath(resource),
+                  withOwnerCredentials(asTheOwner, HttpHeaders.ACCEPT, type.toString()));
           String tag = first.header(HttpHeaders.ETAG);
           Http.Response response =
               http.get(
                   contract.examplePath(resource),
-                  HttpHeaders.ACCEPT,
-                  type.toString(),
-                  HttpHeaders.IF_NONE_MATCH,
-                  tag);
+                  withOwnerCredentials(
+                      asTheOwner,
+                      HttpHeaders.ACCEPT,
+                      type.toString(),
+                      HttpHeaders.IF_NONE_MATCH,
+                      tag));
 
           assertThat(response.code()).as("%s as %s", resource.name(), type).isEqualTo(304);
           assertThat(response.header(HttpHeaders.ETAG)).isEqualTo(tag);
@@ -156,10 +162,39 @@ class ContractConformanceTest extends FunctionalTest {
       // A row with no GET proves its 406 in its own test: the probe here is a GET.
       if (resource.statuses().contains(406) && resource.methods().contains(HttpMethod.GET)) {
         Http.Response response =
-            http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, NOT_OFFERED);
+            http.get(
+                contract.examplePath(resource),
+                withOwnerCredentials(!resource.publicRead(), HttpHeaders.ACCEPT, NOT_OFFERED));
 
         assertThat(response.code()).as(resource.name()).isEqualTo(406);
         assertThat(response.headerValues(HttpHeaders.LINK)).hasSameSizeAs(resource.media());
+      }
+    }
+  }
+
+  @Test
+  @Req({"H-05", "T-08"})
+  void returns406ToAnAnonymousRequestForHalFormsWhenOnlyTheOwnerHasTemplates() {
+    List<Resource> ownerTemplates = readable().stream().filter(Resource::ownerTemplates).toList();
+    assertThat(ownerTemplates).isNotEmpty();
+    for (Resource resource : ownerTemplates) {
+      for (HttpMethod method : READS) {
+        Http.Response response =
+            http.send(
+                method,
+                contract.examplePath(resource),
+                null,
+                HttpHeaders.ACCEPT,
+                MediaTypes.HAL_FORMS_JSON_VALUE);
+
+        assertThat(response.code()).as("%s %s", method, resource.name()).isEqualTo(406);
+        assertThat(response.headerValues(HttpHeaders.LINK))
+            .as("alternates of %s %s", method, resource.name())
+            .hasSize(resource.media().size() - 1)
+            .noneMatch(link -> link.contains(MediaTypes.HAL_FORMS_JSON_VALUE));
+        assertThat(response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+            .isTrue();
+        assertThat(response.body().isEmpty()).isEqualTo(method.equals(HttpMethod.HEAD));
       }
     }
   }
@@ -174,7 +209,11 @@ class ContractConformanceTest extends FunctionalTest {
         Http.Response response =
             contentType == null
                 ? http.send(
-                    method, contract.examplePath(resource), null, HttpHeaders.ACCEPT, NOT_OFFERED)
+                    method,
+                    contract.examplePath(resource),
+                    null,
+                    withOwnerCredentials(
+                        !anonymousCanUse(resource, method), HttpHeaders.ACCEPT, NOT_OFFERED))
                 : sendWithToken(
                     method,
                     resource,
@@ -471,12 +510,14 @@ class ContractConformanceTest extends FunctionalTest {
     return client
         .get(
             contract.examplePath(resource),
-            HttpHeaders.ACCEPT,
-            type.toString(),
-            "X-Forwarded-Proto",
-            "https",
-            "X-Forwarded-Host",
-            "dons.example")
+            withOwnerCredentials(
+                !resource.anonymousCanRead(type),
+                HttpHeaders.ACCEPT,
+                type.toString(),
+                "X-Forwarded-Proto",
+                "https",
+                "X-Forwarded-Host",
+                "dons.example"))
         .header(HttpHeaders.ETAG);
   }
 
@@ -510,14 +551,16 @@ class ContractConformanceTest extends FunctionalTest {
         contract.examplePath(resource),
         null,
         malformed.body(),
-        HttpHeaders.CONTENT_TYPE,
-        resource.consumes().get(HttpMethod.POST).toString(),
-        HttpHeaders.ACCEPT,
-        accept,
-        HttpHeaders.COOKIE,
-        open.cookie(),
-        Http.CSRF_HEADER,
-        open.token());
+        withOwnerCredentials(
+            !anonymousCanUse(resource, HttpMethod.POST),
+            HttpHeaders.CONTENT_TYPE,
+            resource.consumes().get(HttpMethod.POST).toString(),
+            HttpHeaders.ACCEPT,
+            accept,
+            HttpHeaders.COOKIE,
+            open.cookie(),
+            Http.CSRF_HEADER,
+            open.token()));
   }
 
   /**
@@ -595,9 +638,9 @@ class ContractConformanceTest extends FunctionalTest {
   }
 
   /**
-   * Sends a write with the CSRF cookie and the masked token of a fresh login form, so that the
-   * answer comes from the handler and not from the CSRF check. The headers are name and value
-   * pairs.
+   * Sends a write with the CSRF cookie and the masked token of a fresh login form, and with the
+   * credentials that the row asks for, so that the answer comes from the handler and not from the
+   * CSRF check or the authentication. The headers are name and value pairs.
    */
   private Http.Response sendWithToken(
       HttpMethod method, Resource resource, String body, String... headers) {
@@ -605,7 +648,29 @@ class ContractConformanceTest extends FunctionalTest {
     List<String> all =
         new ArrayList<>(List.of(HttpHeaders.COOKIE, open.cookie(), Http.CSRF_HEADER, open.token()));
     all.addAll(List.of(headers));
-    return http.send(method, contract.examplePath(resource), body, all.toArray(String[]::new));
+    return http.send(
+        method,
+        contract.examplePath(resource),
+        body,
+        withOwnerCredentials(!anonymousCanUse(resource, method), all.toArray(String[]::new)));
+  }
+
+  /** GET and HEAD follow the read rule of the row, the other methods its write rule. */
+  private static boolean anonymousCanUse(Resource resource, HttpMethod method) {
+    return READS.contains(method) ? resource.publicRead() : resource.publicWrite();
+  }
+
+  /**
+   * The headers, name and value pairs, with the HTTP Basic credentials of camille in front when the
+   * request needs them: camille owns each example value of the contract.
+   */
+  private static String[] withOwnerCredentials(boolean needed, String... headers) {
+    List<String> all = new ArrayList<>();
+    if (needed) {
+      all.addAll(List.of(HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic()));
+    }
+    all.addAll(List.of(headers));
+    return all.toArray(String[]::new);
   }
 
   private List<Resource> readable() {

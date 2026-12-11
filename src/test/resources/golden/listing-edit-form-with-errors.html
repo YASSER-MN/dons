@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+</head>
+<body>
+<main>
+<h1>Modifier l&#39;annonce</h1>
+<ul role="alert">
+<li>Le titre est obligatoire.</li>
+<li>La liste compte au plus 10 mots-clés distincts, chacun de 1 à 30 caractères parmi les minuscules de a à z, les chiffres et le tiret.</li>
+</ul>
+<form method="post" action="/listings/2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="version" value="3">
+<p>
+<label for="title">Titre</label>
+<input id="title" name="title" value="" maxlength="120" required>
+</p>
+<p>
+<label for="description">Description</label>
+<textarea id="description" name="description" maxlength="4000" required>Une chaise en hêtre, assise paillée &amp; dossier haut.</textarea>
+</p>
+<p>
+<label for="condition">État</label>
+<select id="condition" name="condition" required>
+<option value="new">Neuf</option>
+<option value="very-good" selected>Très bon état</option>
+<option value="good">Bon état</option>
+<option value="fair">État correct</option>
+<option value="for-parts">Pour pièces</option>
+</select>
+</p>
+<p>
+<label for="zone">Zone</label>
+<select id="zone" name="zone" required>
+<option value="03">Allier (03)</option>
+<option value="15">Cantal (15)</option>
+<option value="43">Haute-Loire (43)</option>
+<option value="63" selected>Puy-de-Dôme (63)</option>
+</select>
+</p>
+<p>
+<label for="delivery">Mode de remise</label>
+<select id="delivery" name="delivery" required>
+<option value="hand">Remise en main propre uniquement</option>
+<option value="shipping" selected>Envoi possible</option>
+</select>
+</p>
+<p>
+<label for="keywords">Mots-clés</label>
+<input id="keywords" name="keywords" value="chaise Hêtre">
+</p>
+<p>
+<input type="hidden" name="_given" value="on">
+<input id="given" name="given" type="checkbox" value="true">
+<label for="given">Cet objet a été donné</label>
+</p>
+<p><button type="submit">Enregistrer</button></p>
+</form>
+<form method="post" action="/listings/2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="version" value="3">
+<input type="hidden" name="action" value="delete">
+<p><button type="submit">Supprimer l&#39;annonce</button></p>
+</form>
+</main>
+</body>
+</html>

@@ -25,14 +25,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 class NegotiationConfig implements WebMvcConfigurer {
 
   /**
-   * The titles and prompts of the form templates, from the bundle `rest-messages`. A missing
-   * language gives the default bundle, never the locale of the machine.
+   * The titles and prompts of the form templates, from the bundle `rest-messages`, and the labels
+   * of the options, from the bundle `messages` of the pages. A missing language gives the default
+   * bundle, never the locale of the machine.
    */
   @Bean
   @Primary
   MessageResolver formTemplateMessages() {
     ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
-    messages.setBasename("rest-messages");
+    messages.setBasenames("rest-messages", "messages");
     messages.setDefaultCharset(StandardCharsets.UTF_8);
     messages.setFallbackToSystemLocale(false);
     return MessageResolver.of(messages);
@@ -40,8 +41,13 @@ class NegotiationConfig implements WebMvcConfigurer {
 
   /** The first template of a document gets the key `default`. A later one keeps its own name. */
   @Bean
-  HalFormsConfiguration formTemplateNames() {
-    return new HalFormsConfiguration().withDefaultSingleTemplate(true);
+  HalFormsConfiguration formTemplates(List<TemplateOptions> options) {
+    HalFormsConfiguration configuration =
+        new HalFormsConfiguration().withDefaultSingleTemplate(true);
+    for (TemplateOptions each : options) {
+      configuration = each.addTo(configuration);
+    }
+    return configuration;
   }
 
   @Override

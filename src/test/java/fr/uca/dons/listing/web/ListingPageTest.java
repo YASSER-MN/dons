@@ -1,0 +1,163 @@
+package fr.uca.dons.listing.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestListings;
+import fr.uca.dons.support.TestUsers;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class ListingPageTest extends FunctionalTest {
+
+  @Test
+  @Req({"F-02", "T-07", "T-08"})
+  void returnsThePageWithEveryFieldAndItsLabelForABrowser() {
+    Http.Response response = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(response.header(HttpHeaders.ETAG)).startsWith("W/\"");
+    assertThat(response.header(HttpHeaders.LINK))
+        .contains(
+            "<" + http.url(bicycle()) + ">", "rel=\"alternate\"", "type=\"application/hal+json\"");
+    assertThat(response.body())
+        .contains("<html lang=\"fr\">", "<h1>Vélo de ville</h1>")
+        .containsOnlyOnce("<h1>")
+        .contains(
+            "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
+                + http.url(bicycle())
+                + "\">")
+        .contains("<p>Un vélo de ville à trois vitesses, pneus neufs.</p>")
+        .contains("<dt>État</dt>\n<dd>Bon état</dd>")
+        .contains("<dt>Zone</dt>\n<dd>Puy-de-Dôme (63)</dd>")
+        .contains("<dt>Mode de remise</dt>\n<dd>Remise en main propre uniquement</dd>")
+        .contains("<dt>Mots-clés</dt>")
+        .containsSubsequence("<li>velo</li>", "<li>cadre-acier</li>", "<li>ville</li>")
+        .contains("Publiée le <time datetime=\"2026-03-02T09:15:00Z\">2 mars 2026</time>")
+        .doesNotContain("<script", "<form", "_csrf");
+  }
+
+  @Test
+  @Req("T-10")
+  void returnsThePageInEnglishWhenAcceptLanguageIsEnglish() {
+    Http.Response response =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.ACCEPT_LANGUAGE, "en");
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(response.body())
+        .contains("<html lang=\"en\">", "<h1>Vélo de ville</h1>")
+        .contains("<dt>Condition</dt>\n<dd>Good</dd>")
+        .contains("<dt>Area</dt>\n<dd>Puy-de-Dôme (63)</dd>")
+        .contains("<dt>Delivery</dt>\n<dd>Hand delivery only</dd>")
+        .contains("<dt>Keywords</dt>")
+        .contains("Published on <time datetime=\"2026-03-02T09:15:00Z\">March 2, 2026</time>");
+  }
+
+  @Test
+  @Req({"F-02", "T-09"})
+  void showsTheAuthorLinkToTheDonorProfile() {
+    Http.Response response = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body())
+        .containsOnlyOnce("rel=\"author\"")
+        .contains(
+            "<a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Profil du donateur</a>");
+  }
+
+  /** A visitor who is not the donor of the listing. */
+  enum Visitor {
+    OTHER_USER,
+    ANONYMOUS
+  }
+
+  @Test
+  @Req({"F-13", "H-10"})
+  void showsTheEditLinkToTheDonor() {
+    Http.Response donor =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(donor.code()).isEqualTo(200);
+    assertThat(donor.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(donor.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(donor.body())
+        .containsOnlyOnce("rel=\"edit-form\"")
+        .contains(
+            "<a rel=\"edit-form\" href=\""
+                + http.url(contract.path("listing-edit-form", TestListings.BICYCLE_ID))
+                + "\">Modifier l&#39;annonce</a>");
+  }
+
+  @ParameterizedTest
+  @EnumSource(Visitor.class)
+  @Req({"F-13", "H-10"})
+  void showsNoEditLinkToAVisitorWhoIsNotTheDonor(Visitor visitor) {
+    Http.Response page =
+        switch (visitor) {
+          case OTHER_USER ->
+              http.get(
+                  bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, dominique());
+          case ANONYMOUS -> http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+        };
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body()).doesNotContain("edit-form", "Modifier l");
+  }
+
+  @Test
+  @Req("F-13")
+  void showsThatAGivenListingIsGiven() {
+    Http.Response given =
+        http.get(
+            contract.path("listing", TestListings.LAMP_ID), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+    Http.Response available = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(given.code()).isEqualTo(200);
+    assertThat(given.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(given.body())
+        .contains("<h1>Lampe de bureau</h1>")
+        .containsOnlyOnce("<p>Cet objet a déjà été donné.</p>");
+    assertThat(available.code()).isEqualTo(200);
+    assertThat(available.body()).doesNotContain("déjà été donné");
+  }
+
+  @Test
+  @Req("S-03")
+  void escapesTheTitleInThePage() {
+    Http.Response response =
+        http.get(
+            contract.path("listing", TestListings.MARKUP_ID), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body())
+        .contains("<h1>Table &lt;script&gt;alert(1)&lt;/script&gt; &amp; chaises</h1>")
+        .contains("<p>Une table et &lt;b&gt;quatre&lt;/b&gt; chaises.</p>")
+        .doesNotContain("<script", "<b>");
+  }
+
+  private String bicycle() {
+    return contract.path("listing", TestListings.BICYCLE_ID);
+  }
+
+  private String camille() {
+    return TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE));
+  }
+
+  private String dominique() {
+    return TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.DOMINIQUE));
+  }
+}

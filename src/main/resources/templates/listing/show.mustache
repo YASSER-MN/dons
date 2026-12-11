@@ -1,0 +1,30 @@
+{{>layout/head}}
+<link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{page.title}}</h1>
+{{#page.given}}
+<p>{{#t}}listing.given{{/t}}</p>
+{{/page.given}}
+<p>{{page.description}}</p>
+<dl>
+<dt>{{#t}}listing.field.condition{{/t}}</dt>
+<dd>{{#t}}listing.condition.{{page.condition}}{{/t}}</dd>
+<dt>{{#t}}listing.field.zone{{/t}}</dt>
+<dd>{{#t}}listing.zone.{{page.zone}}{{/t}}</dd>
+<dt>{{#t}}listing.field.delivery{{/t}}</dt>
+<dd>{{#t}}listing.delivery.{{page.delivery}}{{/t}}</dd>
+<dt>{{#t}}listing.field.keywords{{/t}}</dt>
+<dd><ul>
+{{#page.keywords}}
+<li>{{.}}</li>
+{{/page.keywords}}
+</ul></dd>
+</dl>
+<p>{{#t}}listing.publishedOn{{/t}} <time datetime="{{page.publishedAt}}">{{#date}}{{page.publishedAt}}{{/date}}</time></p>
+<p><a rel="author" href="{{page.author}}">{{#t}}listing.author{{/t}}</a></p>
+{{#page.canEdit}}
+<p><a rel="edit-form" href="{{page.editForm}}">{{#t}}listing.edit.title{{/t}}</a></p>
+{{/page.canEdit}}
+{{>layout/foot}}
