@@ -69,6 +69,36 @@ public final class TestListings {
    */
   public static final String HAL_FORMS_TO_GIVE_BY_PATCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f10";
 
+  /**
+   * A listing of dominique published at the same instant as {@link #TIE_HIGHER_ID}, with the lower
+   * id, that no test writes.
+   */
+  public static final String TIE_LOWER_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f11";
+
+  /**
+   * A listing of dominique published at the same instant as {@link #TIE_LOWER_ID}, with the higher
+   * id, that no test writes.
+   */
+  public static final String TIE_HIGHER_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f12";
+
+  /** A listing of dominique with a percent sign in its title, that no test writes. */
+  public static final String PERCENT_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f13";
+
+  /**
+   * A listing of dominique with an underscore and a backslash in its description, that no test
+   * writes.
+   */
+  public static final String UNDERSCORE_AND_BACKSLASH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f14";
+
+  /**
+   * The newest of the six oldest listings, all of camille, in zone 43, in good condition and handed
+   * over, that no test writes.
+   */
+  public static final String OLD_NEWEST_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1a";
+
+  /** The one just older than {@link #OLD_NEWEST_ID}, of the same filters, that no test writes. */
+  public static final String OLD_SECOND_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19";
+
   /** An id of the listing pattern that no row has. */
   public static final String NO_SUCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2fff";
 

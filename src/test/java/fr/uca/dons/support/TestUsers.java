@@ -35,6 +35,9 @@ public final class TestUsers {
   /** The id of camille in db/testdata. */
   public static final String CAMILLE_ID = "3f6c1c52-9a47-4c0e-8a0b-2d1e5f7a9b01";
 
+  /** The id of dominique in db/testdata. */
+  public static final String DOMINIQUE_ID = "8d2e4b6a-1c3f-4e5d-9b7a-6f8e0d2c4a02";
+
   /** The hidden field of a POST form; its first group is the token. */
   public static final Pattern CSRF_FIELD =
       Pattern.compile("<input type=\"hidden\" name=\"_csrf\" value=\"([^\"]+)\">");
