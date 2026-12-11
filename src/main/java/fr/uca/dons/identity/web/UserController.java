@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,14 +32,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.context.request.NativeWebRequest;
 
 @Controller
-class UserApiController {
+class UserController {
 
   private final UserService users;
   private final UserModelAssembler assembler;
   private final Representations representations;
   private final Validators validators;
 
-  UserApiController(
+  UserController(
       UserService users,
       UserModelAssembler assembler,
       Representations representations,
@@ -70,6 +71,25 @@ class UserApiController {
         .body(model);
   }
 
+  @GetMapping(path = "/users/{id:" + PathPatterns.UUID + "}", produces = MediaType.TEXT_HTML_VALUE)
+  String page(
+      @PathVariable UUID id,
+      Locale locale,
+      NativeWebRequest request,
+      HttpServletRequest servletRequest,
+      HttpServletResponse response,
+      Model model) {
+    User user = users.find(id).orElseThrow(() -> new ErrorResponseException(HttpStatus.NOT_FOUND));
+    UserView view = assembler.toView(user);
+    describe(response, servletRequest, locale, view, MediaTypes.HAL_JSON);
+    if (request.checkNotModified(
+        validators.weak(user.version(), view, MediaType.TEXT_HTML, locale))) {
+      return null;
+    }
+    model.addAttribute("page", view);
+    return "identity/show";
+  }
+
   @GetMapping(
       path = "/users/{id:" + PathPatterns.UUID + "}",
       produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
@@ -91,7 +111,7 @@ class UserApiController {
   }
 
   // A 304 carries the headers of the 200 (RFC 9110, section 15.4.5): they are set before the check.
-  static void describe(
+  private static void describe(
       HttpServletResponse response,
       HttpServletRequest request,
       Locale locale,

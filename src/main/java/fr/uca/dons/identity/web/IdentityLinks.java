@@ -6,6 +6,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import java.net.URI;
+import java.util.UUID;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.mediatype.Affordances;
 import org.springframework.http.HttpMethod;
@@ -21,10 +22,14 @@ class IdentityLinks implements AccountLinks {
         .afford(HttpMethod.POST)
         .withInput(InputRecordMetadata.of(RegistrationInput.class))
         .withInputMediaType(MediaType.APPLICATION_JSON)
-        .withTarget(
-            linkTo(methodOn(UserApiController.class).register(null, null, null)).withSelfRel())
+        .withTarget(linkTo(methodOn(UserController.class).register(null, null, null)).withSelfRel())
         .withName("register")
         .toLink();
+  }
+
+  @Override
+  public URI ofTheProfile(UUID userId) {
+    return linkTo(methodOn(UserController.class).show(userId, null, null, null, null)).toUri();
   }
 
   @Override

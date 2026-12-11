@@ -15,7 +15,7 @@ class UserModelAssembler implements RepresentationModelAssembler<User, EntityMod
 
   UserView toView(User user) {
     String self =
-        linkTo(methodOn(UserApiController.class).show(user.id(), null, null, null, null))
+        linkTo(methodOn(UserController.class).show(user.id(), null, null, null, null))
             .toUri()
             .toString();
     return new UserView(self, user.displayName(), user.registeredAt());
