@@ -35,6 +35,16 @@ public final class Contract {
   /** The value of {@code consumes} for a method that takes no body. */
   private static final String NO_BODY = "none";
 
+  /**
+   * One value for each path variable of a row: the fixture user camille, a relation and a problem
+   * type that the application documents.
+   */
+  private static final Map<String, List<String>> EXAMPLE_VALUES =
+      Map.of(
+          "user", List.of(TestUsers.CAMILLE_ID),
+          "relation", List.of("me"),
+          "problem", List.of("validation"));
+
   /** One row of the contract. The path is the URI template of the file, with no context path. */
   public record Resource(
       String name,
@@ -132,6 +142,11 @@ public final class Contract {
   /** The request path of a row, with one value for each variable of its template, in order. */
   public String path(String name, Object... values) {
     return new UriTemplate(local(pathPattern(resource(name)))).expand(values).getRawPath();
+  }
+
+  /** The request path of a row, with its example value for each variable of its template. */
+  public String examplePath(Resource resource) {
+    return path(resource.name(), EXAMPLE_VALUES.getOrDefault(resource.name(), List.of()).toArray());
   }
 
   /** The path part of a URI template: without the query expression. */

@@ -2,6 +2,7 @@ package fr.uca.dons;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.uca.dons.support.AllowHeader;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.Contract.Resource;
 import fr.uca.dons.support.ContractHeader;
@@ -13,10 +14,7 @@ import fr.uca.dons.support.TestUsers;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,16 +50,6 @@ class ContractConformanceTest extends FunctionalTest {
    */
   private static final List<Integer> STATUSES_BEFORE_NEGOTIATION = List.of(401, 403, 405);
 
-  /**
-   * One value for each path variable of a row: the fixture user camille, a relation and a problem
-   * type that the application documents.
-   */
-  private static final Map<String, List<String>> PATH_VALUES =
-      Map.of(
-          "user", List.of(TestUsers.CAMILLE_ID),
-          "relation", List.of("me"),
-          "problem", List.of("validation"));
-
   private final RequestMappingHandlerMapping mappings;
 
   ContractConformanceTest(
@@ -77,7 +65,12 @@ class ContractConformanceTest extends FunctionalTest {
       for (MediaType type : resource.media()) {
         for (HttpMethod method : READS) {
           Http.Response response =
-              http.send(method, pathOf(resource), null, HttpHeaders.ACCEPT, type.toString());
+              http.send(
+                  method,
+                  contract.examplePath(resource),
+                  null,
+                  HttpHeaders.ACCEPT,
+                  type.toString());
 
           assertThat(response.code())
               .as("%s %s as %s", method, resource.name(), type)
@@ -102,7 +95,8 @@ class ContractConformanceTest extends FunctionalTest {
   void returnsTheAnonymousCachePolicyWhenTheRequestCarriesNoCredentials() {
     for (Resource resource : readable()) {
       for (MediaType type : resource.media()) {
-        Http.Response response = http.get(pathOf(resource), HttpHeaders.ACCEPT, type.toString());
+        Http.Response response =
+            http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, type.toString());
 
         assertThat(response.code()).as("%s as %s", resource.name(), type).isEqualTo(200);
         assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo(resource.anonymousCache());
@@ -121,7 +115,12 @@ class ContractConformanceTest extends FunctionalTest {
     for (Resource resource : readable()) {
       for (MediaType type : resource.media()) {
         Http.Response response =
-            http.get(pathOf(resource), HttpHeaders.ACCEPT, type.toString(), header, credential);
+            http.get(
+                contract.examplePath(resource),
+                HttpHeaders.ACCEPT,
+                type.toString(),
+                header,
+                credential);
 
         assertThat(response.code()).as("%s as %s", resource.name(), type).isEqualTo(200);
         assertThat(response.header(HttpHeaders.CACHE_CONTROL))
@@ -136,11 +135,12 @@ class ContractConformanceTest extends FunctionalTest {
     for (Resource resource : contract.done()) {
       if (resource.statuses().contains(304)) {
         for (MediaType type : resource.media()) {
-          Http.Response first = http.get(pathOf(resource), HttpHeaders.ACCEPT, type.toString());
+          Http.Response first =
+              http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, type.toString());
           String tag = first.header(HttpHeaders.ETAG);
           Http.Response response =
               http.get(
-                  pathOf(resource),
+                  contract.examplePath(resource),
                   HttpHeaders.ACCEPT,
                   type.toString(),
                   HttpHeaders.IF_NONE_MATCH,
@@ -155,7 +155,8 @@ class ContractConformanceTest extends FunctionalTest {
       }
       // A row with no GET proves its 406 in its own test: the probe here is a GET.
       if (resource.statuses().contains(406) && resource.methods().contains(HttpMethod.GET)) {
-        Http.Response response = http.get(pathOf(resource), HttpHeaders.ACCEPT, NOT_OFFERED);
+        Http.Response response =
+            http.get(contract.examplePath(resource), HttpHeaders.ACCEPT, NOT_OFFERED);
 
         assertThat(response.code()).as(resource.name()).isEqualTo(406);
         assertThat(response.headerValues(HttpHeaders.LINK)).hasSameSizeAs(resource.media());
@@ -172,7 +173,8 @@ class ContractConformanceTest extends FunctionalTest {
         // An empty object and an empty form hold no field: they create nothing.
         Http.Response response =
             contentType == null
-                ? http.send(method, pathOf(resource), null, HttpHeaders.ACCEPT, NOT_OFFERED)
+                ? http.send(
+                    method, contract.examplePath(resource), null, HttpHeaders.ACCEPT, NOT_OFFERED)
                 : sendWithToken(
                     method,
                     resource,
@@ -265,6 +267,24 @@ class ContractConformanceTest extends FunctionalTest {
     assertBothFormats(resource, json, html, MediaType.TEXT_HTML);
   }
 
+  @ParameterizedTest(name = "{0}: {1}")
+  @MethodSource("malformedFormBodies")
+  @Req("H-13")
+  void answersAMalformedFormBodyWithTheTokenInTheFieldBelow500InBothFormats(
+      String row, MalformedFormBody malformed) {
+    Resource resource = contract.resource(row);
+    Http.Response json = sendMalformed(resource, malformed, MediaType.APPLICATION_JSON_VALUE);
+    Http.Response html = sendMalformed(resource, malformed, BROWSER_ACCEPT);
+
+    assertThat(json.code()).as("status for JSON").isEqualTo(400);
+    assertThat(html.code()).as("status for a browser").isEqualTo(400);
+    assertBothFormats(resource, json, html, MediaType.TEXT_HTML);
+    assertThat(json.body())
+        .contains("\"title\":\"Requête incorrecte\"")
+        .doesNotContain("Exception");
+    assertThat(html.body()).contains("<h1>Requête incorrecte</h1>").doesNotContain("Exception");
+  }
+
   @Test
   @Req("H-04")
   void returns405WithTheContractMethodsAndOptionsInAllow() {
@@ -276,13 +296,13 @@ class ContractConformanceTest extends FunctionalTest {
         Http.Response response =
             http.send(
                 probe,
-                pathOf(resource),
+                contract.examplePath(resource),
                 "{}",
                 HttpHeaders.CONTENT_TYPE,
                 MediaType.APPLICATION_JSON_VALUE);
 
         assertThat(response.code()).as("%s %s", probe, resource.name()).isEqualTo(405);
-        assertThat(allowed(response)).isEqualTo(methodsAndOptions(resource));
+        assertThat(AllowHeader.of(response)).isEqualTo(AllowHeader.of(resource));
       }
     }
   }
@@ -291,10 +311,10 @@ class ContractConformanceTest extends FunctionalTest {
   @Req("H-04")
   void returnsTheSameAllowListOnOptions() {
     for (Resource resource : contract.done()) {
-      Http.Response response = http.send(HttpMethod.OPTIONS, pathOf(resource), null);
+      Http.Response response = http.send(HttpMethod.OPTIONS, contract.examplePath(resource), null);
 
       assertThat(response.code()).as(resource.name()).isEqualTo(200);
-      assertThat(allowed(response)).isEqualTo(methodsAndOptions(resource));
+      assertThat(AllowHeader.of(response)).isEqualTo(AllowHeader.of(resource));
       assertThat(response.body()).isEmpty();
     }
   }
@@ -424,7 +444,11 @@ class ContractConformanceTest extends FunctionalTest {
     List<String> headers = new ArrayList<>(malformed.headers());
     headers.addAll(List.of(HttpHeaders.ACCEPT, accept + malformed.moreAccept()));
     return http.sendRaw(
-        HttpMethod.GET, pathOf(resource), malformed.query(), null, headers.toArray(String[]::new));
+        HttpMethod.GET,
+        contract.examplePath(resource),
+        malformed.query(),
+        null,
+        headers.toArray(String[]::new));
   }
 
   private List<String> tagsOfANewStart() {
@@ -446,7 +470,7 @@ class ContractConformanceTest extends FunctionalTest {
   private String tagOf(Http client, Resource resource, MediaType type) {
     return client
         .get(
-            pathOf(resource),
+            contract.examplePath(resource),
             HttpHeaders.ACCEPT,
             type.toString(),
             "X-Forwarded-Proto",
@@ -483,7 +507,7 @@ class ContractConformanceTest extends FunctionalTest {
     TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
     return http.sendRaw(
         HttpMethod.POST,
-        pathOf(resource),
+        contract.examplePath(resource),
         null,
         malformed.body(),
         HttpHeaders.CONTENT_TYPE,
@@ -494,6 +518,49 @@ class ContractConformanceTest extends FunctionalTest {
         open.cookie(),
         Http.CSRF_HEADER,
         open.token());
+  }
+
+  /**
+   * A form body that breaks its syntax, with the token in the field {@code _csrf} and no CSRF
+   * header, as a browser sends it: the CSRF filter then reads the parameters before any handler.
+   */
+  record MalformedFormBody(String name, String beforeToken, String afterToken) {
+
+    @Override
+    public String toString() {
+      return name;
+    }
+  }
+
+  private static final List<MalformedFormBody> MALFORMED_FORM_BODIES =
+      List.of(
+          new MalformedFormBody("bad escape after the token", "", "&x=%ZZ"),
+          // C3 opens a two-byte UTF-8 sequence and 28 cannot continue it.
+          new MalformedFormBody("invalid UTF-8 before the token", "x=%C3%28&", ""));
+
+  static Stream<Arguments> malformedFormBodies() {
+    return new Contract("")
+        .done().stream()
+            .filter(resource ->
+                MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(
+                    resource.consumes().get(HttpMethod.POST)))
+            .flatMap(resource ->
+                MALFORMED_FORM_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
+  }
+
+  private Http.Response sendMalformed(
+      Resource resource, MalformedFormBody malformed, String accept) {
+    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
+    return http.send(
+        HttpMethod.POST,
+        contract.examplePath(resource),
+        malformed.beforeToken() + TestUsers.fields("_csrf", open.token()) + malformed.afterToken(),
+        HttpHeaders.CONTENT_TYPE,
+        MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+        HttpHeaders.ACCEPT,
+        accept,
+        HttpHeaders.COOKIE,
+        open.cookie());
   }
 
   /**
@@ -538,32 +605,12 @@ class ContractConformanceTest extends FunctionalTest {
     List<String> all =
         new ArrayList<>(List.of(HttpHeaders.COOKIE, open.cookie(), Http.CSRF_HEADER, open.token()));
     all.addAll(List.of(headers));
-    return http.send(method, pathOf(resource), body, all.toArray(String[]::new));
+    return http.send(method, contract.examplePath(resource), body, all.toArray(String[]::new));
   }
 
   private List<Resource> readable() {
     return contract.done().stream()
         .filter(resource -> resource.methods().containsAll(READS))
         .toList();
-  }
-
-  private String pathOf(Resource resource) {
-    return contract.path(
-        resource.name(), PATH_VALUES.getOrDefault(resource.name(), List.of()).toArray());
-  }
-
-  private static TreeSet<String> allowed(Http.Response response) {
-    TreeSet<String> methods = new TreeSet<>();
-    for (String value : response.headerValues(HttpHeaders.ALLOW)) {
-      Arrays.stream(value.split(",")).map(String::trim).forEach(methods::add);
-    }
-    return methods;
-  }
-
-  private static TreeSet<String> methodsAndOptions(Resource resource) {
-    TreeSet<String> methods = new TreeSet<>();
-    resource.methods().forEach(method -> methods.add(method.name()));
-    methods.add(HttpMethod.OPTIONS.name());
-    return methods;
   }
 }
