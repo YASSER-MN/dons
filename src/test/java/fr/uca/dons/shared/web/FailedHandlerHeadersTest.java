@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -111,5 +112,37 @@ class FailedHandlerHeadersTest extends FunctionalTest {
     assertThat(response.headerValues(HttpHeaders.CONTENT_LANGUAGE)).containsExactly("fr");
     assertThat(response.headerValues(HttpHeaders.VARY)).containsExactly(Http.VARY);
     assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(401);
+  }
+
+  /** The 403 leaves the handler through the error dispatch of the server, as the 401 does. */
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
+  @Req({"H-13", "H-07"})
+  void returnsNoHeaderOfTheFailedHandlerOn403(String accept) {
+    Http.Response response =
+        http.get(
+            contract.local(FailingController.REFUSING_PATH),
+            HttpHeaders.ACCEPT,
+            accept,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(403);
+    for (String handlerHeader : REPRESENTATION_HEADERS) {
+      assertThat(response.headerValues(handlerHeader)).as(handlerHeader).isEmpty();
+    }
+    assertThat(response.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(response.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(response.headerValues(HttpHeaders.CONTENT_LANGUAGE)).containsExactly("fr");
+    assertThat(response.headerValues(HttpHeaders.VARY)).containsExactly(Http.VARY);
+    if (BROWSER_ACCEPT.equals(accept)) {
+      assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+      assertThat(response.body()).contains("<html lang=\"fr\">", "<h1>Interdit</h1>");
+    } else {
+      assertThat(response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+          .isTrue();
+      assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(403);
+    }
   }
 }

@@ -25,7 +25,10 @@ public class FailingController {
     throw new IllegalStateException(SECRET);
   }
 
-  /** The security chain answers: 401, or the redirect to the login page for a browser. */
+  /**
+   * The security chain answers: 401, or the redirect to the login page for a browser, with no
+   * credentials; 403 to an authenticated user.
+   */
   @GetMapping(REFUSING_PATH)
   String refuse(HttpServletResponse response) {
     describeARepresentation(response);
