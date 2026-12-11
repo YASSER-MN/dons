@@ -5,7 +5,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.List;
 import java.util.Locale;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -22,9 +21,6 @@ import org.springframework.web.context.request.NativeWebRequest;
 /** The entry resource. Other features link to it through the public handler. */
 @Controller
 public class RootController {
-
-  private static final List<MediaType> API_TYPES =
-      List.of(MediaTypes.HAL_FORMS_JSON, MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
 
   /** The root has no stored state, so its tags carry the version 0. */
   private static final long VERSION = 0;
@@ -69,9 +65,10 @@ public class RootController {
       HttpServletResponse response) {
     Link me = currentUser(servletRequest);
     RootView view = view(me);
+    // The registration template exists for every user, so HAL-FORMS always exists here.
     MediaType selected =
         representations
-            .select(request, API_TYPES)
+            .select(request, true)
             .orElseThrow(() -> new IllegalStateException("The mapping accepted no type."));
     describe(response, servletRequest, locale, view, MediaType.TEXT_HTML);
     if (request.checkNotModified(validators.strong(VERSION, view, selected, locale))) {

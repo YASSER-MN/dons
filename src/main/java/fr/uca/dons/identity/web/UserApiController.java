@@ -11,7 +11,6 @@ import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
@@ -34,9 +33,6 @@ import org.springframework.web.context.request.NativeWebRequest;
 @Controller
 class UserApiController {
 
-  private static final List<MediaType> API_TYPES =
-      List.of(MediaTypes.HAL_FORMS_JSON, MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
-
   private final UserService users;
   private final UserModelAssembler assembler;
   private final Representations representations;
@@ -56,11 +52,7 @@ class UserApiController {
   @PostMapping(
       path = "/users",
       consumes = MediaType.APPLICATION_JSON_VALUE,
-      produces = {
-        MediaTypes.HAL_FORMS_JSON_VALUE,
-        MediaTypes.HAL_JSON_VALUE,
-        MediaType.APPLICATION_JSON_VALUE
-      })
+      produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
   ResponseEntity<EntityModel<UserView>> register(
       @Valid @RequestBody RegistrationInput input, Locale locale, NativeWebRequest request) {
     User user;
@@ -80,11 +72,7 @@ class UserApiController {
 
   @GetMapping(
       path = "/users/{id:" + PathPatterns.UUID + "}",
-      produces = {
-        MediaTypes.HAL_FORMS_JSON_VALUE,
-        MediaTypes.HAL_JSON_VALUE,
-        MediaType.APPLICATION_JSON_VALUE
-      })
+      produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
   ResponseEntity<EntityModel<UserView>> show(
       @PathVariable UUID id,
       Locale locale,
@@ -119,9 +107,10 @@ class UserApiController {
             .toString());
   }
 
+  // A user representation holds no template, so it has no HAL-FORMS form.
   private MediaType selected(NativeWebRequest request) {
     return representations
-        .select(request, API_TYPES)
+        .select(request, false)
         .orElseThrow(() -> new IllegalStateException("The mapping accepted no type."));
   }
 }

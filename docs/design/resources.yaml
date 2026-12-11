@@ -27,6 +27,8 @@
 x-media:
   api: &api [application/prs.hal-forms+json, application/hal+json, application/json]
   page: &page [text/html, application/prs.hal-forms+json, application/hal+json, application/json]
+  hal-api: &hal-api [application/hal+json, application/json]
+  hal-page: &hal-page [text/html, application/hal+json, application/json]
   feed: &feed [text/html, application/prs.hal-forms+json, application/hal+json, application/json, application/atom+xml]
   html: &html [text/html]
 
@@ -62,7 +64,7 @@ resources:
   - name: users
     path: /users
     methods: [POST]
-    media: *api
+    media: *hal-api
     consumes: {POST: application/json}
     auth: public
     cache: *form
@@ -84,7 +86,7 @@ resources:
   - name: user
     path: /users/{id}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
     cache: {anonymous: "public, max-age=300", authenticated: "private, no-cache"}
     etag: *item

@@ -3,6 +3,7 @@ package fr.uca.dons.shared.web;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
@@ -17,10 +18,24 @@ import org.springframework.web.context.request.NativeWebRequest;
 @Component
 public class Representations {
 
+  private static final List<MediaType> WITH_TEMPLATES =
+      List.of(MediaTypes.HAL_FORMS_JSON, MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
+  private static final List<MediaType> WITHOUT_TEMPLATES =
+      List.of(MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
+
   private final ContentNegotiationManager negotiation;
 
   Representations(ContentNegotiationManager negotiation) {
     this.negotiation = negotiation;
+  }
+
+  /**
+   * Returns the API type that the request prefers. HAL-FORMS is a candidate only when the
+   * representation holds a template for this request: a HAL-FORMS document has at least one entry
+   * in {@code _templates}.
+   */
+  public Optional<MediaType> select(NativeWebRequest request, boolean hasTemplates) {
+    return select(request, hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES);
   }
 
   /**

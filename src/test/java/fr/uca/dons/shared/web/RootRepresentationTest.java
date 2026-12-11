@@ -303,6 +303,24 @@ class RootRepresentationTest extends FunctionalTest {
         .containsExactly("Username", "Display name", "Password");
   }
 
+  /** HAL-FORMS exists only for a representation that holds a template for this user. */
+  @Test
+  @Req({"T-08", "T-09"})
+  void returnsTheRegistrationTemplateForAnAuthenticatedUser() {
+    Http.Response response = http.get(root(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-store");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
+        .containsOnlyKeys("default");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.method"))
+        .isEqualTo("POST");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.target"))
+        .isEqualTo(http.url(contract.path("users")));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"application/hal+json", "application/json"})
   @Req("T-08")

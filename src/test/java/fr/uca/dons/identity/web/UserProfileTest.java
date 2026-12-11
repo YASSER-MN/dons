@@ -26,16 +26,18 @@ class UserProfileTest extends FunctionalTest {
 
   private static final String NO_SUCH_ID = "00000000-0000-4000-8000-000000000000";
 
+  /** A HAL-FORMS document needs at least one entry in `_templates`, and a profile has none. */
   @ParameterizedTest
   @NullSource
-  @ValueSource(strings = {"*/*", "application/prs.hal-forms+json"})
+  @ValueSource(strings = {"*/*", "image/avif,image/webp,*/*"})
   @Req("T-08")
-  void returnsHalFormsWithTheDisplayNameAndTheRegistrationDate(String accept) {
+  void returnsHalWithTheDisplayNameAndTheRegistrationDateWhenAcceptIsMissingOrWildcard(
+      String accept) {
     Http.Response response =
         accept == null ? http.get(profile()) : http.get(profile(), HttpHeaders.ACCEPT, accept);
 
     assertThat(response.code()).isEqualTo(200);
-    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(response.header(HttpHeaders.LINK))
         .contains("<" + http.url(profile()) + ">", "rel=\"alternate\"", "type=\"text/html\"");
@@ -80,16 +82,12 @@ class UserProfileTest extends FunctionalTest {
     assertThat(response.header(HttpHeaders.ETAG)).startsWith("W/\"");
     assertThat(response.header(HttpHeaders.LINK))
         .contains(
-            "<" + http.url(profile()) + ">",
-            "rel=\"alternate\"",
-            "type=\"" + MediaTypes.HAL_FORMS_JSON_VALUE + "\"");
+            "<" + http.url(profile()) + ">", "rel=\"alternate\"", "type=\"application/hal+json\"");
     assertThat(response.body())
         .contains("<html lang=\"fr\">", "<h1>Camille Martin</h1>")
         .containsOnlyOnce("<h1>")
         .contains(
-            "<link rel=\"alternate\" type=\""
-                + MediaTypes.HAL_FORMS_JSON_VALUE
-                + "\" href=\""
+            "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
                 + http.url(profile())
                 + "\">")
         .contains("Inscription le <time datetime=\"2026-01-15T10:00:00Z\">15 janvier 2026</time>")
@@ -110,23 +108,19 @@ class UserProfileTest extends FunctionalTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        BROWSER_ACCEPT,
-        "application/prs.hal-forms+json",
-        "application/hal+json",
-        "application/json"
-      })
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json", "application/json"})
   @Req("F-14")
   void returnsNoUsernameInAnyRepresentation(String accept) {
     Http.Response response = http.get(profile(), HttpHeaders.ACCEPT, accept);
 
     assertThat(response.code()).isEqualTo(200);
-    assertThat(response.body()).contains("Camille Martin").doesNotContain("camille", "username");
+    assertThat(response.body())
+        .contains("Camille Martin")
+        .doesNotContain(TestUsers.CAMILLE.username(), "username");
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/prs.hal-forms+json", "application/json"})
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json", "application/json"})
   @Req("H-07")
   void returnsHeadersOfGetAndNoBodyOnHead(String accept) {
     Http.Response get = http.get(profile(), HttpHeaders.ACCEPT, accept);
@@ -147,7 +141,7 @@ class UserProfileTest extends FunctionalTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/prs.hal-forms+json", "application/json"})
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json", "application/json"})
   @Req({"H-07", "H-08"})
   void returns304WithEtagCacheControlAndVaryWhenTagIsCurrent(String accept) {
     Http.Response first = http.get(profile(), HttpHeaders.ACCEPT, accept);
@@ -166,7 +160,7 @@ class UserProfileTest extends FunctionalTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/prs.hal-forms+json"})
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json"})
   @Req("H-07")
   void returnsAnotherTagWhenTheLanguageChanges(String accept) {
     String french = http.get(profile(), HttpHeaders.ACCEPT, accept).header(HttpHeaders.ETAG);
@@ -239,26 +233,24 @@ class UserProfileTest extends FunctionalTest {
     assertThat(response.code()).isEqualTo(406);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
         .isTrue();
-    List<String> links = response.headerValues(HttpHeaders.LINK);
-    assertThat(links).hasSize(4);
-    for (String type :
-        List.of(
-            "text/html",
-            "application/prs.hal-forms+json",
-            "application/hal+json",
-            "application/json")) {
-      assertThat(links)
-          .anySatisfy(link ->
-              assertThat(link)
-                  .contains(
-                      "<" + http.url(profile()) + ">",
-                      "rel=\"alternate\"",
-                      "type=\"" + type + "\""));
-    }
+    assertTheAlternatesOfThePageHalAndJson(response.headerValues(HttpHeaders.LINK));
+  }
+
+  @Test
+  @Req({"H-05", "T-08"})
+  void returns406WithTheAlternatesOfThePageHalAndJsonWhenOnlyHalFormsIsAcceptable() {
+    Http.Response response =
+        http.get(profile(), HttpHeaders.ACCEPT, MediaTypes.HAL_FORMS_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(406);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(406);
+    assertTheAlternatesOfThePageHalAndJson(response.headerValues(HttpHeaders.LINK));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/prs.hal-forms+json"})
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json"})
   @Req({"H-07", "H-10"})
   void returnsThePublicPolicyWithNoCredentialsAndThePrivateOneWithCredentials(String accept) {
     Http.Response anonymous = http.get(profile(), HttpHeaders.ACCEPT, accept);
@@ -279,7 +271,7 @@ class UserProfileTest extends FunctionalTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/prs.hal-forms+json"})
+  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json"})
   @Req("T-04")
   void setsNoCookieOnAnonymousGet(String accept) {
     Http.Response response = http.get(profile(), HttpHeaders.ACCEPT, accept);
@@ -332,6 +324,19 @@ class UserProfileTest extends FunctionalTest {
                 .header(HttpHeaders.ETAG));
       }
       return tags;
+    }
+  }
+
+  private void assertTheAlternatesOfThePageHalAndJson(List<String> links) {
+    assertThat(links).hasSize(3);
+    for (String type : List.of("text/html", "application/hal+json", "application/json")) {
+      assertThat(links)
+          .anySatisfy(link ->
+              assertThat(link)
+                  .contains(
+                      "<" + http.url(profile()) + ">",
+                      "rel=\"alternate\"",
+                      "type=\"" + type + "\""));
     }
   }
 

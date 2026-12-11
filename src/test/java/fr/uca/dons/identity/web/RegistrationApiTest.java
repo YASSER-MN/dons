@@ -45,7 +45,7 @@ class RegistrationApiTest extends FunctionalTest {
 
     assertThat(created.code()).isEqualTo(201);
     assertThat(created.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
-    assertThat(created.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(created.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(created.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     String location = created.header(HttpHeaders.LOCATION);
     String profile = URI.create(location).getPath();
@@ -298,9 +298,8 @@ class RegistrationApiTest extends FunctionalTest {
         .contains("<h1>Non acceptable</h1>")
         .doesNotContain("comedie-humaine");
     List<String> links = refused.headerValues(HttpHeaders.LINK);
-    assertThat(links).hasSize(3);
-    for (String type :
-        List.of("application/prs.hal-forms+json", "application/hal+json", "application/json")) {
+    assertThat(links).hasSize(2);
+    for (String type : List.of("application/hal+json", "application/json")) {
       assertThat(links)
           .anySatisfy(link ->
               assertThat(link)
@@ -318,6 +317,43 @@ class RegistrationApiTest extends FunctionalTest {
             HttpHeaders.AUTHORIZATION,
             new TestUsers.Account("balzac", "comedie-humaine").basic());
     assertThat(withThePasswordOfTheBody.code()).isEqualTo(401);
+  }
+
+  @Test
+  @Req({"F-14", "H-05"})
+  void returns406AndCreatesNoUserWhenOnlyHalFormsIsAcceptable() {
+    Http.Response refused =
+        register(
+            "sand",
+            "George Sand",
+            "indiana-1832",
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_FORMS_JSON_VALUE);
+
+    assertThat(refused.code()).isEqualTo(406);
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(JsonPath.<Integer>read(refused.body(), "$.status")).isEqualTo(406);
+    assertThat(refused.body()).doesNotContain("indiana-1832");
+    List<String> links = refused.headerValues(HttpHeaders.LINK);
+    assertThat(links).hasSize(2);
+    for (String type : List.of("application/hal+json", "application/json")) {
+      assertThat(links)
+          .anySatisfy(link ->
+              assertThat(link)
+                  .contains(
+                      "<" + http.url(contract.path("users")) + ">",
+                      "rel=\"alternate\"",
+                      "type=\"" + type + "\""));
+    }
+
+    Http.Response sameRequestAsHal =
+        register(
+            "sand", "George Sand", "indiana-1832", HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(sameRequestAsHal.code()).isEqualTo(201);
   }
 
   @Test
