@@ -23,8 +23,10 @@ final class ErrorStatus {
     if (failure instanceof ConversionNotSupportedException) {
       return HttpStatus.INTERNAL_SERVER_ERROR;
     }
-    // Tomcat throws it when the handler reads a parameter, with 400 for a query or a form body that
-    // does not decode and 413 for a form body over its size limit; Spring MVC passes it unwrapped.
+    // Tomcat throws it at the first read of a parameter: 400 for a query or a form body that does
+    // not decode, 413 for a form body over its size limit. When the handler reads first, Spring
+    // MVC passes it here unwrapped; when a filter such as CsrfFilter reads first, Tomcat sends the
+    // code to the error path itself.
     if (failure instanceof InvalidParameterException invalid) {
       return HttpStatusCode.valueOf(invalid.getErrorCode());
     }
