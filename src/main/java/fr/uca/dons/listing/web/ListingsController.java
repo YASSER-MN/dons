@@ -3,12 +3,16 @@ package fr.uca.dons.listing.web;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
+import fr.uca.dons.listing.domain.Listing;
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
+import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,13 +22,18 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -41,18 +50,21 @@ class ListingsController {
   private final Representations representations;
   private final Validators validators;
   private final ListingLinks searchLinks;
+  private final InputValidation inputValidation;
 
   ListingsController(
       ListingService listings,
       ListingModelAssembler assembler,
       Representations representations,
       Validators validators,
-      ListingLinks searchLinks) {
+      ListingLinks searchLinks,
+      InputValidation inputValidation) {
     this.listings = listings;
     this.assembler = assembler;
     this.representations = representations;
     this.validators = validators;
     this.searchLinks = searchLinks;
+    this.inputValidation = inputValidation;
   }
 
   /**
@@ -62,6 +74,7 @@ class ListingsController {
   @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
   ModelAndView page(
       @RequestParam MultiValueMap<String, String> query,
+      @AuthenticationPrincipal CurrentUser user,
       Locale locale,
       NativeWebRequest request,
       HttpServletRequest servletRequest,
@@ -72,7 +85,8 @@ class ListingsController {
         assembler.toSearchView(
             criteria,
             page,
-            page.listings().stream().map(listing -> assembler.toView(listing, false)).toList());
+            page.listings().stream().map(listing -> assembler.toView(listing, false)).toList(),
+            user != null);
     describe(response, servletRequest, locale, view.self(), view.alternateType());
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
       return null;
@@ -88,28 +102,65 @@ class ListingsController {
       })
   ResponseEntity<CollectionModel<EntityModel<ListingView>>> search(
       @RequestParam MultiValueMap<String, String> query,
+      @AuthenticationPrincipal CurrentUser user,
       Locale locale,
       NativeWebRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse response)
       throws HttpMediaTypeNotAcceptableException {
-    MediaType selected = representations.selectBesideThePage(request, false);
+    boolean canPublish = user != null;
+    MediaType selected = representations.selectBesideThePage(request, canPublish);
     SearchCriteria criteria = SearchParameters.ofApi(query);
     ResultPage page = find(criteria);
     List<EntityModel<ListingView>> items =
         page.listings().stream().map(listing -> assembler.toModel(listing, false)).toList();
     ListingSearchView view =
         assembler.toSearchView(
-            criteria, page, items.stream().map(EntityModel::getContent).toList());
+            criteria, page, items.stream().map(EntityModel::getContent).toList(), canPublish);
     describe(response, servletRequest, locale, view.self(), MediaType.TEXT_HTML_VALUE);
     if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
       return null;
     }
-    List<Link> links = new ArrayList<>(List.of(Link.of(view.self(), IanaLinkRelations.SELF)));
+    Link self = Link.of(view.self(), IanaLinkRelations.SELF);
+    List<Link> links =
+        new ArrayList<>(
+            List.of(canPublish ? ListingModelAssembler.withTheCreateTemplate(self) : self));
     view.next().forEach(next -> links.add(Link.of(next, IanaLinkRelations.NEXT)));
     view.prev().forEach(prev -> links.add(Link.of(prev, IanaLinkRelations.PREV)));
     links.add(searchLinks.toTheSearch());
     return ResponseEntity.ok().contentType(selected).body(CollectionModel.of(items, links));
+  }
+
+  /**
+   * The tag describes the new representation (RFC 9110, sections 8.8 and 15.3.2), so the donor can
+   * edit it with If-Match and no read first. No Content-Location: the body is not the collection.
+   */
+  @PostMapping(
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = {
+        MediaTypes.HAL_FORMS_JSON_VALUE,
+        MediaTypes.HAL_JSON_VALUE,
+        MediaType.APPLICATION_JSON_VALUE
+      })
+  ResponseEntity<EntityModel<ListingView>> publish(
+      @RequestBody PublicationInput input,
+      @AuthenticationPrincipal CurrentUser donor,
+      Locale locale,
+      NativeWebRequest request)
+      throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
+    // The new listing is the donor's, and the donor's representation holds the edit templates.
+    boolean isDonor = true;
+    MediaType selected = representations.selectBesideThePage(request, isDonor);
+    inputValidation.requireValid(input, request);
+    Listing published = listings.publish(donor, input.toPublication());
+    EntityModel<ListingView> model = assembler.toModel(published, isDonor);
+    ListingView view = model.getContent();
+    return ResponseEntity.created(URI.create(view.self()))
+        .contentType(selected)
+        .cacheControl(CacheControl.noStore())
+        .eTag(validators.strong(published.version(), view, selected, locale))
+        .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
+        .body(model);
   }
 
   private ResultPage find(SearchCriteria criteria) {

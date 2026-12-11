@@ -14,7 +14,7 @@
 #   owner          who the owner is, when a rule says "owner"
 #   cache          Cache-Control for an anonymous user and for an authenticated user ("none" = the audience cannot read it)
 #   etag           strong | weak | none, for the HTML representation and for the JSON family
-#   templates      owner: HAL-FORMS exists only for the owner. No key: every user has the same representations.
+#   templates      owner: HAL-FORMS exists only for the owner. user: HAL-FORMS exists only for an authenticated user. No key: every user has the same representations.
 #   preconditions  required: a write needs If-Match or If-Unmodified-Since (428, 412). none: the write is a set membership.
 #   statuses       the status codes that the resource can answer
 #   status         planned | done
@@ -136,6 +136,7 @@ resources:
     auth: {read: public, write: user}
     cache: {anonymous: "public, max-age=30, s-maxage=60, stale-while-revalidate=30", authenticated: "private, no-cache"}
     etag: *collection
+    templates: user
     statuses: [200, 201, 304, 400, 401, 406, 415, 422]
     status: planned
 
@@ -147,8 +148,8 @@ resources:
     auth: user
     cache: *form
     etag: *none
-    statuses: [200, 303, 422]
-    status: planned
+    statuses: [200, 303, 401, 406, 415, 422]
+    status: done
 
   - name: listing
     path: /listings/{id}

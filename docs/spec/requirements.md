@@ -9,7 +9,7 @@ Status values: `planned`, `done`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| F-01 | A registered person can publish a listing for an object to give. | planned |
+| F-01 | A registered person can publish a listing for an object to give. | done |
 | F-02 | A listing has a title, a description, the condition of the object, a publication date, a geographic zone, a delivery mode (hand delivery only, or shipping possible) and a list of keywords. | done |
 | F-03 | Anyone can search the listings. | done |
 | F-04 | A search can filter by zone, keywords, condition, delivery mode and free text. The filters combine with AND. | done |
@@ -44,8 +44,8 @@ Status values: `planned`, `done`.
 | ID | Requirement | Status |
 |---|---|---|
 | H-01 | GET and HEAD change no state. PUT and DELETE are idempotent. | done |
-| H-02 | A creation with POST answers 201 with `Location` to an API client, and 303 to the new resource after an HTML form. | planned |
-| H-03 | An HTML form POST that succeeds answers 303. A validation error answers 422 with the form and its messages. | planned |
+| H-02 | A creation with POST answers 201 with `Location` to an API client, and 303 to the new resource after an HTML form. | done |
+| H-03 | An HTML form POST that succeeds answers 303. A validation error answers 422 with the form and its messages. | done |
 | H-04 | A method that the resource does not support answers 405 with `Allow`. | done |
 | H-05 | When no representation matches `Accept`, the answer is 406 with `Link` alternates. | done |
 | H-06 | A request body of an unsupported type answers 415. A 415 to a PATCH request also sends `Accept-Patch`, and the OPTIONS answer of a resource with PATCH names its patch types in `Accept-Patch`. | done |

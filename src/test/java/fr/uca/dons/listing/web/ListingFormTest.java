@@ -327,6 +327,51 @@ class ListingFormTest extends FunctionalTest {
   }
 
   @Test
+  @Req("H-03")
+  void returns422WhenTheKeywordTextIsLongerThan318Characters() {
+    String form = contract.path("listing-edit-form", TestListings.EDITED_ID);
+    String listing = contract.path("listing", TestListings.EDITED_ID);
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "version",
+            version(open.page()),
+            "title",
+            "Chaise longue",
+            "description",
+            "Une chaise longue, toile neuve.",
+            "condition",
+            "good",
+            "zone",
+            "63",
+            "delivery",
+            "hand",
+            "keywords",
+            "chaise" + " ".repeat(309) + "longue",
+            "_given",
+            "on");
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(answer.body())
+        .contains(
+            "<ul role=\"alert\">\n"
+                + "<li>Le texte des mots-clés compte au plus 318 caractères.</li>\n"
+                + "</ul>",
+            "<input id=\"title\" name=\"title\" value=\"Chaise longue\"");
+    assertThat(http.get(listing, HttpHeaders.ACCEPT, BROWSER_ACCEPT).body())
+        .doesNotContain("Une chaise longue, toile neuve.");
+  }
+
+  @Test
   @Req({"H-03", "T-10"})
   void returnsTheFormAndItsMessagesInEnglish() {
     String form = contract.path("listing-edit-form", TestListings.EDITED_ID);

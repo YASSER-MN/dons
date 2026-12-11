@@ -126,6 +126,26 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.GET, "/me")
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/me")
+        .authenticated();
+    authorizeTheListings(requests);
+    requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheListings(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    // The first matching rule decides, and /listings/* also matches the create form: its rules
+    // come first, so that another method on the form answers 405 and not 401.
+    requests
+        .requestMatchers(HttpMethod.GET, "/listings/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/listings/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/listings/form")
+        .authenticated()
+        .requestMatchers("/listings/form")
+        .permitAll()
+        .requestMatchers(HttpMethod.POST, "/listings")
         .authenticated()
         .requestMatchers(HttpMethod.PUT, "/listings/*")
         .authenticated()
@@ -138,9 +158,7 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.HEAD, "/listings/*/form")
         .authenticated()
         .requestMatchers(HttpMethod.POST, "/listings/*/form")
-        .authenticated()
-        .anyRequest()
-        .permitAll();
+        .authenticated();
   }
 
   /**

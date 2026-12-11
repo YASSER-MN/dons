@@ -4,6 +4,9 @@
 <body>
 <main>
 <h1>{{#t}}listing.search.title{{/t}}</h1>
+{{#page.createForm}}
+<p><a rel="create-form" href="{{.}}">{{#t}}listing.create.title{{/t}}</a></p>
+{{/page.createForm}}
 <form method="get" action="{{page.action}}">
 <p>
 <label for="q">{{#t}}listing.search.text{{/t}}</label>

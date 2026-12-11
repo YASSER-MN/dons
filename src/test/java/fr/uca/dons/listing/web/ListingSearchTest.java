@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -34,6 +35,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 class ListingSearchTest extends FunctionalTest {
 
   private static final Pattern ITEM_LINK = Pattern.compile("<h2><a href=\"([^\"]*)\">");
+  private static final Pattern CREATE_FORM_LINK =
+      Pattern.compile("<a rel=\"create-form\"[^>]*>[^<]*</a>");
 
   /** An anonymous user has no template on the collection, so a wildcard resolves to HAL. */
   @ParameterizedTest
@@ -359,6 +362,67 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(response.body()).contains("<ol");
   }
 
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"none", "basic", "cookie"})
+  @Req({"F-01", "H-10"})
+  void showsTheCreateFormLinkToAnAuthenticatedBrowser(String credentials) {
+    List<String> headers = new ArrayList<>(List.of(HttpHeaders.ACCEPT, BROWSER_ACCEPT));
+    switch (credentials) {
+      case "basic" -> headers.addAll(List.of(HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic()));
+      case "cookie" ->
+          headers.addAll(
+              List.of(
+                  HttpHeaders.COOKIE,
+                  TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE))));
+      default -> {}
+    }
+    List<String> expected =
+        credentials.equals("none")
+            ? List.of()
+            : List.of(
+                "<a rel=\"create-form\" href=\""
+                    + http.url(contract.path("listing-create-form"))
+                    + "\">Publier une annonce</a>");
+
+    Http.Response response = http.get(listings(), headers.toArray(String[]::new));
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(CREATE_FORM_LINK.matcher(response.body()).results().map(MatchResult::group).toList())
+        .isEqualTo(expected);
+  }
+
+  /** The page names the API representation that this user would get: HAL-FORMS with a template. */
+  @ParameterizedTest
+  @CsvSource({"none, application/hal+json", "basic, application/prs.hal-forms+json"})
+  @Req({"T-08", "H-05", "H-10"})
+  void namesTheApiRepresentationOfThisUserInTheAlternateOfThePage(String credentials, String type) {
+    Http.Response page =
+        credentials.equals("basic")
+            ? http.get(
+                listings(),
+                HttpHeaders.ACCEPT,
+                BROWSER_ACCEPT,
+                HttpHeaders.AUTHORIZATION,
+                TestUsers.CAMILLE.basic())
+            : http.get(listings(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.LINK))
+        .singleElement()
+        .satisfies(link ->
+            assertThat(link)
+                .contains(
+                    "<" + http.url(listings()) + ">",
+                    "rel=\"alternate\"",
+                    "type=\"" + type + "\""));
+    assertThat(page.body())
+        .containsOnlyOnce("<link rel=\"alternate\"")
+        .contains(
+            "<link rel=\"alternate\" type=\"" + type + "\" href=\"" + http.url(listings()) + "\">");
+  }
+
   /** A 406 names the representations of the mapping, so HAL-FORMS too. */
   @Test
   @Req("H-05")
@@ -477,6 +541,94 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(page.body())
         .contains(">Table &lt;script&gt;alert(1)&lt;/script&gt; &amp; chaises</a></h2>")
         .doesNotContain("<script>alert(1)");
+  }
+
+  /**
+   * A template with no {@code target} acts on the URL of the document; a filtered page has its
+   * query in that URL, so the template names the collection.
+   */
+  @Test
+  @Req({"F-01", "T-09", "H-10"})
+  void returnsTheCreateTemplateToAnAuthenticatedUser() {
+    Http.Response response =
+        http.get(
+            filtered().toUriString(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.DOMINIQUE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
+        .containsOnlyKeys("default");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.method"))
+        .isEqualTo("POST");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.contentType"))
+        .isEqualTo("application/json");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.target"))
+        .isEqualTo(http.url(listings()));
+    assertThat(
+            JsonPath.<List<String>>read(response.body(), "$._templates.default.properties[*].name"))
+        .containsExactly("title", "description", "condition", "zone", "delivery", "keywords");
+    assertThat(inlineOptions(response, "condition"))
+        .containsExactly(
+            List.of(
+                option("new", "Neuf"),
+                option("very-good", "Très bon état"),
+                option("good", "Bon état"),
+                option("fair", "État correct"),
+                option("for-parts", "Pour pièces")));
+    assertThat(inlineOptions(response, "zone"))
+        .containsExactly(
+            List.of(
+                option("03", "Allier (03)"),
+                option("15", "Cantal (15)"),
+                option("43", "Haute-Loire (43)"),
+                option("63", "Puy-de-Dôme (63)")));
+    assertThat(inlineOptions(response, "delivery"))
+        .containsExactly(
+            List.of(
+                option("hand", "Remise en main propre uniquement"),
+                option("shipping", "Envoi possible")));
+  }
+
+  /** HAL-FORMS exists only for a user who can publish, so an anonymous request has none. */
+  @Test
+  @Req("H-05")
+  void returns406ToAnAnonymousRequestWhenOnlyHalFormsIsAcceptable() {
+    Http.Response response =
+        http.get(listings(), HttpHeaders.ACCEPT, MediaTypes.HAL_FORMS_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(406);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(406);
+    List<String> links = response.headerValues(HttpHeaders.LINK);
+    assertThat(links).hasSize(3);
+    for (String type : List.of("text/html", "application/hal+json", "application/json")) {
+      assertThat(links)
+          .anySatisfy(link ->
+              assertThat(link)
+                  .contains(
+                      "<" + http.url(listings()) + ">",
+                      "rel=\"alternate\"",
+                      "type=\"" + type + "\""));
+    }
+  }
+
+  private static Map<String, String> option(String value, String prompt) {
+    return Map.of("value", value, "prompt", prompt);
+  }
+
+  private static List<Object> inlineOptions(Http.Response response, String property) {
+    return JsonPath.read(
+        response.body(),
+        "$._templates.default.properties[?(@.name == '" + property + "')].options.inline");
   }
 
   /** The absolute URL of a search with three filters, as the links of the server write it. */

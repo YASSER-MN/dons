@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+</head>
+<body>
+<main>
+<h1>Publier une annonce</h1>
+<form method="post" action="/listings/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<p>
+<label for="title">Titre</label>
+<input id="title" name="title" value="" maxlength="120" required>
+</p>
+<p>
+<label for="description">Description</label>
+<textarea id="description" name="description" maxlength="4000" required></textarea>
+</p>
+<p>
+<label for="condition">État</label>
+<select id="condition" name="condition" required>
+<option value="new">Neuf</option>
+<option value="very-good">Très bon état</option>
+<option value="good">Bon état</option>
+<option value="fair">État correct</option>
+<option value="for-parts">Pour pièces</option>
+</select>
+</p>
+<p>
+<label for="zone">Zone</label>
+<select id="zone" name="zone" required>
+<option value="03">Allier (03)</option>
+<option value="15">Cantal (15)</option>
+<option value="43">Haute-Loire (43)</option>
+<option value="63">Puy-de-Dôme (63)</option>
+</select>
+</p>
+<p>
+<label for="delivery">Mode de remise</label>
+<select id="delivery" name="delivery" required>
+<option value="hand">Remise en main propre uniquement</option>
+<option value="shipping">Envoi possible</option>
+</select>
+</p>
+<p>
+<label for="keywords">Mots-clés</label>
+<input id="keywords" name="keywords" value="">
+</p>
+<p><button type="submit">Publier</button></p>
+</form>
+</main>
+</body>
+</html>

@@ -54,7 +54,8 @@ class ListingSearchGoldenTest extends FunctionalTest {
                     listing(FIRST, "Chaise de l'atelier", "63", "good", false),
                     listing(SECOND, "Chaise <b>pliante</b> & tabouret", "63", "good", true)),
                 List.of(search(TEXT).queryParam("after", SECOND).toUriString()),
-                List.of(search(TEXT).queryParam("before", FIRST).toUriString()))),
+                List.of(search(TEXT).queryParam("before", FIRST).toUriString()),
+                List.of(PATHS.path("listing-create-form")))),
         arguments(
             "listing-search-empty",
             new ListingSearchView(
@@ -67,6 +68,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 conditions(""),
                 deliveries(""),
                 "",
+                List.of(),
                 List.of(),
                 List.of(),
                 List.of())));

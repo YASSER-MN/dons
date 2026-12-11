@@ -4,8 +4,8 @@ import fr.uca.dons.listing.web.ListingFormView.Choice;
 import java.util.List;
 
 /**
- * {@code next} and {@code prev} are lists of one address or none, so that the template shows a link
- * with a section and no logic.
+ * {@code next}, {@code prev} and {@code createForm} are lists of one address or none, so that the
+ * template shows a link with a section and no logic.
  */
 record ListingSearchView(
     String self,
@@ -19,7 +19,8 @@ record ListingSearchView(
     String keywords,
     List<ListingView> listings,
     List<String> next,
-    List<String> prev) {
+    List<String> prev,
+    List<String> createForm) {
 
   ListingSearchView {
     zones = List.copyOf(zones);
@@ -28,5 +29,6 @@ record ListingSearchView(
     listings = List.copyOf(listings);
     next = List.copyOf(next);
     prev = List.copyOf(prev);
+    createForm = List.copyOf(createForm);
   }
 }

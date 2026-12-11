@@ -146,15 +146,21 @@ class ListingFormController {
       String conflict = messages.getMessage("listing.edit.conflict", null, locale);
       return page(HttpStatus.CONFLICT, listing, input, List.of(conflict), locale, response);
     }
-    ListingInput changes = input.toInput();
-    BindingResult binding = validation.validate(changes);
-    if (binding.hasErrors()) {
-      List<String> errors =
-          brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
+    List<String> errors = errorsOf(input, locale);
+    if (!errors.isEmpty()) {
       return page(HttpStatus.UNPROCESSABLE_CONTENT, listing, input, errors, locale, response);
     }
-    listings.edit(listing, changes.toChanges());
+    listings.edit(listing, input.toInput().toChanges());
     return seeOther(assembler.pageOf(listing.id()), response);
+  }
+
+  /** The keyword text is checked first, because toInput splits it. */
+  private List<String> errorsOf(ListingFormInput input, Locale locale) {
+    BindingResult binding = validation.validate(input);
+    if (!binding.hasErrors()) {
+      binding = validation.validate(input.toInput());
+    }
+    return brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
   }
 
   /** No view: the redirect has no body. */

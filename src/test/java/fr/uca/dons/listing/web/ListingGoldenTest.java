@@ -24,6 +24,7 @@ class ListingGoldenTest extends FunctionalTest {
   private static final String PAGE = PATHS.path("listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
   private static final String FORM =
       PATHS.path("listing-edit-form", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
+  private static final String CREATE_FORM = PATHS.path("listing-create-form");
   private static final String AUTHOR = PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74");
   private static final String COLLECTION = PATHS.path("listings");
 
@@ -69,7 +70,19 @@ class ListingGoldenTest extends FunctionalTest {
         arguments(
             "listing-delete-only-form",
             "listing/edit",
-            form(false, TITLE, "chaise hetre atelier", true, List.of())));
+            form(false, TITLE, "chaise hetre atelier", true, List.of())),
+        arguments("listing-create-form", "listing/create", createForm("", "", false, List.of())),
+        arguments(
+            "listing-create-form-with-errors",
+            "listing/create",
+            createForm(
+                TITLE,
+                "chaise Hêtre",
+                true,
+                List.of(
+                    "La description est obligatoire.",
+                    "La liste compte au plus 10 mots-clés distincts, chacun de 1 à 30 caractères"
+                        + " parmi les minuscules de a à z, les chiffres et le tiret."))));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -95,6 +108,31 @@ class ListingGoldenTest extends FunctionalTest {
         List.of("chaise", "hetre", "atelier"),
         PUBLISHED_AT,
         given);
+  }
+
+  private static ListingCreateFormView createForm(
+      String title, String keywords, boolean chosen, List<String> errors) {
+    return new ListingCreateFormView(
+        CREATE_FORM,
+        title,
+        120,
+        "",
+        4000,
+        List.of(
+            new Choice("new", false),
+            new Choice("very-good", false),
+            new Choice("good", chosen),
+            new Choice("fair", false),
+            new Choice("for-parts", false)),
+        List.of(
+            new Choice("03", chosen),
+            new Choice("15", false),
+            new Choice("43", false),
+            new Choice("63", false)),
+        List.of(new Choice("hand", chosen), new Choice("shipping", false)),
+        keywords,
+        !errors.isEmpty(),
+        errors);
   }
 
   private static ListingFormView form(

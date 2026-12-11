@@ -1,0 +1,53 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}listing.create.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<p>
+<label for="title">{{#t}}listing.field.title{{/t}}</label>
+<input id="title" name="title" value="{{page.title}}" maxlength="{{page.titleMaxLength}}" required>
+</p>
+<p>
+<label for="description">{{#t}}listing.field.description{{/t}}</label>
+<textarea id="description" name="description" maxlength="{{page.descriptionMaxLength}}" required>{{page.description}}</textarea>
+</p>
+<p>
+<label for="condition">{{#t}}listing.field.condition{{/t}}</label>
+<select id="condition" name="condition" required>
+{{#page.conditions}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.condition.{{code}}{{/t}}</option>
+{{/page.conditions}}
+</select>
+</p>
+<p>
+<label for="zone">{{#t}}listing.field.zone{{/t}}</label>
+<select id="zone" name="zone" required>
+{{#page.zones}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.zone.{{code}}{{/t}}</option>
+{{/page.zones}}
+</select>
+</p>
+<p>
+<label for="delivery">{{#t}}listing.field.delivery{{/t}}</label>
+<select id="delivery" name="delivery" required>
+{{#page.deliveries}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.delivery.{{code}}{{/t}}</option>
+{{/page.deliveries}}
+</select>
+</p>
+<p>
+<label for="keywords">{{#t}}listing.field.keywords{{/t}}</label>
+<input id="keywords" name="keywords" value="{{page.keywords}}">
+</p>
+<p><button type="submit">{{#t}}listing.create.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

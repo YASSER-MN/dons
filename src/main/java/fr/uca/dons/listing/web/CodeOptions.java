@@ -12,8 +12,9 @@ import org.springframework.hateoas.mediatype.hal.forms.HalFormsPromptedValue;
 import org.springframework.stereotype.Component;
 
 /**
- * Each code of a list property of {@link ListingInput}, with its label as the prompt. The prompt is
- * a bundle key that the library resolves at each rendering, in the language of the request.
+ * Each code of a list property of {@link ListingInput} and of {@link PublicationInput}, with its
+ * label as the prompt. The prompt is a bundle key that the library resolves at each rendering, in
+ * the language of the request. The library keys the options by input type.
  */
 @Component
 class CodeOptions implements TemplateOptions {
@@ -21,6 +22,18 @@ class CodeOptions implements TemplateOptions {
   @Override
   public HalFormsConfiguration addTo(HalFormsConfiguration configuration) {
     return configuration
+        .withOptions(
+            PublicationInput.class,
+            "condition",
+            property -> inline("condition", Arrays.stream(Condition.values()).map(Condition::code)))
+        .withOptions(
+            PublicationInput.class,
+            "zone",
+            property -> inline("zone", Arrays.stream(Zone.values()).map(Zone::code)))
+        .withOptions(
+            PublicationInput.class,
+            "delivery",
+            property -> inline("delivery", Arrays.stream(Delivery.values()).map(Delivery::code)))
         .withOptions(
             ListingInput.class,
             "condition",

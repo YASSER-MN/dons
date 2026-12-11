@@ -86,9 +86,32 @@ class ListingModelAssembler {
         errors);
   }
 
-  /** An empty page has no edge, so it links to no page beside it. */
+  /**
+   * The create form with these values in its fields, and the messages of its errors. A field that
+   * the request left out shows empty: the template engine refuses to print null.
+   */
+  ListingCreateFormView toCreateForm(PublicationFormInput values, List<String> errors) {
+    return new ListingCreateFormView(
+        createForm(),
+        Objects.requireNonNullElse(values.title(), ""),
+        ListingInput.TITLE_MAX_LENGTH,
+        Objects.requireNonNullElse(values.description(), ""),
+        ListingInput.DESCRIPTION_MAX_LENGTH,
+        choices(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
+        choices(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
+        choices(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
+        Objects.requireNonNullElse(values.keywords(), ""),
+        !errors.isEmpty(),
+        errors);
+  }
+
+  /**
+   * An empty page has no edge, so it links to no page beside it. Only an authenticated user can
+   * publish, so only such a user gets the link to the create form, and the page names HAL-FORMS,
+   * where the create template is.
+   */
   ListingSearchView toSearchView(
-      SearchCriteria criteria, ResultPage page, List<ListingView> listings) {
+      SearchCriteria criteria, ResultPage page, List<ListingView> listings, boolean canPublish) {
     List<String> next =
         page.hasNext()
             ? List.of(
@@ -101,7 +124,7 @@ class ListingModelAssembler {
             : List.of();
     return new ListingSearchView(
         searchOf(criteria, criteria.cursor()),
-        Representations.pageAlternate(false).toString(),
+        Representations.pageAlternate(canPublish).toString(),
         collection(),
         Objects.requireNonNullElse(criteria.text(), ""),
         SearchParameters.TEXT_MAX_LENGTH,
@@ -117,13 +140,14 @@ class ListingModelAssembler {
         String.join(" ", criteria.keywords()),
         listings,
         next,
-        prev);
+        prev,
+        canPublish ? List.of(createForm()) : List.of());
   }
 
   private static String searchOf(SearchCriteria criteria, Cursor cursor) {
     return linkTo(
             methodOn(ListingsController.class)
-                .page(SearchParameters.query(criteria, cursor), null, null, null, null))
+                .page(SearchParameters.query(criteria, cursor), null, null, null, null, null))
         .toUri()
         .toString();
   }
@@ -138,8 +162,25 @@ class ListingModelAssembler {
         .toString();
   }
 
+  private static String createForm() {
+    return linkTo(methodOn(ListingCreateFormController.class).form(null, null)).toUri().toString();
+  }
+
   private static List<ListingFormView.Choice> choices(Stream<String> codes, String selected) {
     return codes.map(code -> new ListingFormView.Choice(code, code.equals(selected))).toList();
+  }
+
+  /**
+   * A filtered page has its query in its own URL, so the create template names the collection as
+   * its target.
+   */
+  static Link withTheCreateTemplate(Link self) {
+    return Affordances.of(self)
+        .afford(HttpMethod.POST)
+        .withInput(InputRecordMetadata.of(PublicationInput.class))
+        .withInputMediaType(MediaType.APPLICATION_JSON)
+        .withTarget(Link.of(collection()))
+        .toLink();
   }
 
   EntityModel<ListingView> toModel(Listing listing, boolean isDonor) {

@@ -1,6 +1,8 @@
 package fr.uca.dons.listing.web;
 
 import fr.uca.dons.listing.domain.Listing;
+import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -14,11 +16,21 @@ record ListingFormInput(
     String condition,
     String zone,
     String delivery,
-    String keywords,
+    @Size(max = ListingFormInput.KEYWORDS_TEXT_MAX_LENGTH) String keywords,
     Boolean given) {
 
-  /** The search form reads its keywords with the same separators as the edit form. */
+  /** The search form and the create form read their keywords with the separators of this form. */
   static final Pattern KEYWORD_SEPARATORS = Pattern.compile("[ ,]+");
+
+  /** Ten keywords of 30 characters, each pair separated by a comma and a space. */
+  static final int KEYWORDS_TEXT_MAX_LENGTH = 318;
+
+  /** The slugs of the keyword text of a form, or null when the form sent no such field. */
+  static List<String> keywordsOf(String text) {
+    return text == null
+        ? null
+        : KEYWORD_SEPARATORS.splitAsStream(text).filter(part -> !part.isEmpty()).toList();
+  }
 
   static ListingFormInput of(Listing listing) {
     return new ListingFormInput(
@@ -34,14 +46,6 @@ record ListingFormInput(
 
   ListingInput toInput() {
     return new ListingInput(
-        title,
-        description,
-        condition,
-        zone,
-        delivery,
-        keywords == null
-            ? null
-            : KEYWORD_SEPARATORS.splitAsStream(keywords).filter(part -> !part.isEmpty()).toList(),
-        given);
+        title, description, condition, zone, delivery, keywordsOf(keywords), given);
   }
 }
