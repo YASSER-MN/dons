@@ -61,6 +61,33 @@ class SecurityErrorsTest {
     assertThat(targets).containsExactly("/me");
   }
 
+  /** A redirect does not repeat the write: the visitor comes back to the page of the form. */
+  @Test
+  @Req("H-12")
+  void redirectsABrowserFormPostToTheLoginPage() throws IOException {
+    List<String> targets = new ArrayList<>();
+    SecurityErrors recording =
+        new SecurityErrors(
+            new Representations(new ContentNegotiationManager()),
+            target -> {
+              targets.add(target);
+              return URI.create("/login");
+            });
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/users/form");
+    request.setQueryString("step=2");
+    request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+    request.addHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    recording.commence(request, response, new BadCredentialsException("secret-detail"));
+
+    assertThat(response.getStatus()).isEqualTo(303);
+    assertThat(response.getHeader(HttpHeaders.LOCATION)).isEqualTo("/login");
+    assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
+    assertThat(response.getHeader(HttpHeaders.WWW_AUTHENTICATE)).isNull();
+    assertThat(targets).containsExactly("/users/form");
+  }
+
   @Test
   @Req({"S-02", "H-13"})
   void sends403WithNoMessageTextAndNoChallenge() throws IOException {

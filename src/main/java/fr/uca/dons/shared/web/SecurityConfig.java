@@ -127,6 +127,18 @@ class SecurityConfig {
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/me")
         .authenticated()
+        .requestMatchers(HttpMethod.PUT, "/listings/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.PATCH, "/listings/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.DELETE, "/listings/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/listings/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/listings/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/listings/*/form")
+        .authenticated()
         .anyRequest()
         .permitAll();
   }
@@ -141,7 +153,7 @@ class SecurityConfig {
     return request -> !Credentials.hasAuthCookie(request) && !isFormPost(request);
   }
 
-  private static boolean isFormPost(HttpServletRequest request) {
+  static boolean isFormPost(HttpServletRequest request) {
     if (!HttpMethod.POST.matches(request.getMethod())) {
       return false;
     }

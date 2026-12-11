@@ -62,12 +62,10 @@ class SecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
     response.sendError(HttpStatus.FORBIDDEN.value());
   }
 
-  // Only a browser read can show the login form and be repeated after it. A request with an
-  // Authorization header chose HTTP Basic, and a redirect does not repeat a write.
+  // A browser can show the login form for a read or a form POST. A request with an Authorization
+  // header chose HTTP Basic.
   private boolean canLogInAndComeBack(HttpServletRequest request) {
-    boolean isRead =
-        HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod());
-    return isRead
+    return (isRead(request) || SecurityConfig.isFormPost(request))
         && request.getHeader(HttpHeaders.AUTHORIZATION) == null
         && representations
             .select(new ServletWebRequest(request), ERROR_TYPES)
@@ -75,12 +73,21 @@ class SecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
             .isPresent();
   }
 
+  private static boolean isRead(HttpServletRequest request) {
+    return HttpMethod.GET.matches(request.getMethod())
+        || HttpMethod.HEAD.matches(request.getMethod());
+  }
+
   /**
-   * The path and the query of the request as the client sent them, still encoded. A query that is
-   * not validly encoded is left out: the visitor comes back to the path.
+   * The path and the query of a read as the client sent them, still encoded. A query that is not
+   * validly encoded is left out: the visitor comes back to the path. A redirect does not repeat a
+   * form POST: the visitor comes back to the path, whose GET shows the form.
    */
   private static String target(HttpServletRequest request) {
     UriComponentsBuilder path = UriComponentsBuilder.fromPath(request.getRequestURI());
+    if (!isRead(request)) {
+      return path.build().toUriString();
+    }
     try {
       return path.cloneBuilder().query(request.getQueryString()).build(true).toUriString();
     } catch (IllegalArgumentException invalidEncoding) {
