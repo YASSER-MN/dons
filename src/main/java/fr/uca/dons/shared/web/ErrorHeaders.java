@@ -14,7 +14,8 @@ final class ErrorHeaders {
           HttpHeaders.LAST_MODIFIED,
           HttpHeaders.LINK,
           HttpHeaders.CONTENT_LOCATION,
-          HttpHeaders.LOCATION);
+          HttpHeaders.LOCATION,
+          HttpHeaders.CONTENT_LANGUAGE);
 
   private ErrorHeaders() {}
 
@@ -23,10 +24,14 @@ final class ErrorHeaders {
    * not remove it, and the HTML error has no entity. Tomcat removes a header that is set to null
    * (coyote {@code Response.setHeader}).
    */
-  static void replaceHandlerHeaders(HttpServletResponse response, Locale locale) {
+  static void removeHandlerHeaders(HttpServletResponse response) {
     for (String name : HANDLER_HEADERS) {
       response.setHeader(name, null);
     }
+  }
+
+  static void replaceHandlerHeaders(HttpServletResponse response, Locale locale) {
+    removeHandlerHeaders(response);
     response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
     response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
   }
