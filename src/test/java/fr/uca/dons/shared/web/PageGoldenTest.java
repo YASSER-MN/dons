@@ -31,6 +31,7 @@ class PageGoldenTest extends FunctionalTest {
             "root/show",
             new RootView(
                 root,
+                PATHS.path("listings"),
                 null,
                 PATHS.path("login"),
                 PATHS.path("user-create-form"),
@@ -40,7 +41,15 @@ class PageGoldenTest extends FunctionalTest {
         arguments(
             "root-authenticated",
             "root/show",
-            new RootView(root, PATHS.path("me"), null, null, PATHS.path("logout"), false, true)),
+            new RootView(
+                root,
+                PATHS.path("listings"),
+                PATHS.path("me"),
+                null,
+                null,
+                PATHS.path("logout"),
+                false,
+                true)),
         arguments(
             "relation",
             "relation/show",

@@ -28,11 +28,17 @@ public class RootController {
   private final Representations representations;
   private final Validators validators;
   private final AccountLinks accounts;
+  private final ListingLinks listings;
 
-  RootController(Representations representations, Validators validators, AccountLinks accounts) {
+  RootController(
+      Representations representations,
+      Validators validators,
+      AccountLinks accounts,
+      ListingLinks listings) {
     this.representations = representations;
     this.validators = validators;
     this.accounts = accounts;
+    this.listings = listings;
   }
 
   @GetMapping(path = "/", produces = MediaType.TEXT_HTML_VALUE)
@@ -77,6 +83,8 @@ public class RootController {
     RepresentationModel<?> model =
         new RepresentationModel<>(
             accounts.withRegistration(Link.of(view.self(), IanaLinkRelations.SELF)));
+    model.add(listings.toTheListings());
+    model.add(listings.toTheSearch());
     if (me != null) {
       model.add(me);
     }
@@ -91,9 +99,11 @@ public class RootController {
   private RootView view(Link me) {
     String self =
         linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString();
+    String collection = listings.toTheListings().getHref();
     if (me == null) {
       return new RootView(
           self,
+          collection,
           null,
           accounts.ofTheLoginPage().toString(),
           accounts.ofTheRegistrationForm().toString(),
@@ -102,7 +112,14 @@ public class RootController {
           false);
     }
     return new RootView(
-        self, me.getHref(), null, null, accounts.ofTheLogoutAction().toString(), false, true);
+        self,
+        collection,
+        me.getHref(),
+        null,
+        null,
+        accounts.ofTheLogoutAction().toString(),
+        false,
+        true);
   }
 
   /** Sets the headers that a 200 and a 304 share. They must be set before the conditional check. */

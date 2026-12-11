@@ -11,9 +11,9 @@ Status values: `planned`, `done`.
 |---|---|---|
 | F-01 | A registered person can publish a listing for an object to give. | planned |
 | F-02 | A listing has a title, a description, the condition of the object, a publication date, a geographic zone, a delivery mode (hand delivery only, or shipping possible) and a list of keywords. | done |
-| F-03 | Anyone can search the listings. | planned |
-| F-04 | A search can filter by zone, keywords, condition, delivery mode and free text. The filters combine with AND. | planned |
-| F-05 | Search results come in pages, newest first, in a stable order. | planned |
+| F-03 | Anyone can search the listings. | done |
+| F-04 | A search can filter by zone, keywords, condition, delivery mode and free text. The filters combine with AND. | done |
+| F-05 | Search results come in pages, newest first, in a stable order. | done |
 | F-06 | A registered person can save a search. | planned |
 | F-07 | When a new listing matches a saved search, the owner of the search gets a notification. | planned |
 | F-08 | The owner can turn the notifications of each saved search off and on. | planned |
@@ -57,7 +57,7 @@ Status values: `planned`, `done`.
 | H-12 | A protected resource with no valid credentials answers 401 with `WWW-Authenticate` to an API client and 303 to the login page to a browser. A forbidden action on a visible resource answers 403. A private resource of another user answers 404. | planned |
 | H-13 | Errors for API clients use `application/problem+json`. Errors for browsers are HTML pages. | done |
 | H-14 | URLs are opaque identifiers: plural nouns, no verb, no file extension, no technology name, no state in the path. | planned |
-| H-15 | A collection gives `next` and `prev` links. A client never computes a page URL. | planned |
+| H-15 | A collection gives `next` and `prev` links. A client never computes a page URL. | done |
 
 ## Security
 
@@ -66,7 +66,7 @@ Status values: `planned`, `done`.
 | S-01 | Passwords are stored as bcrypt hashes only. | done |
 | S-02 | Each state-changing request from a browser carries a CSRF token. | planned |
 | S-03 | HTML templates escape all output. | done |
-| S-04 | SQL uses bound parameters only. | planned |
+| S-04 | SQL uses bound parameters only. | done |
 | S-05 | Each write checks the owner on the server: donor, participant or creator. | done |
 | S-06 | A redirect target taken from the request is a local path only. | done |
 | S-07 | The login answer is the same for an unknown user and for a wrong password. | done |

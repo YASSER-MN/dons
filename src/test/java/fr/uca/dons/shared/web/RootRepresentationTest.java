@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
 import java.net.URI;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -340,7 +342,7 @@ class RootRepresentationTest extends FunctionalTest {
 
     assertThat(anonymous.code()).isEqualTo(200);
     assertThat(JsonPath.<Map<String, Object>>read(anonymous.body(), "$._links"))
-        .containsOnlyKeys("self");
+        .containsOnlyKeys("self", "curies", "dons:listings", "search");
 
     assertThat(authenticated.code()).isEqualTo(200);
     assertThat(authenticated.headerValues(HttpHeaders.CACHE_CONTROL))
@@ -348,7 +350,7 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(authenticated.header(HttpHeaders.ETAG))
         .isNotEqualTo(anonymous.header(HttpHeaders.ETAG));
     assertThat(JsonPath.<Map<String, Object>>read(authenticated.body(), "$._links"))
-        .containsOnlyKeys("self", "curies", "dons:me");
+        .containsOnlyKeys("self", "curies", "dons:listings", "search", "dons:me");
     assertThat(JsonPath.<String>read(authenticated.body(), "$._links['dons:me'].href"))
         .isEqualTo(http.url(contract.path("me")));
     assertThat(JsonPath.<List<Map<String, Object>>>read(authenticated.body(), "$._links.curies"))
@@ -373,6 +375,77 @@ class RootRepresentationTest extends FunctionalTest {
         .containsExactly("public, max-age=86400");
     assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(page.body()).contains("<h1>Utilisateur authentifié</h1>");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"application/prs.hal-forms+json", "application/hal+json"})
+  @Req({"T-09", "F-03"})
+  void returnsTheListingsLinkWithItsCurie(String accept) {
+    Http.Response response = http.get(root(), HttpHeaders.ACCEPT, accept);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=300");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:listings'].href"))
+        .isEqualTo(http.url(contract.path("listings")));
+    assertThat(JsonPath.<String>read(response.body(), "$._links.curies[0].name")).isEqualTo("dons");
+    assertThat(relationPageOfTheCurie(response, "listings"))
+        .hasToString(http.url(contract.path("relation", "listings")));
+  }
+
+  @Test
+  @Req({"T-09", "F-03"})
+  void returnsTheListingsLinkOnThePage() {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a href=\"" + http.url(contract.path("listings")) + "\">Voir les annonces</a>");
+  }
+
+  @Test
+  @Req("T-09")
+  void followsTheCurieOfTheListingsLinkToItsRelationPage() {
+    URI relationPage =
+        relationPageOfTheCurie(
+            http.get(root(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE), "listings");
+
+    Http.Response page = http.get(relationPage.getRawPath(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(page.body())
+        .contains(
+            "<h1>Annonces</h1>",
+            "<p>Ce lien mène à la première page des annonces, de la plus récente à la plus"
+                + " ancienne.");
+  }
+
+  /** Only one fixture listing carries both keywords; another carries only the first. */
+  @Test
+  @Req({"F-03", "F-04", "T-09"})
+  void expandsTheSearchTemplateWithTwoKeywordsToASearchWithBothFilters() {
+    Http.Response root = http.get(root(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+    Link search = Link.of(JsonPath.<String>read(root.body(), "$._links.search.href"));
+
+    Http.Response results =
+        http.get(
+            search.expand(Map.of("keyword", List.of("jardin", "metal"))).getHref(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(root.code()).isEqualTo(200);
+    assertThat(JsonPath.<Boolean>read(root.body(), "$._links.search.templated")).isTrue();
+    assertThat(search.getHref()).endsWith("{?q,zone,keyword*,condition,delivery}");
+    assertThat(search.expand().getHref()).isEqualTo(http.url(contract.path("listings")));
+    assertThat(results.code()).isEqualTo(200);
+    assertThat(JsonPath.<List<String>>read(results.body(), "$._embedded.item[*]._links.self.href"))
+        .contains(http.url(contract.path("listing", TestListings.TIE_HIGHER_ID)))
+        .doesNotContain(http.url(contract.path("listing", TestListings.TIE_LOWER_ID)));
   }
 
   @Test
