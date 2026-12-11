@@ -25,6 +25,7 @@ class ListingGoldenTest extends FunctionalTest {
   private static final String FORM =
       PATHS.path("listing-edit-form", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
   private static final String AUTHOR = PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74");
+  private static final String COLLECTION = PATHS.path("listings");
 
   /** Characters that the page must escape. */
   private static final String TITLE = "Chaise de l'atelier";
@@ -83,6 +84,7 @@ class ListingGoldenTest extends FunctionalTest {
         PAGE,
         alternateType,
         AUTHOR,
+        COLLECTION,
         canEdit,
         FORM,
         TITLE,

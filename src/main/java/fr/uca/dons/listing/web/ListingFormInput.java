@@ -17,7 +17,8 @@ record ListingFormInput(
     String keywords,
     Boolean given) {
 
-  private static final Pattern KEYWORD_SEPARATORS = Pattern.compile("[ ,]+");
+  /** The search form reads its keywords with the same separators as the edit form. */
+  static final Pattern KEYWORD_SEPARATORS = Pattern.compile("[ ,]+");
 
   static ListingFormInput of(Listing listing) {
     return new ListingFormInput(

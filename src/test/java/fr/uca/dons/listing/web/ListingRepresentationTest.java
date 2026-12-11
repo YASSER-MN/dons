@@ -59,7 +59,7 @@ class ListingRepresentationTest extends FunctionalTest {
             "_links",
             "_templates");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
-        .containsOnlyKeys("self", "author");
+        .containsOnlyKeys("self", "author", "collection");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
         .isEqualTo(http.url(bicycle()));
     assertThat(JsonPath.<String>read(response.body(), "$._links.author.href"))
@@ -114,7 +114,7 @@ class ListingRepresentationTest extends FunctionalTest {
             "given",
             "_links");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
-        .containsOnlyKeys("self", "author");
+        .containsOnlyKeys("self", "author", "collection");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
         .isEqualTo(http.url(bicycle()));
     assertThat(JsonPath.<String>read(response.body(), "$._links.author.href"))
@@ -130,6 +130,29 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(JsonPath.<String>read(response.body(), "$.publishedAt"))
         .isEqualTo("2026-03-02T09:15:00Z");
     assertThat(JsonPath.<Boolean>read(response.body(), "$.given")).isFalse();
+  }
+
+  @Test
+  @Req("T-09")
+  void linksTheListingToItsCollectionInHal() {
+    Http.Response response = http.get(bicycle(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<String>read(response.body(), "$._links.collection.href"))
+        .isEqualTo(http.url(contract.path("listings")));
+  }
+
+  @Test
+  @Req("T-09")
+  void linksTheListingToItsCollectionOnThePage() {
+    Http.Response response = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body())
+        .containsOnlyOnce("rel=\"collection\"")
+        .contains("<a rel=\"collection\" href=\"" + http.url(contract.path("listings")) + "\">");
   }
 
   /** A visitor who is not the donor of the listing. */

@@ -3,6 +3,10 @@ package fr.uca.dons.listing.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+import fr.uca.dons.listing.application.Cursor;
+import fr.uca.dons.listing.application.Cursor.Direction;
+import fr.uca.dons.listing.application.ResultPage;
+import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Condition;
 import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Listing;
@@ -43,6 +47,7 @@ class ListingModelAssembler {
         pageOf(listing.id()),
         Representations.pageAlternate(isDonor).toString(),
         accountLinks.ofTheProfile(listing.donorId()).toString(),
+        collection(),
         isDonor,
         formOf(listing.id()),
         listing.title(),
@@ -81,6 +86,52 @@ class ListingModelAssembler {
         errors);
   }
 
+  /** An empty page has no edge, so it links to no page beside it. */
+  ListingSearchView toSearchView(
+      SearchCriteria criteria, ResultPage page, List<ListingView> listings) {
+    List<String> next =
+        page.hasNext()
+            ? List.of(
+                searchOf(criteria, new Cursor(page.listings().getLast().id(), Direction.AFTER)))
+            : List.of();
+    List<String> prev =
+        page.hasPrevious()
+            ? List.of(
+                searchOf(criteria, new Cursor(page.listings().getFirst().id(), Direction.BEFORE)))
+            : List.of();
+    return new ListingSearchView(
+        searchOf(criteria, criteria.cursor()),
+        Representations.pageAlternate(false).toString(),
+        collection(),
+        Objects.requireNonNullElse(criteria.text(), ""),
+        SearchParameters.TEXT_MAX_LENGTH,
+        choices(
+            Arrays.stream(Zone.values()).map(Zone::code),
+            criteria.zone() == null ? null : criteria.zone().code()),
+        choices(
+            Arrays.stream(Condition.values()).map(Condition::code),
+            criteria.condition() == null ? null : criteria.condition().code()),
+        choices(
+            Arrays.stream(Delivery.values()).map(Delivery::code),
+            criteria.delivery() == null ? null : criteria.delivery().code()),
+        String.join(" ", criteria.keywords()),
+        listings,
+        next,
+        prev);
+  }
+
+  private static String searchOf(SearchCriteria criteria, Cursor cursor) {
+    return linkTo(
+            methodOn(ListingsController.class)
+                .page(SearchParameters.query(criteria, cursor), null, null, null, null))
+        .toUri()
+        .toString();
+  }
+
+  private static String collection() {
+    return linkTo(ListingsController.class).toUri().toString();
+  }
+
   private static String formOf(UUID id) {
     return linkTo(methodOn(ListingFormController.class).form(id, null, null, null))
         .toUri()
@@ -106,6 +157,10 @@ class ListingModelAssembler {
               .withName("delete")
               .toLink();
     }
-    return EntityModel.of(view, self, Link.of(view.author(), IanaLinkRelations.AUTHOR));
+    return EntityModel.of(
+        view,
+        self,
+        Link.of(view.author(), IanaLinkRelations.AUTHOR),
+        Link.of(view.collection(), IanaLinkRelations.COLLECTION));
   }
 }

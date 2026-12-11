@@ -1,0 +1,68 @@
+{{>layout/head}}
+<link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}listing.search.title{{/t}}</h1>
+<form method="get" action="{{page.action}}">
+<p>
+<label for="q">{{#t}}listing.search.text{{/t}}</label>
+<input id="q" name="q" value="{{page.text}}" maxlength="{{page.textMaxLength}}">
+</p>
+<p>
+<label for="zone">{{#t}}listing.field.zone{{/t}}</label>
+<select id="zone" name="zone">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.zones}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.zone.{{code}}{{/t}}</option>
+{{/page.zones}}
+</select>
+</p>
+<p>
+<label for="condition">{{#t}}listing.field.condition{{/t}}</label>
+<select id="condition" name="condition">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.conditions}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.condition.{{code}}{{/t}}</option>
+{{/page.conditions}}
+</select>
+</p>
+<p>
+<label for="delivery">{{#t}}listing.field.delivery{{/t}}</label>
+<select id="delivery" name="delivery">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.deliveries}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.delivery.{{code}}{{/t}}</option>
+{{/page.deliveries}}
+</select>
+</p>
+<p>
+<label for="keyword">{{#t}}listing.field.keywords{{/t}}</label>
+<input id="keyword" name="keyword" value="{{page.keywords}}">
+</p>
+<p><button type="submit">{{#t}}listing.search.submit{{/t}}</button></p>
+</form>
+{{^page.listings}}
+<p>{{#t}}listing.search.none{{/t}}</p>
+{{/page.listings}}
+<ol>
+{{#page.listings}}
+<li>
+<h2><a href="{{self}}">{{title}}</a></h2>
+<p>{{#t}}listing.zone.{{zone}}{{/t}}, {{#t}}listing.condition.{{condition}}{{/t}}</p>
+<p>{{#t}}listing.publishedOn{{/t}} <time datetime="{{publishedAt}}">{{#date}}{{publishedAt}}{{/date}}</time></p>
+{{#given}}
+<p>{{#t}}listing.given{{/t}}</p>
+{{/given}}
+</li>
+{{/page.listings}}
+</ol>
+<nav>
+{{#page.prev}}
+<a rel="prev" href="{{.}}">{{#t}}listing.search.prev{{/t}}</a>
+{{/page.prev}}
+{{#page.next}}
+<a rel="next" href="{{.}}">{{#t}}listing.search.next{{/t}}</a>
+{{/page.next}}
+</nav>
+{{>layout/foot}}

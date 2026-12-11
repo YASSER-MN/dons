@@ -129,7 +129,7 @@ resources:
   # Listings
 
   - name: listings
-    path: /listings{?q,zone,keyword,condition,delivery,after}
+    path: /listings{?q,zone,keyword*,condition,delivery,after,before}
     methods: [GET, HEAD, POST]
     media: *feed
     consumes: {POST: application/json}

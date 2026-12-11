@@ -8,6 +8,7 @@ import fr.uca.dons.listing.domain.ListingNotFound;
 import fr.uca.dons.listing.domain.NotTheDonor;
 import fr.uca.dons.shared.CurrentUser;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +17,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListingService {
 
   private final ListingRepository listings;
+  private final ListingSearch search;
   private final Clock clock;
 
-  ListingService(ListingRepository listings, Clock clock) {
+  ListingService(ListingRepository listings, ListingSearch search, Clock clock) {
     this.listings = listings;
+    this.search = search;
     this.clock = clock;
+  }
+
+  /**
+   * Empty when the cursor names no listing. A deleted listing still names a cursor: a link to the
+   * page after it stays valid.
+   */
+  @Transactional(readOnly = true)
+  public Optional<ResultPage> search(SearchCriteria criteria, int size) {
+    if (criteria.cursor() != null && listings.findById(criteria.cursor().listingId()).isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(search.find(criteria, size));
   }
 
   /**

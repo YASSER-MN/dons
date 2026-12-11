@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+<link rel="alternate" type="application/hal+json" href="/listings?q&#x3D;chaise%20%26%20%22bois%22&amp;zone&#x3D;63&amp;condition&#x3D;good&amp;keyword&#x3D;chaise&amp;keyword&#x3D;bois">
+</head>
+<body>
+<main>
+<h1>Annonces</h1>
+<form method="get" action="/listings">
+<p>
+<label for="q">Texte</label>
+<input id="q" name="q" value="chaise &amp; &quot;bois&quot;" maxlength="100">
+</p>
+<p>
+<label for="zone">Zone</label>
+<select id="zone" name="zone">
+<option value="">Toutes</option>
+<option value="03">Allier (03)</option>
+<option value="15">Cantal (15)</option>
+<option value="43">Haute-Loire (43)</option>
+<option value="63" selected>Puy-de-Dôme (63)</option>
+</select>
+</p>
+<p>
+<label for="condition">État</label>
+<select id="condition" name="condition">
+<option value="">Toutes</option>
+<option value="new">Neuf</option>
+<option value="very-good">Très bon état</option>
+<option value="good" selected>Bon état</option>
+<option value="fair">État correct</option>
+<option value="for-parts">Pour pièces</option>
+</select>
+</p>
+<p>
+<label for="delivery">Mode de remise</label>
+<select id="delivery" name="delivery">
+<option value="">Toutes</option>
+<option value="hand">Remise en main propre uniquement</option>
+<option value="shipping">Envoi possible</option>
+</select>
+</p>
+<p>
+<label for="keyword">Mots-clés</label>
+<input id="keyword" name="keyword" value="chaise bois">
+</p>
+<p><button type="submit">Rechercher</button></p>
+</form>
+<ol>
+<li>
+<h2><a href="/listings/2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08">Chaise de l&#39;atelier</a></h2>
+<p>Puy-de-Dôme (63), Bon état</p>
+<p>Publiée le <time datetime="2026-12-31T23:30:00Z">1 janvier 2027</time></p>
+</li>
+<li>
+<h2><a href="/listings/5e8a1f3b-2d4c-4b6e-8f0a-1c3e5d7b9f20">Chaise &lt;b&gt;pliante&lt;/b&gt; &amp; tabouret</a></h2>
+<p>Puy-de-Dôme (63), Bon état</p>
+<p>Publiée le <time datetime="2026-12-31T23:30:00Z">1 janvier 2027</time></p>
+<p>Cet objet a déjà été donné.</p>
+</li>
+</ol>
+<nav>
+<a rel="prev" href="/listings?q&#x3D;chaise%20%26%20%22bois%22&amp;zone&#x3D;63&amp;condition&#x3D;good&amp;keyword&#x3D;chaise&amp;keyword&#x3D;bois&amp;before&#x3D;2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08">Page précédente</a>
+<a rel="next" href="/listings?q&#x3D;chaise%20%26%20%22bois%22&amp;zone&#x3D;63&amp;condition&#x3D;good&amp;keyword&#x3D;chaise&amp;keyword&#x3D;bois&amp;after&#x3D;5e8a1f3b-2d4c-4b6e-8f0a-1c3e5d7b9f20">Page suivante</a>
+</nav>
+</main>
+</body>
+</html>

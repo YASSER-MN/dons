@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+<link rel="alternate" type="application/hal+json" href="/listings">
+</head>
+<body>
+<main>
+<h1>Annonces</h1>
+<form method="get" action="/listings">
+<p>
+<label for="q">Texte</label>
+<input id="q" name="q" value="" maxlength="100">
+</p>
+<p>
+<label for="zone">Zone</label>
+<select id="zone" name="zone">
+<option value="">Toutes</option>
+<option value="03">Allier (03)</option>
+<option value="15">Cantal (15)</option>
+<option value="43">Haute-Loire (43)</option>
+<option value="63">Puy-de-Dôme (63)</option>
+</select>
+</p>
+<p>
+<label for="condition">État</label>
+<select id="condition" name="condition">
+<option value="">Toutes</option>
+<option value="new">Neuf</option>
+<option value="very-good">Très bon état</option>
+<option value="good">Bon état</option>
+<option value="fair">État correct</option>
+<option value="for-parts">Pour pièces</option>
+</select>
+</p>
+<p>
+<label for="delivery">Mode de remise</label>
+<select id="delivery" name="delivery">
+<option value="">Toutes</option>
+<option value="hand">Remise en main propre uniquement</option>
+<option value="shipping">Envoi possible</option>
+</select>
+</p>
+<p>
+<label for="keyword">Mots-clés</label>
+<input id="keyword" name="keyword" value="">
+</p>
+<p><button type="submit">Rechercher</button></p>
+</form>
+<p>Aucune annonce ne correspond à cette recherche.</p>
+<ol>
+</ol>
+<nav>
+</nav>
+</main>
+</body>
+</html>
