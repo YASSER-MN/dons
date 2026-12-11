@@ -24,7 +24,6 @@ import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
-@ExtendWith(OutputCaptureExtension.class)
 class StartupTest {
 
   private static final Map<String, String> PROD_VARIABLES =
@@ -79,6 +78,7 @@ class StartupTest {
   @ParameterizedTest
   @ValueSource(strings = {"DONS_DB_URL", "DONS_DB_USER", "DONS_DB_PASSWORD", "DONS_AUTH_KEY"})
   @Req("T-03")
+  @ExtendWith(OutputCaptureExtension.class)
   void stopsAtStartupAndNamesTheVariableWhenOneProdVariableIsMissing(
       String missing, CapturedOutput output) {
     assertThatThrownBy(() -> TestApplication.start(prodArguments(missing)).close())
@@ -99,6 +99,7 @@ class StartupTest {
 
   @Test
   @Req("T-03")
+  @ExtendWith(OutputCaptureExtension.class)
   void keepsTheValueOfAVariableOutOfTheStartupMessage(CapturedOutput output) {
     String[] arguments =
         Stream.concat(
@@ -129,6 +130,7 @@ class StartupTest {
 
   @Test
   @Req("T-03")
+  @ExtendWith(OutputCaptureExtension.class)
   void keepsTheAuthKeyOutOfTheStartupMessageWhenItIsTooShort(CapturedOutput output) {
     assertThatThrownBy(() -> TestApplication.start(prodArgumentsWithTheShortKey()).close())
         .hasMessageNotContaining("short-key");
@@ -148,6 +150,7 @@ class StartupTest {
 
   @Test
   @Req("S-11")
+  @ExtendWith(OutputCaptureExtension.class)
   void logsNoGeneratedPasswordAndCreatesNoDefaultAccountAtStartup(CapturedOutput output) {
     try (ConfigurableApplicationContext context = TestApplication.start()) {
       assertThat(output.getAll()).contains("Tomcat started on port");
