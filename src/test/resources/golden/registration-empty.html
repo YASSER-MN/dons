@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+</head>
+<body>
+<main>
+<h1>Inscription</h1>
+<form method="post" action="/users/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<p>
+<label for="username">Identifiant</label>
+<input id="username" name="username" value="" required maxlength="30" autocomplete="username">
+</p>
+<p>
+<label for="displayName">Nom affiché</label>
+<input id="displayName" name="displayName" value="" required maxlength="60" autocomplete="name">
+</p>
+<p>
+<label for="password">Mot de passe</label>
+<input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+</p>
+<p><button type="submit">Créer le compte</button></p>
+</form>
+</main>
+</body>
+</html>
