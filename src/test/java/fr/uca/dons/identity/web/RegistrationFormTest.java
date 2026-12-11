@@ -125,7 +125,8 @@ class RegistrationFormTest extends FunctionalTest {
   @Test
   @Req("H-03")
   void returns409WithTheFormWhenTheUsernameIsTaken() {
-    Http.Response answer = post(openForm(), "camille", "Camille Autre", "contemplations-1856");
+    Http.Response answer =
+        post(openForm(), TestUsers.CAMILLE.username(), "Camille Autre", "contemplations-1856");
 
     assertThat(answer.code()).isEqualTo(409);
     assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();

@@ -133,9 +133,13 @@ class LoginTest extends FunctionalTest {
   @Req("S-07")
   void returnsTheSameStatusLocationAndHeadersForAnUnknownUserAndAWrongPassword() {
     Http.Response unknownUser =
-        TestUsers.login(http, contract, new TestUsers.Account("nobody", "camille-password"));
+        TestUsers.login(
+            http, contract, new TestUsers.Account("nobody", TestUsers.CAMILLE.password()));
     Http.Response wrongPassword =
-        TestUsers.login(http, contract, new TestUsers.Account("camille", "not-her-password"));
+        TestUsers.login(
+            http,
+            contract,
+            new TestUsers.Account(TestUsers.CAMILLE.username(), "not-her-password"));
 
     String loginWithError =
         UriComponentsBuilder.fromUriString(http.url(login())).queryParam("error", "").toUriString();
@@ -201,7 +205,8 @@ class LoginTest extends FunctionalTest {
   void keepsTheLocalRefInTheLocationOfAFailedLogin() {
     String ref = contract.path("user-create-form");
 
-    Http.Response failed = loginWithRef(ref, new TestUsers.Account("camille", "not-her-password"));
+    Http.Response failed =
+        loginWithRef(ref, new TestUsers.Account(TestUsers.CAMILLE.username(), "not-her-password"));
 
     assertThat(failed.code()).isEqualTo(303);
     assertThat(failed.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
@@ -259,8 +264,9 @@ class LoginTest extends FunctionalTest {
             HttpMethod.POST,
             login(),
             """
-            {"username": "camille", "password": "camille-password"}
-            """,
+            {"username": "%s", "password": "%s"}
+            """
+                .formatted(TestUsers.CAMILLE.username(), TestUsers.CAMILLE.password()),
             HttpHeaders.CONTENT_TYPE,
             MediaType.APPLICATION_JSON_VALUE);
 
@@ -272,7 +278,7 @@ class LoginTest extends FunctionalTest {
         .noneMatch(cookie -> cookie.startsWith(Http.AUTH_COOKIE + "="));
     assertThat(answer.body())
         .contains("\"status\":415", "\"title\":\"Type de média non pris en charge\"")
-        .doesNotContain("camille-password");
+        .doesNotContain(TestUsers.CAMILLE.password());
   }
 
   @Test
@@ -282,7 +288,8 @@ class LoginTest extends FunctionalTest {
         http.send(
             HttpMethod.POST,
             login(),
-            TestUsers.fields("username", "camille", "password", "camille-password"),
+            TestUsers.fields(
+                "username", TestUsers.CAMILLE.username(), "password", TestUsers.CAMILLE.password()),
             HttpHeaders.CONTENT_TYPE,
             MediaType.APPLICATION_FORM_URLENCODED_VALUE,
             HttpHeaders.ACCEPT,
@@ -327,7 +334,8 @@ class LoginTest extends FunctionalTest {
     Http.Response unknownUser =
         TestUsers.login(http, contract, new TestUsers.Account("anatole-1844", "thibault-1881"));
     Http.Response wrongPassword =
-        TestUsers.login(http, contract, new TestUsers.Account("dominique", "bergeret-1897"));
+        TestUsers.login(
+            http, contract, new TestUsers.Account(TestUsers.DOMINIQUE.username(), "bergeret-1897"));
     Http.Response accepted = TestUsers.login(http, contract, TestUsers.DOMINIQUE);
 
     assertThat(unknownUser.header(HttpHeaders.LOCATION)).contains("error");
@@ -335,7 +343,11 @@ class LoginTest extends FunctionalTest {
     assertThat(TestUsers.authCookie(accepted)).startsWith(Http.AUTH_COOKIE + "=");
     assertThat(output.getAll())
         .doesNotContain(
-            "anatole-1844", "thibault-1881", "dominique", "bergeret-1897", "mot-de-passe-été");
+            "anatole-1844",
+            "thibault-1881",
+            TestUsers.DOMINIQUE.username(),
+            "bergeret-1897",
+            TestUsers.DOMINIQUE.password());
   }
 
   private Http.Response loginWithRef(String ref, TestUsers.Account account) {

@@ -175,8 +175,10 @@ class AuthenticationErrorTest extends FunctionalTest {
     return Stream.of(
         Arguments.of("dummy value", "not-a-valid-token"),
         Arguments.of(
-            "forged signature", encoded("camille:4102444800000:SHA256:" + forgedSignature)),
-        Arguments.of("expired", encoded("camille:1000:SHA256:" + forgedSignature)));
+            "forged signature",
+            encoded(TestUsers.CAMILLE.username() + ":4102444800000:SHA256:" + forgedSignature)),
+        Arguments.of(
+            "expired", encoded(TestUsers.CAMILLE.username() + ":1000:SHA256:" + forgedSignature)));
   }
 
   private static String encoded(String token) {
