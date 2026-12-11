@@ -14,6 +14,9 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.RememberMeAuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -81,40 +84,51 @@ class SecurityConfig {
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
-        .csrf(csrf ->
-            csrf.csrfTokenRepository(csrfTokens)
-                .ignoringRequestMatchers(csrfExemption())
-                // The default strategy replaces the token at each authentication. With no
-                // session, the cookie authenticates each request: the token of an open form
-                // would die at the next request. The login handler replaces the token itself.
-                .sessionAuthenticationStrategy((user, request, response) -> {}))
-        .headers(headers ->
-            // Strict-Transport-Security belongs to the proxy that ends TLS, not to this server.
-            headers
-                .httpStrictTransportSecurity(hsts -> hsts.disable())
-                .frameOptions(frame -> frame.deny())
-                .referrerPolicy(
-                    referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                .contentSecurityPolicy(policy ->
-                    policy.policyDirectives(
-                        "default-src 'self'; img-src 'self' data:; object-src 'none';"
-                            + " base-uri 'none'; form-action 'self'; frame-ancestors 'none'"))
-                .permissionsPolicyHeader(
-                    policy -> policy.policy("geolocation=(), camera=(), microphone=()")))
-        .authorizeHttpRequests(requests ->
-            // The error dispatch of the server carries the status of an answer that is
-            // already decided. A rule that refused it would replace that status.
-            requests
-                .dispatcherTypeMatchers(DispatcherType.ERROR)
-                .permitAll()
-                // A rule names its method: another method reaches Spring MVC and answers 405.
-                .requestMatchers(HttpMethod.GET, "/me")
-                .authenticated()
-                .requestMatchers(HttpMethod.HEAD, "/me")
-                .authenticated()
-                .anyRequest()
-                .permitAll());
+        .csrf(csrf -> requireCsrfTokens(csrf, csrfTokens))
+        .headers(SecurityConfig::writeSecurityHeaders)
+        .authorizeHttpRequests(SecurityConfig::authorize);
     return http.build();
+  }
+
+  private static void requireCsrfTokens(
+      CsrfConfigurer<HttpSecurity> csrf, CsrfTokenRepository csrfTokens) {
+    csrf.csrfTokenRepository(csrfTokens)
+        .ignoringRequestMatchers(csrfExemption())
+        // The default strategy replaces the token at each authentication. With no
+        // session, the cookie authenticates each request: the token of an open form
+        // would die at the next request. The login handler replaces the token itself.
+        .sessionAuthenticationStrategy((user, request, response) -> {});
+  }
+
+  private static void writeSecurityHeaders(HeadersConfigurer<HttpSecurity> headers) {
+    // Strict-Transport-Security belongs to the proxy that ends TLS, not to this server.
+    headers
+        .httpStrictTransportSecurity(hsts -> hsts.disable())
+        .frameOptions(frame -> frame.deny())
+        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+        .contentSecurityPolicy(policy ->
+            policy.policyDirectives(
+                "default-src 'self'; img-src 'self' data:; object-src 'none';"
+                    + " base-uri 'none'; form-action 'self'; frame-ancestors 'none'"))
+        .permissionsPolicyHeader(
+            policy -> policy.policy("geolocation=(), camera=(), microphone=()"));
+  }
+
+  private static void authorize(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    // The error dispatch of the server carries the status of an answer that is
+    // already decided. A rule that refused it would replace that status.
+    requests
+        .dispatcherTypeMatchers(DispatcherType.ERROR)
+        .permitAll()
+        // A rule names its method: another method reaches Spring MVC and answers 405.
+        .requestMatchers(HttpMethod.GET, "/me")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/me")
+        .authenticated()
+        .anyRequest()
+        .permitAll();
   }
 
   /**
