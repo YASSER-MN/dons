@@ -72,7 +72,7 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     Locale locale = RequestContextUtils.getLocale(request);
     ErrorHeaders.replaceHandlerHeaders(response, locale);
     if (failure instanceof ErrorResponse known) {
-      copyAllowAndAlternates(known, status, request, response);
+      copyHeadersOfTheError(known, status, request, response);
     }
 
     // The model attributes of a controller advice do not run for an exception resolver.
@@ -93,7 +93,7 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     }
   }
 
-  private static void copyAllowAndAlternates(
+  private static void copyHeadersOfTheError(
       ErrorResponse known,
       HttpStatusCode status,
       HttpServletRequest request,
@@ -108,5 +108,6 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
       AlternateLinks.of(request, known.getHeaders())
           .forEach(link -> response.addHeader(HttpHeaders.LINK, link));
     }
+    ErrorHeaders.copyUnsupportedTypeHeaders(status, known.getHeaders(), response::addHeader);
   }
 }

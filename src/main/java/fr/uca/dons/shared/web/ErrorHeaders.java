@@ -3,7 +3,10 @@ package fr.uca.dons.shared.web;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 final class ErrorHeaders {
 
@@ -17,7 +20,24 @@ final class ErrorHeaders {
           HttpHeaders.LOCATION,
           HttpHeaders.CONTENT_LANGUAGE);
 
+  private static final List<String> UNSUPPORTED_TYPE_HEADERS =
+      List.of(HttpHeaders.ACCEPT, HttpHeaders.ACCEPT_PATCH);
+
   private ErrorHeaders() {}
+
+  /**
+   * A 415 names the types that the resource takes (RFC 9110, section 15.5.16), and on a PATCH the
+   * patch formats (RFC 5789, section 2.2).
+   */
+  static void copyUnsupportedTypeHeaders(
+      HttpStatusCode status, HttpHeaders ofTheError, BiConsumer<String, String> target) {
+    if (status.value() != HttpStatus.UNSUPPORTED_MEDIA_TYPE.value()) {
+      return;
+    }
+    for (String name : UNSUPPORTED_TYPE_HEADERS) {
+      ofTheError.getOrEmpty(name).forEach(value -> target.accept(name, value));
+    }
+  }
 
   /**
    * Set on the servlet response: a response entity can replace a header of the failed handler but
