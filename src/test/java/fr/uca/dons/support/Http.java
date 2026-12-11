@@ -198,6 +198,12 @@ public final class Http {
     List<String> cookies = response.headerValues(HttpHeaders.SET_COOKIE);
     assertThat(cookies).as("no server-side session").noneMatch(c -> c.startsWith("JSESSIONID"));
 
+    SecurityHeaderValues.ON_EVERY_ANSWER.forEach(
+        (name, value) -> assertThat(response.headerValues(name)).as(name).containsExactly(value));
+    assertThat(response.headerValues(SecurityHeaderValues.WRITTEN_BY_THE_PROXY))
+        .as(SecurityHeaderValues.WRITTEN_BY_THE_PROXY)
+        .isEmpty();
+
     boolean isPublic =
         response.headerValues(HttpHeaders.CACHE_CONTROL).stream()
             .anyMatch(value -> value.contains("public"));

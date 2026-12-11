@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SecurityHeaderValues;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -38,16 +39,9 @@ class SecurityHeadersTest extends FunctionalTest {
         .extracting(Http.Response::code)
         .containsExactly(200, 200, 404, 404, 409, 409, 400, 400);
     for (Http.Response response : responses) {
-      assertThat(response.header("Content-Security-Policy"))
-          .isEqualTo(
-              "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';"
-                  + " form-action 'self'; frame-ancestors 'none'");
-      assertThat(response.header("X-Content-Type-Options")).isEqualTo("nosniff");
-      assertThat(response.header("X-Frame-Options")).isEqualTo("DENY");
-      assertThat(response.header("Referrer-Policy")).isEqualTo("strict-origin-when-cross-origin");
-      assertThat(response.header("Permissions-Policy"))
-          .isEqualTo("geolocation=(), camera=(), microphone=()");
-      assertThat(response.headerValues("Strict-Transport-Security")).isEmpty();
+      SecurityHeaderValues.ON_EVERY_ANSWER.forEach(
+          (name, value) -> assertThat(response.header(name)).isEqualTo(value));
+      assertThat(response.headerValues(SecurityHeaderValues.WRITTEN_BY_THE_PROXY)).isEmpty();
     }
   }
 }
