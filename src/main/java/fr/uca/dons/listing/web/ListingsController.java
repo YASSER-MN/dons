@@ -50,6 +50,8 @@ class ListingsController {
   /** The listings change with each publication; the keywords too, so they share this policy. */
   static final String CACHE_POLICY = "public, max-age=30, s-maxage=60, stale-while-revalidate=30";
 
+  private static final String ATOM_UTF_8 = MediaType.APPLICATION_ATOM_XML_VALUE + ";charset=UTF-8";
+
   private final ListingService listings;
   private final ListingModelAssembler assembler;
   private final Representations representations;
@@ -94,10 +96,40 @@ class ListingsController {
             user != null);
     RepresentationHeaders.describe(
         servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
+    response.addHeader(
+        HttpHeaders.LINK, RepresentationHeaders.alternate(view.self(), view.feedType()));
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
       return null;
     }
     return new ModelAndView("listing/search", Map.of("page", view));
+  }
+
+  /**
+   * The same page as the search, as an Atom feed. A view sets its own content type only when the
+   * response has none, so the handler sets the charset of the feed.
+   */
+  @GetMapping(produces = MediaType.APPLICATION_ATOM_XML_VALUE)
+  ModelAndView feed(
+      @RequestParam MultiValueMap<String, String> query,
+      @AuthenticationPrincipal CurrentUser user,
+      Locale locale,
+      NativeWebRequest request,
+      HttpServletRequest servletRequest,
+      HttpServletResponse response) {
+    SearchCriteria criteria = SearchParameters.ofApi(query);
+    ListingFeedView feed = assembler.toFeed(criteria, find(criteria), user != null);
+    RepresentationHeaders.describe(
+        servletRequest, response, locale, feed.self(), feed.pageType(), CACHE_POLICY);
+    feed.apiTypes()
+        .forEach(type ->
+            response.addHeader(
+                HttpHeaders.LINK, RepresentationHeaders.alternate(feed.self(), type)));
+    if (request.checkNotModified(
+        validators.weak(0, feed, MediaType.APPLICATION_ATOM_XML, locale))) {
+      return null;
+    }
+    response.setContentType(ATOM_UTF_8);
+    return new ModelAndView("listing/feed", Map.of("feed", feed));
   }
 
   @GetMapping(
@@ -115,7 +147,9 @@ class ListingsController {
       HttpServletResponse response)
       throws HttpMediaTypeNotAcceptableException {
     boolean canPublish = user != null;
-    MediaType selected = representations.selectBesideThePage(request, canPublish);
+    MediaType selected =
+        representations.selectBeside(
+            request, canPublish, List.of(MediaType.TEXT_HTML, MediaType.APPLICATION_ATOM_XML));
     SearchCriteria criteria = SearchParameters.ofApi(query);
     ResultPage page = find(criteria);
     List<EntityModel<ListingView>> items =
@@ -157,7 +191,8 @@ class ListingsController {
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
     // The new listing is the donor's, and the donor's representation holds the edit templates.
     boolean isDonor = true;
-    MediaType selected = representations.selectBesideThePage(request, isDonor);
+    MediaType selected =
+        representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
     inputValidation.requireValid(input, request);
     Listing published = listings.publish(donor, input.toPublication());
     EntityModel<ListingView> model = assembler.toModel(published, isDonor);

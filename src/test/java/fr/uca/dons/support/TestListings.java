@@ -1,6 +1,7 @@
 package fr.uca.dons.support;
 
 import java.util.List;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** The listings of db/testdata. */
 public final class TestListings {
@@ -113,6 +114,17 @@ public final class TestListings {
 
   /** An id of the listing pattern that no row has. */
   public static final String NO_SUCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2fff";
+
+  /**
+   * The search with the three filters of the six oldest listings, from the absolute URL of the
+   * collection, with its parameters in the order that the links of the server write them.
+   */
+  public static UriComponentsBuilder searchOfTheOldListings(String listingsUrl) {
+    return UriComponentsBuilder.fromUriString(listingsUrl)
+        .queryParam("zone", "43")
+        .queryParam("condition", "good")
+        .queryParam("delivery", "hand");
+  }
 
   private TestListings() {}
 }

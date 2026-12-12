@@ -12,6 +12,7 @@ import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -108,7 +109,8 @@ class ListingController {
     Listing listing = lookUp(() -> listings.find(id));
     boolean isDonor = isDonor(user, listing);
     EntityModel<ListingView> model = assembler.toModel(listing, isDonor);
-    MediaType selected = representations.selectBesideThePage(request, isDonor);
+    MediaType selected =
+        representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
     RepresentationHeaders.describe(
         servletRequest,
         response,
@@ -146,7 +148,8 @@ class ListingController {
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
     // Only the donor gets a 200, and the donor's representation holds the edit templates.
     boolean isDonor = true;
-    MediaType selected = representations.selectBesideThePage(request, isDonor);
+    MediaType selected =
+        representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
     Listing listing = lookUp(() -> listings.findForEdit(id, user));
     Validators.requireMatch(requestHeaders, listing.version(), listing.updatedAt());
     inputValidation.requireValid(input, request);
@@ -183,20 +186,15 @@ class ListingController {
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
     // Only the donor gets a 200, and the donor's representation holds the edit templates.
     boolean isDonor = true;
-    MediaType selected = representations.selectBesideThePage(request, isDonor);
+    MediaType selected =
+        representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
     // RFC 7396, section 2: a patch that is not an object replaces the whole target, here a listing.
     if (!mergePatch.isObject()) {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
     Listing listing = lookUp(() -> listings.findForEdit(id, user));
     Validators.requireMatch(requestHeaders, listing.version(), listing.updatedAt());
-    JsonNode patched = MergePatch.apply(mapper.valueToTree(ListingInput.of(listing)), mergePatch);
-    ListingInput input;
-    try {
-      input = mapper.treeToValue(patched, ListingInput.class);
-    } catch (JacksonException unreadable) {
-      throw new ErrorResponseException(HttpStatus.BAD_REQUEST, unreadable);
-    }
+    ListingInput input = patched(listing, mergePatch);
     inputValidation.requireValid(input, request);
     Listing saved = listings.edit(listing, input.toChanges());
     EntityModel<ListingView> model = assembler.toModel(saved, isDonor);
@@ -211,6 +209,15 @@ class ListingController {
             RepresentationHeaders.alternate(view.self(), MediaType.TEXT_HTML_VALUE))
         .header(HttpHeaders.CONTENT_LOCATION, view.self())
         .body(model);
+  }
+
+  private ListingInput patched(Listing listing, JsonNode mergePatch) {
+    JsonNode patched = MergePatch.apply(mapper.valueToTree(ListingInput.of(listing)), mergePatch);
+    try {
+      return mapper.treeToValue(patched, ListingInput.class);
+    } catch (JacksonException unreadable) {
+      throw new ErrorResponseException(HttpStatus.BAD_REQUEST, unreadable);
+    }
   }
 
   /** No entity tag: the target has no representation left (RFC 9110, section 8.8.3). */

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{lang}}">
+<id>{{feed.id}}</id>
+<title>{{#t}}listing.search.title{{/t}}</title>
+<updated>{{feed.updated}}</updated>
+<author><name>{{#t}}site.name{{/t}}</name></author>
+<link rel="self" type="{{feed.type}}" href="{{feed.self}}"/>
+<link rel="alternate" type="{{feed.pageType}}" href="{{feed.self}}"/>
+{{#feed.apiTypes}}
+<link rel="alternate" type="{{.}}" href="{{feed.self}}"/>
+{{/feed.apiTypes}}
+{{#feed.previous}}
+<link rel="previous" type="{{feed.type}}" href="{{.}}"/>
+{{/feed.previous}}
+{{#feed.next}}
+<link rel="next" type="{{feed.type}}" href="{{.}}"/>
+{{/feed.next}}
+{{#feed.entries}}
+<entry>
+<id>{{id}}</id>
+<title>{{title}}</title>
+<updated>{{updated}}</updated>
+<published>{{published}}</published>
+<link rel="alternate" type="{{feed.pageType}}" href="{{link}}"/>
+<summary>{{summary}}</summary>
+</entry>
+{{/feed.entries}}
+</feed>

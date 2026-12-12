@@ -10,6 +10,7 @@ import java.util.List;
 record ListingSearchView(
     String self,
     String alternateType,
+    String feedType,
     String action,
     String text,
     int textMaxLength,

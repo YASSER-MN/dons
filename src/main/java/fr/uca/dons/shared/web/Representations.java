@@ -44,14 +44,15 @@ public class Representations {
   }
 
   /**
-   * Returns the API type that the request prefers, for a resource that also has an HTML page. When
-   * no API type is left for this request, the refusal names the representations that exist for it,
-   * the page included.
+   * Returns the API type that the request prefers, for a resource that also has other
+   * representations, such as an HTML page. When no API type is left for this request, the refusal
+   * names the representations that exist for it, the others included.
    */
-  public MediaType selectBesideThePage(NativeWebRequest request, boolean hasTemplates)
+  public MediaType selectBeside(
+      NativeWebRequest request, boolean hasTemplates, List<MediaType> others)
       throws HttpMediaTypeNotAcceptableException {
     List<MediaType> api = hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES;
-    List<MediaType> existing = new ArrayList<>(List.of(MediaType.TEXT_HTML));
+    List<MediaType> existing = new ArrayList<>(others);
     existing.addAll(api);
     return select(request, api)
         .orElseThrow(() -> new HttpMediaTypeNotAcceptableException(existing));

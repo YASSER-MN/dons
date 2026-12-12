@@ -14,14 +14,21 @@ import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.Representations;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.mediatype.Affordances;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -30,10 +37,23 @@ import org.springframework.stereotype.Component;
 @Component
 class ListingModelAssembler {
 
-  private final AccountLinks accountLinks;
+  /** The complement of the production Char of XML 1.0, section 2.2. */
+  private static final Pattern NOT_XML_CHARACTER =
+      Pattern.compile("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]");
 
-  ListingModelAssembler(AccountLinks accountLinks) {
+  private final AccountLinks accountLinks;
+  private final Instant emptyFeedUpdated;
+
+  /**
+   * An empty page has no listing to date it. It takes the build time, or the start of a run with no
+   * build information: a date that changes at each request would change the tag of the page.
+   */
+  ListingModelAssembler(
+      AccountLinks accountLinks, ObjectProvider<BuildProperties> buildProperties, Clock clock) {
     this.accountLinks = accountLinks;
+    BuildProperties build = buildProperties.getIfAvailable();
+    this.emptyFeedUpdated =
+        build == null || build.getTime() == null ? clock.instant() : build.getTime();
   }
 
   String pageOf(UUID id) {
@@ -112,19 +132,10 @@ class ListingModelAssembler {
    */
   ListingSearchView toSearchView(
       SearchCriteria criteria, ResultPage page, List<ListingView> listings, boolean canPublish) {
-    List<String> next =
-        page.hasNext()
-            ? List.of(
-                searchOf(criteria, new Cursor(page.listings().getLast().id(), Direction.AFTER)))
-            : List.of();
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(
-                searchOf(criteria, new Cursor(page.listings().getFirst().id(), Direction.BEFORE)))
-            : List.of();
     return new ListingSearchView(
         searchOf(criteria, criteria.cursor()),
         Representations.pageAlternate(canPublish).toString(),
+        MediaType.APPLICATION_ATOM_XML_VALUE,
         collection(),
         Objects.requireNonNullElse(criteria.text(), ""),
         SearchParameters.TEXT_MAX_LENGTH,
@@ -139,9 +150,64 @@ class ListingModelAssembler {
             criteria.delivery() == null ? null : criteria.delivery().code()),
         String.join(" ", criteria.keywords()),
         listings,
-        next,
-        prev,
+        next(criteria, page),
+        previous(criteria, page),
         canPublish ? List.of(createForm()) : List.of());
+  }
+
+  private static List<String> next(SearchCriteria criteria, ResultPage page) {
+    return page.hasNext()
+        ? List.of(searchOf(criteria, new Cursor(page.listings().getLast().id(), Direction.AFTER)))
+        : List.of();
+  }
+
+  private static List<String> previous(SearchCriteria criteria, ResultPage page) {
+    return page.hasPrevious()
+        ? List.of(searchOf(criteria, new Cursor(page.listings().getFirst().id(), Direction.BEFORE)))
+        : List.of();
+  }
+
+  /**
+   * An entry is named by a URN of its listing id (RFC 4122, section 3), which never changes. The
+   * HAL-FORMS representation of the search exists only for a user who can publish.
+   */
+  ListingFeedView toFeed(SearchCriteria criteria, ResultPage page, boolean canPublish) {
+    List<ListingFeedView.Entry> entries =
+        page.listings().stream()
+            .map(listing ->
+                new ListingFeedView.Entry(
+                    "urn:uuid:" + listing.id(),
+                    xmlText(listing.title()),
+                    DateTimeFormatter.ISO_INSTANT.format(listing.updatedAt()),
+                    DateTimeFormatter.ISO_INSTANT.format(listing.publishedAt()),
+                    pageOf(listing.id()),
+                    xmlText(listing.description())))
+            .toList();
+    Instant updated =
+        page.listings().stream()
+            .map(Listing::updatedAt)
+            .max(Instant::compareTo)
+            .orElse(emptyFeedUpdated);
+    return new ListingFeedView(
+        MediaType.APPLICATION_ATOM_XML_VALUE,
+        MediaType.TEXT_HTML_VALUE,
+        canPublish
+            ? List.of(MediaTypes.HAL_JSON_VALUE, MediaTypes.HAL_FORMS_JSON_VALUE)
+            : List.of(MediaTypes.HAL_JSON_VALUE),
+        searchOf(criteria, null),
+        searchOf(criteria, criteria.cursor()),
+        DateTimeFormatter.ISO_INSTANT.format(updated),
+        next(criteria, page),
+        previous(criteria, page),
+        entries);
+  }
+
+  /**
+   * The HTML escaper of the templates leaves control characters as they are, and XML 1.0 (section
+   * 2.2) forbids them even as references, so the feed drops them.
+   */
+  private static String xmlText(String text) {
+    return NOT_XML_CHARACTER.matcher(text).replaceAll("");
   }
 
   static String searchOf(SearchCriteria criteria, Cursor cursor) {

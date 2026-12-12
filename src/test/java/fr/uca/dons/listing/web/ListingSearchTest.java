@@ -99,9 +99,13 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(response.header(HttpHeaders.ETAG)).startsWith("W/\"");
-    assertThat(response.header(HttpHeaders.LINK))
-        .contains(
-            "<" + http.url(listings()) + ">", "rel=\"alternate\"", "type=\"application/hal+json\"");
+    assertThat(response.headerValues(HttpHeaders.LINK))
+        .anySatisfy(link ->
+            assertThat(link)
+                .contains(
+                    "<" + http.url(listings()) + ">",
+                    "rel=\"alternate\"",
+                    "type=\"application/hal+json\""));
     assertThat(response.body())
         .contains("<html lang=\"fr\">", "<h1>Annonces</h1>")
         .containsOnlyOnce("<h1>")
@@ -303,11 +307,17 @@ class ListingSearchTest extends FunctionalTest {
         .isEqualTo(filtered().queryParam("before", TestListings.OLD_SECOND_ID).toUriString());
   }
 
-  /** A page of old listings that no test writes, so its tag stays the same between the reads. */
+  /**
+   * A page of old listings that no test writes, so its tag stays the same between the reads. The
+   * HTML page names two alternates, the API and the feed; the API names the page; the feed names
+   * the page and the API.
+   */
   @ParameterizedTest
-  @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json"})
+  @CsvSource(
+      delimiter = '|',
+      value = {BROWSER_ACCEPT + "|2", "application/hal+json|1", "application/atom+xml|2"})
   @Req({"H-07", "H-08"})
-  void returns304WithEtagCacheControlAndVaryWhenTagIsCurrent(String accept) {
+  void returns304WithEtagCacheControlAndVaryWhenTagIsCurrent(String accept, int alternates) {
     String search = filtered().queryParam("after", TestListings.OLD_NEWEST_ID).toUriString();
     Http.Response first = http.get(search, HttpHeaders.ACCEPT, accept);
     String tag = first.header(HttpHeaders.ETAG);
@@ -328,7 +338,7 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(second.headerValues(HttpHeaders.CONTENT_LANGUAGE)).containsExactly("fr");
     assertThat(second.headerValues(HttpHeaders.LINK))
         .isEqualTo(first.headerValues(HttpHeaders.LINK))
-        .hasSize(1);
+        .hasSize(alternates);
   }
 
   static Stream<Arguments> audiences() {
@@ -392,7 +402,10 @@ class ListingSearchTest extends FunctionalTest {
         .isEqualTo(expected);
   }
 
-  /** The page names the API representation that this user would get: HAL-FORMS with a template. */
+  /**
+   * Beside the feed, the page names one API representation: the one that this user would get,
+   * HAL-FORMS with a template.
+   */
   @ParameterizedTest
   @CsvSource({"none, application/hal+json", "basic, application/prs.hal-forms+json"})
   @Req({"T-08", "H-05", "H-10"})
@@ -410,6 +423,7 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.LINK))
+        .filteredOn(link -> !link.contains("type=\"application/atom+xml\""))
         .singleElement()
         .satisfies(link ->
             assertThat(link)
@@ -418,12 +432,17 @@ class ListingSearchTest extends FunctionalTest {
                     "rel=\"alternate\"",
                     "type=\"" + type + "\""));
     assertThat(page.body())
-        .containsOnlyOnce("<link rel=\"alternate\"")
-        .contains(
+        .containsOnlyOnce(
             "<link rel=\"alternate\" type=\"" + type + "\" href=\"" + http.url(listings()) + "\">");
+    assertThat(
+            page.body()
+                .split(
+                    "<link rel=\"alternate\" type=\"application/(hal\\+json|prs\\.hal-forms\\+json)\"",
+                    -1))
+        .hasSize(2);
   }
 
-  /** A 406 names the representations of the mapping, so HAL-FORMS too. */
+  /** A 406 names the representations of the mapping, so HAL-FORMS and the Atom feed too. */
   @Test
   @Req("H-05")
   void returns406WithOneLinkAlternateForEachRepresentationWhenAcceptIsXml() {
@@ -440,7 +459,8 @@ class ListingSearchTest extends FunctionalTest {
             "text/html",
             "application/prs.hal-forms+json",
             "application/hal+json",
-            "application/json");
+            "application/json",
+            "application/atom+xml");
     assertThat(links).hasSize(types.size());
     for (String type : types) {
       assertThat(links)
@@ -523,7 +543,7 @@ class ListingSearchTest extends FunctionalTest {
             HttpHeaders.CONTENT_LANGUAGE,
             HttpHeaders.LINK,
             HttpHeaders.VARY)) {
-      assertThat(head.header(name)).as(name).isEqualTo(get.header(name));
+      assertThat(head.headerValues(name)).as(name).isNotEmpty().isEqualTo(get.headerValues(name));
     }
   }
 
@@ -609,8 +629,9 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(406);
     List<String> links = response.headerValues(HttpHeaders.LINK);
-    assertThat(links).hasSize(3);
-    for (String type : List.of("text/html", "application/hal+json", "application/json")) {
+    assertThat(links).hasSize(4);
+    for (String type :
+        List.of("text/html", "application/atom+xml", "application/hal+json", "application/json")) {
       assertThat(links)
           .anySatisfy(link ->
               assertThat(link)
@@ -631,12 +652,8 @@ class ListingSearchTest extends FunctionalTest {
         "$._templates.default.properties[?(@.name == '" + property + "')].options.inline");
   }
 
-  /** The absolute URL of a search with three filters, as the links of the server write it. */
   private UriComponentsBuilder filtered() {
-    return UriComponentsBuilder.fromUriString(http.url(listings()))
-        .queryParam("zone", "43")
-        .queryParam("condition", "good")
-        .queryParam("delivery", "hand");
+    return TestListings.searchOfTheOldListings(http.url(listings()));
   }
 
   private static boolean isHal(String accept) {

@@ -174,10 +174,11 @@ class ContractConformanceTest extends FunctionalTest {
 
   @Test
   @Req({"H-05", "T-08"})
-  void returns406ToAnAnonymousRequestForHalFormsWhenOnlyTheOwnerHasTemplates() {
-    List<Resource> ownerTemplates = readable().stream().filter(Resource::ownerTemplates).toList();
-    assertThat(ownerTemplates).isNotEmpty();
-    for (Resource resource : ownerTemplates) {
+  void returns406ToAnAnonymousRequestForHalFormsWhenOnlyAnAuthenticatedUserHasTemplates() {
+    List<Resource> authenticatedTemplates =
+        readable().stream().filter(Resource::authenticatedTemplates).toList();
+    assertThat(authenticatedTemplates).isNotEmpty();
+    for (Resource resource : authenticatedTemplates) {
       for (HttpMethod method : READS) {
         Http.Response response =
             http.send(

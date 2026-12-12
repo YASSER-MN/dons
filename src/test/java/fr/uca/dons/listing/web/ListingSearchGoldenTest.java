@@ -43,6 +43,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
             new ListingSearchView(
                 search(TEXT).toUriString(),
                 "application/hal+json",
+                "application/atom+xml",
                 COLLECTION,
                 TEXT,
                 100,
@@ -61,6 +62,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
             new ListingSearchView(
                 COLLECTION,
                 "application/hal+json",
+                "application/atom+xml",
                 COLLECTION,
                 "",
                 100,

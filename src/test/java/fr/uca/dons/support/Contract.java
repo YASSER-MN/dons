@@ -37,7 +37,7 @@ public final class Contract {
   private static final String NO_BODY = "none";
 
   private static final String PUBLIC = "public";
-  private static final String OWNER = "owner";
+  private static final List<String> AUTHENTICATED_TEMPLATES = List.of("owner", "user");
 
   /**
    * One value for each path variable of a row: the fixture user camille, a listing that camille
@@ -59,8 +59,8 @@ public final class Contract {
 
   /**
    * One row of the contract. The path is the URI template of the file, with no context path. The
-   * read and write rules come from {@code auth}; {@code ownerTemplates} comes from {@code
-   * templates: owner}.
+   * read and write rules come from {@code auth}; {@code authenticatedTemplates} comes from {@code
+   * templates: owner} or {@code templates: user}.
    */
   public record Resource(
       String name,
@@ -75,17 +75,19 @@ public final class Contract {
       List<Integer> statuses,
       boolean publicRead,
       boolean publicWrite,
-      boolean ownerTemplates,
+      boolean authenticatedTemplates,
       boolean done) {
 
     public boolean isHtml(MediaType type) {
       return MediaType.TEXT_HTML.equalsTypeAndSubtype(type);
     }
 
-    /** HAL-FORMS of a row with {@code templates: owner} exists for its owner only. */
+    /**
+     * HAL-FORMS of a row with {@code templates: owner} or {@code user} needs an authenticated user.
+     */
     public boolean anonymousCanRead(MediaType type) {
       return publicRead
-          && !(ownerTemplates && MediaTypes.HAL_FORMS_JSON.equalsTypeAndSubtype(type));
+          && !(authenticatedTemplates && MediaTypes.HAL_FORMS_JSON.equalsTypeAndSubtype(type));
     }
 
     public String tagStrength(MediaType type) {
@@ -143,7 +145,7 @@ public final class Contract {
         (List<Integer>) row.get("statuses"),
         rules.get("read").equals(PUBLIC),
         rules.get("write").equals(PUBLIC),
-        OWNER.equals(row.get("templates")),
+        AUTHENTICATED_TEMPLATES.contains(row.getOrDefault("templates", "")),
         row.get("status").equals("done"));
   }
 
