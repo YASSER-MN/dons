@@ -119,6 +119,11 @@
       <version>${archunit.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
@@ -162,12 +167,36 @@
         <configuration>
           <!-- The tests must not depend on the language or the time zone of the machine. -->
           <argLine>@{argLine} -Duser.language=en -Duser.country=US -Duser.timezone=Pacific/Auckland</argLine>
+          <!-- The tests tagged postgres need a container: only the profile postgres runs them. -->
+          <excludedGroups>postgres</excludedGroups>
         </configuration>
       </plugin>
     </plugins>
   </build>
 
   <profiles>
+    <profile>
+      <!-- Runs the tests on PostgreSQL in a container. Docker must answer. -->
+      <id>postgres</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <excludedGroups combine.self="override"/>
+              <systemPropertyVariables>
+                <!-- Read only by the Spring profile test (application.yml), so that the dev and prod contexts of StartupTest keep their own databases.
+                     Daemon mode: the container outlives the pools that the test contexts close. -->
+                <DONS_TEST_DB_URL>jdbc:tc:postgresql:18:///dons?TC_DAEMON=true</DONS_TEST_DB_URL>
+                <!-- Each cached test context keeps its pool, and PostgreSQL accepts 100 clients. -->
+                <spring.datasource.hikari.maximum-pool-size>2</spring.datasource.hikari.maximum-pool-size>
+              </systemPropertyVariables>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
     <profile>
       <!-- The pinned formatter version is tested on JDK 21 only. A later JDK still builds and tests. -->
       <id>quality</id>
