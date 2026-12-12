@@ -10,13 +10,17 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -135,6 +139,46 @@ class ListingCreateFormTest extends FunctionalTest {
   }
 
   @Test
+  @Req("F-02")
+  void returns303WhenTheTitleAndTheDescriptionAreAtTheirLimitAfterTrimming() {
+    String form = contract.path("listing-create-form");
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+    String title = "t".repeat(120);
+    String description = "d".repeat(4000);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "title",
+            "  " + title + "  ",
+            "description",
+            "\n" + description + "\n",
+            "condition",
+            "good",
+            "zone",
+            "15",
+            "delivery",
+            "hand",
+            "keywords",
+            "");
+
+    assertThat(answer.code()).isEqualTo(303);
+    String location = published.add(answer.header(HttpHeaders.LOCATION));
+    assertThat(location).isEqualTo(http.url(contract.path("listing", idOf(location))));
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.body()).isEmpty();
+
+    Http.Response page = http.get(location, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.body()).contains("<h1>" + title + "</h1>", "<p>" + description + "</p>");
+  }
+
+  @Test
   @Req("H-03")
   void returns422WithTheFormItsValuesAndItsMessages() {
     String form = contract.path("listing-create-form");
@@ -207,6 +251,46 @@ class ListingCreateFormTest extends FunctionalTest {
                 + "</ul>",
             "<input id=\"title\" name=\"title\" value=\"Pouf en velours\"");
     assertThat(searchFor("pouf").body()).contains(NO_MATCH);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "condition|L&#39;état compte au plus 20 caractères.",
+        "zone|La zone compte au plus 20 caractères.",
+        "delivery|Le mode de remise compte au plus 20 caractères."
+      })
+  @Req("F-02")
+  void returns422WithTheMaxMessageWhenACodeIsLongerThan20Characters(String code, String message) {
+    String form = contract.path("listing-create-form");
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+    Map<String, String> fields = new LinkedHashMap<>();
+    fields.put("_csrf", open.token());
+    fields.put("title", "Banquette en rotin");
+    fields.put("description", "Une banquette en rotin, coussins inclus.");
+    fields.put("condition", "good");
+    fields.put("zone", "63");
+    fields.put("delivery", "hand");
+    fields.put("keywords", "banquette");
+    fields.put(code, "c".repeat(21));
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            fields.entrySet().stream()
+                .flatMap(field -> Stream.of(field.getKey(), field.getValue()))
+                .toArray(String[]::new));
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(answer.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(answer.body()).contains("<ul role=\"alert\">\n<li>" + message + "</li>\n</ul>");
+    assertThat(searchFor("banquette").body()).contains(NO_MATCH);
   }
 
   @ParameterizedTest

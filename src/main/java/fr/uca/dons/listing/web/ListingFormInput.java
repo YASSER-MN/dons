@@ -11,11 +11,11 @@ import java.util.regex.Pattern;
  */
 record ListingFormInput(
     Long version,
-    String title,
-    String description,
-    String condition,
-    String zone,
-    String delivery,
+    @Size(max = ListingInput.TITLE_MAX_LENGTH) String title,
+    @Size(max = ListingInput.DESCRIPTION_MAX_LENGTH) String description,
+    @Size(max = ListingInput.CODE_MAX_LENGTH) String condition,
+    @Size(max = ListingInput.CODE_MAX_LENGTH) String zone,
+    @Size(max = ListingInput.CODE_MAX_LENGTH) String delivery,
     @Size(max = ListingFormInput.KEYWORDS_TEXT_MAX_LENGTH) String keywords,
     Boolean given) {
 
@@ -24,6 +24,12 @@ record ListingFormInput(
 
   /** Ten keywords of 30 characters, each pair separated by a comma and a space. */
   static final int KEYWORDS_TEXT_MAX_LENGTH = 318;
+
+  /** The bounds of the title and the description count the stripped text, as the API does. */
+  ListingFormInput {
+    title = title == null ? null : title.strip();
+    description = description == null ? null : description.strip();
+  }
 
   /** The slugs of the keyword text of a form, or null when the form sent no such field. */
   static List<String> keywordsOf(String text) {

@@ -150,6 +150,34 @@ class ListingPublishTest extends FunctionalTest {
     assertThat(firstListing()).isEqualTo(firstBefore);
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
+  @Req("F-02")
+  void returns422WithTheMaxAndTheCodeMembersWhenACodeIsLongerThan20Characters(String accept) {
+    String firstBefore = firstListing();
+
+    Http.Response refused = publish(with("condition", "c".repeat(21)), accept);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    if (BROWSER_ACCEPT.equals(accept)) {
+      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+      assertThat(refused.body()).contains("<h1>Contenu non traitable</h1>");
+    } else {
+      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+          .isTrue();
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+          .containsExactly("#/condition", "#/condition");
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+          .containsExactly(
+              "L'état est l'un des codes new, very-good, good, fair et for-parts.",
+              "L'état compte au plus 20 caractères.");
+    }
+    assertThat(firstListing()).isEqualTo(firstBefore);
+  }
+
   static Stream<Arguments> serverMembers() {
     return Stream.of(
         arguments("id", MAPPER.getNodeFactory().textNode(TestListings.BICYCLE_ID)),

@@ -257,6 +257,45 @@ class ListingReplaceTest extends FunctionalTest {
         .allSatisfy(detail -> assertThat(detail).isNotBlank());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
+  @Req("F-02")
+  void returns422WithTheMaxAndTheCodeMembersWhenACodeIsLongerThan20Characters(String accept) {
+    String tagBefore = currentTag(edited());
+
+    Http.Response refused =
+        http.send(
+            HttpMethod.PUT,
+            edited(),
+            with("condition", "c".repeat(21)),
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.ACCEPT,
+            accept,
+            HttpHeaders.IF_MATCH,
+            tagBefore,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    if (BROWSER_ACCEPT.equals(accept)) {
+      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+      assertThat(refused.body()).contains("<h1>Contenu non traitable</h1>");
+    } else {
+      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+          .isTrue();
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+          .containsExactly("#/condition", "#/condition");
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+          .containsExactly(
+              "L'état est l'un des codes new, very-good, good, fair et for-parts.",
+              "L'état compte au plus 20 caractères.");
+    }
+    assertThat(currentTag(edited())).isEqualTo(tagBefore);
+  }
+
   @Test
   @Req("F-02")
   void acceptsATitleOf120CharactersAfterTrimming() {

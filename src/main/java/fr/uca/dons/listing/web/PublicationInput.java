@@ -18,9 +18,9 @@ import java.util.List;
 record PublicationInput(
     @NotBlank @Size(max = ListingInput.TITLE_MAX_LENGTH) String title,
     @NotBlank @Size(max = ListingInput.DESCRIPTION_MAX_LENGTH) String description,
-    @NotNull @KnownCode(CONDITION) String condition,
-    @NotNull @KnownCode(ZONE) String zone,
-    @NotNull @KnownCode(DELIVERY) String delivery,
+    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(CONDITION) String condition,
+    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(ZONE) String zone,
+    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(DELIVERY) String delivery,
     @NotNull @KeywordList List<String> keywords) {
 
   PublicationInput {

@@ -207,6 +207,50 @@ class ListingFormTest extends FunctionalTest {
   }
 
   @Test
+  @Req("F-02")
+  void returns303WhenTheTitleAndTheDescriptionAreAtTheirLimitAfterTrimming() {
+    String form = contract.path("listing-edit-form", TestListings.EDITED_ID);
+    String listing = contract.path("listing", TestListings.EDITED_ID);
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+    String title = "t".repeat(120);
+    String description = "d".repeat(4000);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "version",
+            version(open.page()),
+            "title",
+            "  " + title + "  ",
+            "description",
+            "\n" + description + "\n",
+            "condition",
+            "good",
+            "zone",
+            "63",
+            "delivery",
+            "hand",
+            "keywords",
+            "",
+            "_given",
+            "on");
+
+    assertThat(answer.code()).isEqualTo(303);
+    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(http.url(listing));
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.body()).isEmpty();
+
+    Http.Response page = http.get(listing, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.body()).contains("<h1>" + title + "</h1>", "<p>" + description + "</p>");
+  }
+
+  @Test
   @Req("F-13")
   void splitsTheKeywordsOnSpacesAndCommasAndIgnoresEmptyParts() {
     String form = contract.path("listing-edit-form", TestListings.EDITED_ID);
@@ -449,6 +493,49 @@ class ListingFormTest extends FunctionalTest {
     assertThat(answer.body())
         .contains("<ul role=\"alert\">\n<li>" + message + "</li>\n</ul>")
         .containsOnlyOnce("<button type=\"submit\">Enregistrer</button>");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "condition|L&#39;état compte au plus 20 caractères.",
+        "zone|La zone compte au plus 20 caractères.",
+        "delivery|Le mode de remise compte au plus 20 caractères."
+      })
+  @Req("F-02")
+  void returns422WithTheMaxMessageWhenACodeIsLongerThan20Characters(String code, String message) {
+    String form = contract.path("listing-edit-form", TestListings.EDITED_ID);
+    String listing = contract.path("listing", TestListings.EDITED_ID);
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+    Map<String, String> fields = new LinkedHashMap<>();
+    fields.put("_csrf", open.token());
+    fields.put("version", version(open.page()));
+    fields.put("title", "Chaise basse");
+    fields.put("description", "Une chaise basse, assise en paille.");
+    fields.put("condition", "good");
+    fields.put("zone", "63");
+    fields.put("delivery", "hand");
+    fields.put("keywords", "chaise");
+    fields.put("_given", "on");
+    fields.put(code, "c".repeat(21));
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            fields.entrySet().stream()
+                .flatMap(field -> Stream.of(field.getKey(), field.getValue()))
+                .toArray(String[]::new));
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(answer.body()).contains("<ul role=\"alert\">\n<li>" + message + "</li>\n</ul>");
+    assertThat(http.get(listing, HttpHeaders.ACCEPT, BROWSER_ACCEPT).body())
+        .doesNotContain("Une chaise basse, assise en paille.");
   }
 
   @Test

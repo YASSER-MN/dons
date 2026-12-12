@@ -7,9 +7,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.web.BrokenRules;
-import fr.uca.dons.shared.web.BrokenRules.BrokenRule;
-import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RootController;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,20 +36,17 @@ class ListingFormController {
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
-  private final InputValidation validation;
-  private final BrokenRules brokenRules;
+  private final ListingFormErrors formErrors;
   private final MessageSource messages;
 
   ListingFormController(
       ListingService listings,
       ListingModelAssembler assembler,
-      InputValidation validation,
-      BrokenRules brokenRules,
+      ListingFormErrors formErrors,
       MessageSource messages) {
     this.listings = listings;
     this.assembler = assembler;
-    this.validation = validation;
-    this.brokenRules = brokenRules;
+    this.formErrors = formErrors;
     this.messages = messages;
   }
 
@@ -146,21 +140,12 @@ class ListingFormController {
       String conflict = messages.getMessage("listing.edit.conflict", null, locale);
       return page(HttpStatus.CONFLICT, listing, input, List.of(conflict), locale, response);
     }
-    List<String> errors = errorsOf(input, locale);
+    List<String> errors = formErrors.of(input, input::toInput, locale);
     if (!errors.isEmpty()) {
       return page(HttpStatus.UNPROCESSABLE_CONTENT, listing, input, errors, locale, response);
     }
     listings.edit(listing, input.toInput().toChanges());
     return seeOther(assembler.pageOf(listing.id()), response);
-  }
-
-  /** The keyword text is checked first, because toInput splits it. */
-  private List<String> errorsOf(ListingFormInput input, Locale locale) {
-    BindingResult binding = validation.validate(input);
-    if (!binding.hasErrors()) {
-      binding = validation.validate(input.toInput());
-    }
-    return brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
   }
 
   /** No view: the redirect has no body. */
