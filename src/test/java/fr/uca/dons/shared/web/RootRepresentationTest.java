@@ -1,6 +1,7 @@
 package fr.uca.dons.shared.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
@@ -13,8 +14,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.Link;
@@ -342,7 +346,15 @@ class RootRepresentationTest extends FunctionalTest {
 
     assertThat(anonymous.code()).isEqualTo(200);
     assertThat(JsonPath.<Map<String, Object>>read(anonymous.body(), "$._links"))
-        .containsOnlyKeys("self", "curies", "dons:listings", "search");
+        .containsOnlyKeys(
+            "self",
+            "curies",
+            "dons:listings",
+            "search",
+            "dons:keywords",
+            "dons:zones",
+            "dons:conditions",
+            "dons:deliveries");
 
     assertThat(authenticated.code()).isEqualTo(200);
     assertThat(authenticated.headerValues(HttpHeaders.CACHE_CONTROL))
@@ -350,7 +362,16 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(authenticated.header(HttpHeaders.ETAG))
         .isNotEqualTo(anonymous.header(HttpHeaders.ETAG));
     assertThat(JsonPath.<Map<String, Object>>read(authenticated.body(), "$._links"))
-        .containsOnlyKeys("self", "curies", "dons:listings", "search", "dons:me");
+        .containsOnlyKeys(
+            "self",
+            "curies",
+            "dons:listings",
+            "search",
+            "dons:keywords",
+            "dons:zones",
+            "dons:conditions",
+            "dons:deliveries",
+            "dons:me");
     assertThat(JsonPath.<String>read(authenticated.body(), "$._links['dons:me'].href"))
         .isEqualTo(http.url(contract.path("me")));
     assertThat(JsonPath.<List<Map<String, Object>>>read(authenticated.body(), "$._links.curies"))
@@ -423,6 +444,63 @@ class RootRepresentationTest extends FunctionalTest {
             "<h1>Annonces</h1>",
             "<p>Ce lien mène à la première page des annonces, de la plus récente à la plus"
                 + " ancienne.");
+  }
+
+  /**
+   * Each vocabulary: its relation, the title of its relation page and its text on the root page.
+   */
+  static Stream<Arguments> vocabularies() {
+    return Stream.of(
+        arguments("keywords", "Mots-clés"),
+        arguments("zones", "Zones"),
+        arguments("conditions", "États"),
+        arguments("deliveries", "Modes de remise"));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"keywords", "zones", "conditions", "deliveries"})
+  @Req("T-09")
+  void returnsTheFourVocabularyLinksWithTheirCuries(String relation) {
+    Http.Response response = http.get(root(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=300");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:" + relation + "'].href"))
+        .isEqualTo(http.url(contract.path(relation)));
+    assertThat(relationPageOfTheCurie(response, relation))
+        .hasToString(http.url(contract.path("relation", relation)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("vocabularies")
+  @Req("T-09")
+  void followsTheCurieOfEachVocabularyLinkToItsRelationPage(String relation, String title) {
+    URI relationPage =
+        relationPageOfTheCurie(
+            http.get(root(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE), relation);
+
+    Http.Response page = http.get(relationPage.getRawPath(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(page.body()).containsOnlyOnce("<h1>" + title + "</h1>");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("vocabularies")
+  @Req({"T-07", "T-09"})
+  void returnsTheVocabularyLinksOnThePage(String relation, String title) {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a href=\"" + http.url(contract.path(relation)) + "\">" + title + "</a>");
   }
 
   /** Only one fixture listing carries both keywords; another carries only the first. */

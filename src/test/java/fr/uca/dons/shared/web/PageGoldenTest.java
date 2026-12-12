@@ -5,6 +5,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -32,6 +33,7 @@ class PageGoldenTest extends FunctionalTest {
             new RootView(
                 root,
                 PATHS.path("listings"),
+                vocabularies(),
                 null,
                 PATHS.path("login"),
                 PATHS.path("user-create-form"),
@@ -44,6 +46,7 @@ class PageGoldenTest extends FunctionalTest {
             new RootView(
                 root,
                 PATHS.path("listings"),
+                vocabularies(),
                 PATHS.path("me"),
                 null,
                 null,
@@ -63,6 +66,12 @@ class PageGoldenTest extends FunctionalTest {
                 "Requête invalide",
                 "Le membre errors donne le pointeur & la raison <de l'erreur>.")),
         arguments("error-page", "error/page", new ErrorView(404, "Non trouvé")));
+  }
+
+  private static List<RootView.Vocabulary> vocabularies() {
+    return Stream.of("keywords", "zones", "conditions", "deliveries")
+        .map(name -> new RootView.Vocabulary(name, PATHS.path(name)))
+        .toList();
   }
 
   @ParameterizedTest(name = "{0}")

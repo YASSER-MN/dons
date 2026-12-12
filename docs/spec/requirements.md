@@ -56,7 +56,7 @@ Status values: `planned`, `done`.
 | H-11 | A deleted listing answers 410. An unknown URL answers 404. | done |
 | H-12 | A protected resource with no valid credentials answers 401 with `WWW-Authenticate` to an API client and 303 to the login page to a browser. A forbidden action on a visible resource answers 403. A private resource of another user answers 404. | planned |
 | H-13 | Errors for API clients use `application/problem+json`. Errors for browsers are HTML pages. | done |
-| H-14 | URLs are opaque identifiers: plural nouns, no verb, no file extension, no technology name, no state in the path. | planned |
+| H-14 | URLs are opaque identifiers. A segment that names a collection is a plural noun; the other fixed segments are nouns (`me`, `form`, `login`, `logout`). No verb, no file extension, no technology name, no state in the path. | done |
 | H-15 | A collection gives `next` and `prev` links. A client never computes a page URL. | done |
 
 ## Security

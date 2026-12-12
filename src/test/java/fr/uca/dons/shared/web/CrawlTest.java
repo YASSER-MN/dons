@@ -1,0 +1,254 @@
+package fr.uca.dons.shared.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.Contract;
+import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
+import java.net.URI;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.springframework.hateoas.Link;
+import org.springframework.hateoas.MediaTypes;
+import org.springframework.hateoas.UriTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.util.HtmlUtils;
+
+class CrawlTest extends FunctionalTest {
+
+  /** More links than the fixtures hold: links that never repeat end the crawl. */
+  private static final int MAX_LINKS = 1000;
+
+  private static final String API_ACCEPT =
+      MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9";
+
+  /** The target of an anchor, of a link element or of a form, as Mustache escapes it. */
+  private static final Pattern HTML_TARGET = Pattern.compile("(?:href|action)=\"([^\"]*)\"");
+
+  private static final Pattern FILE_EXTENSION = Pattern.compile(".*\\.[A-Za-z0-9]+");
+
+  /** Segments that name an action, which the method of a request names instead (H-14). */
+  private static final Set<String> VERBS =
+      Set.of(
+          "add", "create", "delete", "do", "edit", "find", "get", "list", "publish", "remove",
+          "save", "search", "set", "show", "submit", "update");
+
+  /** Segments that name a technology of the server (H-14). */
+  private static final Set<String> TECHNOLOGIES =
+      Set.of("api", "asp", "cgi", "hal", "html", "java", "json", "jsp", "php", "servlet", "xml");
+
+  /** A template that the crawl submits with this body gets a problem document and its type. */
+  private static final String EMPTY_BODY = "{}";
+
+  private static final Set<Integer> LEADS_SOMEWHERE =
+      Set.of(HttpStatus.UNAUTHORIZED.value(), HttpStatus.NOT_ACCEPTABLE.value());
+
+  /** The links that a crawl found, and each fetched link that led nowhere. */
+  private record Crawl(Set<URI> reached, List<String> failures) {}
+
+  @Test
+  @Req({"T-09", "H-15"})
+  void reachesEveryDoneResourceFromTheRoot() {
+    Crawl crawl = crawlAsAnonymousAndAsCamille();
+    List<String> paths = paths(crawl);
+
+    assertThat(crawl.failures()).as("links that lead nowhere").isEmpty();
+    assertThat(paths).allSatisfy(path -> assertThat(rowsOf(path)).as(path).isNotEmpty());
+    assertThat(paths.stream().flatMap(path -> rowsOf(path).stream()).distinct())
+        .containsAll(contract.done().stream().map(Contract.Resource::name).toList());
+  }
+
+  @Test
+  @Req("H-14")
+  void givesEveryReachedResourceAnOpaquePath() {
+    assertThat(paths(crawlAsAnonymousAndAsCamille())).allSatisfy(CrawlTest::assertOpaque);
+  }
+
+  /** Only the anonymous crawl submits templates: an empty body changes nothing. */
+  private Crawl crawlAsAnonymousAndAsCamille() {
+    Crawl anonymous = crawl(this::problemType);
+    Crawl camille =
+        crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic());
+    Set<URI> reached = new LinkedHashSet<>(anonymous.reached());
+    reached.addAll(camille.reached());
+    List<String> failures = new ArrayList<>(anonymous.failures());
+    failures.addAll(camille.failures());
+    return new Crawl(reached, failures);
+  }
+
+  /**
+   * Follows every link from the root, as HTML and as HAL. The submission of a POST template gives
+   * the links that its answer leads to.
+   */
+  private Crawl crawl(Function<URI, List<URI>> submission, String... credentials) {
+    URI root = URI.create(http.url(contract.path("root")));
+    Deque<URI> queue = new ArrayDeque<>(List.of(root));
+    Crawl crawl = new Crawl(new LinkedHashSet<>(queue), new ArrayList<>());
+    while (!queue.isEmpty()) {
+      URI page = queue.remove();
+      if (isReadable(page)) {
+        fetch(page, submission, credentials, crawl).stream()
+            .filter(crawl.reached()::add)
+            .forEach(queue::add);
+      }
+      assertThat(crawl.reached()).as("links of the crawl").hasSizeLessThan(MAX_LINKS);
+    }
+    return crawl;
+  }
+
+  /**
+   * A link leads somewhere when it answers 2xx or 3xx, 401 to an anonymous client, which then sends
+   * credentials (RFC 9110, section 15.5.2), or 406 to the format that its row does not list.
+   */
+  private List<URI> fetch(
+      URI page, Function<URI, List<URI>> submission, String[] credentials, Crawl crawl) {
+    List<URI> links = new ArrayList<>();
+    for (String accept : List.of(BROWSER_ACCEPT, API_ACCEPT)) {
+      Http.Response answer =
+          http.get(page.toString(), with(credentials, HttpHeaders.ACCEPT, accept));
+      if (answer.status().isError() && !LEADS_SOMEWHERE.contains(answer.status().value())) {
+        crawl.failures().add(answer.status().value() + " " + accept + " " + page);
+      }
+      links.addAll(links(page, answer, submission));
+    }
+    return links;
+  }
+
+  private List<URI> links(URI page, Http.Response answer, Function<URI, List<URI>> submission) {
+    if (answer.status().is3xxRedirection()) {
+      return List.of(page.resolve(answer.header(HttpHeaders.LOCATION)));
+    }
+    if (!answer.status().is2xxSuccessful()) {
+      return List.of();
+    }
+    if (answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)) {
+      return htmlLinks(page, answer.body());
+    }
+    List<URI> links = halLinks(page, answer.body());
+    links.addAll(templateTargets(page, answer.body(), submission));
+    return links;
+  }
+
+  private static List<URI> htmlLinks(URI page, String body) {
+    List<URI> links = new ArrayList<>();
+    Matcher target = HTML_TARGET.matcher(body);
+    while (target.find()) {
+      links.add(page.resolve(HtmlUtils.htmlUnescape(target.group(1))));
+    }
+    return links;
+  }
+
+  /** A curie is expanded with each relation of its prefix; another template with no value. */
+  private static List<URI> halLinks(URI page, String body) {
+    List<String> relations =
+        JsonPath.<List<Map<String, Object>>>read(body, "$.._links").stream()
+            .flatMap(links -> links.keySet().stream())
+            .filter(relation -> relation.contains(":"))
+            .map(relation -> relation.substring(relation.indexOf(':') + 1))
+            .toList();
+    List<URI> links = new ArrayList<>();
+    for (String href : JsonPath.<List<String>>read(body, "$.._links..href")) {
+      UriTemplate template = UriTemplate.of(href);
+      if (template.getVariableNames().contains("rel")) {
+        relations.forEach(relation -> links.add(template.expand(Map.of("rel", relation))));
+      } else {
+        links.add(page.resolve(Link.of(href).expand().getHref()));
+      }
+    }
+    return links;
+  }
+
+  private static List<URI> templateTargets(
+      URI page, String body, Function<URI, List<URI>> submission) {
+    List<URI> targets = new ArrayList<>();
+    for (Map<String, Object> form :
+        JsonPath.<List<Map<String, Object>>>read(body, "$.._templates.*")) {
+      if (form.get("target") instanceof String target) {
+        targets.add(page.resolve(target));
+        if ("POST".equals(form.get("method"))) {
+          targets.addAll(submission.apply(page.resolve(target)));
+        }
+      }
+    }
+    return targets;
+  }
+
+  /** The type of a problem document is a URI that a client can dereference (RFC 9457, 3.1.1). */
+  private List<URI> problemType(URI target) {
+    Http.Response refused =
+        http.send(
+            HttpMethod.POST,
+            target.toString(),
+            EMPTY_BODY,
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE);
+    assertThat(refused.status().is4xxClientError()).as("an empty body to " + target).isTrue();
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .as("the refusal of " + target)
+        .isTrue();
+    Map<String, Object> problem = JsonPath.read(refused.body(), "$");
+    return problem.get("type") instanceof String type ? List.of(target.resolve(type)) : List.of();
+  }
+
+  private List<String> paths(Crawl crawl) {
+    return crawl.reached().stream()
+        .filter(this::isOfTheApplication)
+        .map(URI::getRawPath)
+        .filter(path -> !contract.isNotNegotiated(path))
+        .distinct()
+        .toList();
+  }
+
+  private boolean isReadable(URI link) {
+    return isOfTheApplication(link)
+        && !contract.isNotNegotiated(link.getRawPath())
+        && rowsOf(link.getRawPath()).stream()
+            .anyMatch(name -> contract.resource(name).methods().contains(HttpMethod.GET));
+  }
+
+  private boolean isOfTheApplication(URI link) {
+    return URI.create(http.url(contract.path("root"))).getAuthority().equals(link.getAuthority());
+  }
+
+  /** The rows whose template a path fits; a template with no variable wins over the others. */
+  private List<String> rowsOf(String path) {
+    List<Contract.Resource> fitting =
+        contract.all().stream().filter(row -> contract.fits(row, path)).toList();
+    List<Contract.Resource> exact =
+        fitting.stream().filter(row -> !Contract.pathPattern(row).contains("{")).toList();
+    return (exact.isEmpty() ? fitting : exact).stream().map(Contract.Resource::name).toList();
+  }
+
+  private static void assertOpaque(String path) {
+    assertThat(path).as("filters go in the query").doesNotContain("=", ";");
+    assertThat(Arrays.stream(path.split("/")))
+        .as(path)
+        .noneMatch(segment -> FILE_EXTENSION.matcher(segment).matches())
+        .noneMatch(VERBS::contains)
+        .noneMatch(TECHNOLOGIES::contains);
+  }
+
+  private static String[] with(String[] credentials, String... headers) {
+    String[] all = Arrays.copyOf(credentials, credentials.length + headers.length);
+    System.arraycopy(headers, 0, all, credentials.length, headers.length);
+    return all;
+  }
+}

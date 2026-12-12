@@ -5,6 +5,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -85,6 +86,7 @@ public class RootController {
             accounts.withRegistration(Link.of(view.self(), IanaLinkRelations.SELF)));
     model.add(listings.toTheListings());
     model.add(listings.toTheSearch());
+    model.add(listings.toTheVocabularies());
     if (me != null) {
       model.add(me);
     }
@@ -100,10 +102,15 @@ public class RootController {
     String self =
         linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString();
     String collection = listings.toTheListings().getHref();
+    List<RootView.Vocabulary> vocabularies =
+        listings.toTheVocabularies().stream()
+            .map(link -> new RootView.Vocabulary(link.getRel().value(), link.getHref()))
+            .toList();
     if (me == null) {
       return new RootView(
           self,
           collection,
+          vocabularies,
           null,
           accounts.ofTheLoginPage().toString(),
           accounts.ofTheRegistrationForm().toString(),
@@ -114,6 +121,7 @@ public class RootController {
     return new RootView(
         self,
         collection,
+        vocabularies,
         me.getHref(),
         null,
         null,
