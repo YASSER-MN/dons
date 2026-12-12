@@ -106,6 +106,7 @@ insert into listings (id, donor_id, title, description, item_condition, zone, de
    timestamp with time zone '2025-12-06 09:00:00+00', false, null, 0);
 
 insert into listing_keywords (listing_id, position, keyword) values
+  ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f04', 0, 'pin'),
   ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01', 0, 'velo'),
   ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01', 1, 'cadre-acier'),
   ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01', 2, 'ville'),

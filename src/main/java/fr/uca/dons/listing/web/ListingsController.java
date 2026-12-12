@@ -5,7 +5,6 @@ import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.Representations;
@@ -43,7 +42,13 @@ import org.springframework.web.servlet.ModelAndView;
 @RequestMapping("/listings")
 class ListingsController {
 
+  // An extension relation (RFC 8288, section 2.1.2): the curie of the site gives it its prefix.
+  static final String NAME = "listings";
+
   private static final int PAGE_SIZE = 20;
+
+  /** The listings change with each publication; the keywords too, so they share this policy. */
+  static final String CACHE_POLICY = "public, max-age=30, s-maxage=60, stale-while-revalidate=30";
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
@@ -87,7 +92,8 @@ class ListingsController {
             page,
             page.listings().stream().map(listing -> assembler.toView(listing, false)).toList(),
             user != null);
-    describe(response, servletRequest, locale, view.self(), view.alternateType());
+    RepresentationHeaders.describe(
+        servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
       return null;
     }
@@ -117,7 +123,8 @@ class ListingsController {
     ListingSearchView view =
         assembler.toSearchView(
             criteria, page, items.stream().map(EntityModel::getContent).toList(), canPublish);
-    describe(response, servletRequest, locale, view.self(), MediaType.TEXT_HTML_VALUE);
+    RepresentationHeaders.describe(
+        servletRequest, response, locale, view.self(), MediaType.TEXT_HTML_VALUE, CACHE_POLICY);
     if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
       return null;
     }
@@ -165,22 +172,5 @@ class ListingsController {
 
   private ResultPage find(SearchCriteria criteria) {
     return listings.search(criteria, PAGE_SIZE).orElseThrow(SearchParameters::invalid);
-  }
-
-  // A 304 carries the headers of the 200 (RFC 9110, section 15.4.5): they are set before the check.
-  private static void describe(
-      HttpServletResponse response,
-      HttpServletRequest request,
-      Locale locale,
-      String self,
-      String otherType) {
-    response.setHeader(
-        HttpHeaders.CACHE_CONTROL,
-        Credentials.cachePolicy(
-            request, "public, max-age=30, s-maxage=60, stale-while-revalidate=30"));
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(
-        HttpHeaders.LINK,
-        Link.of(self, IanaLinkRelations.ALTERNATE).withType(otherType).toString());
   }
 }

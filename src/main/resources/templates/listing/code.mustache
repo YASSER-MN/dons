@@ -1,0 +1,9 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{page.label}}</h1>
+<p><a href="{{page.listings}}">{{#t}}vocabulary.listings{{/t}}</a></p>
+<p><a href="{{page.collection}}">{{#t}}vocabulary.{{page.name}}{{/t}}</a></p>
+{{>layout/foot}}

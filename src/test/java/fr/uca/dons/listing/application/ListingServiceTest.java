@@ -36,11 +36,25 @@ class ListingServiceTest {
 
   private final ListingService service =
       new ListingService(
-          new SavedListings(saved),
-          (criteria, size) -> {
-            throw new AssertionError("A publication does not search.");
-          },
-          Clock.fixed(NOW, ZoneOffset.UTC));
+          new SavedListings(saved), new NoSearch(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+  private static final class NoSearch implements ListingSearch {
+
+    @Override
+    public ResultPage find(SearchCriteria criteria, int size) {
+      throw new AssertionError("A publication does not search.");
+    }
+
+    @Override
+    public List<String> keywords() {
+      throw new AssertionError("A publication does not search.");
+    }
+
+    @Override
+    public boolean isKeywordOfALiveListing(String keyword) {
+      throw new AssertionError("A publication does not search.");
+    }
+  }
 
   @Test
   @Req({"F-01", "S-09"})

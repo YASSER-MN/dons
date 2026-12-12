@@ -5,7 +5,6 @@ import static fr.uca.dons.listing.web.ListingRefusals.lookUp;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.MergePatch;
 import fr.uca.dons.shared.web.PathPatterns;
@@ -17,8 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.IanaLinkRelations;
-import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -45,6 +42,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Controller
 class ListingController {
+
+  private static final String CACHE_POLICY = "public, max-age=60, s-maxage=60";
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
@@ -81,7 +80,8 @@ class ListingController {
       HttpServletResponse response) {
     Listing listing = lookUp(() -> listings.find(id));
     ListingView view = assembler.toView(listing, isDonor(user, listing));
-    describe(response, servletRequest, locale, view, view.alternateType());
+    RepresentationHeaders.describe(
+        servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
     if (request.checkNotModified(
         validators.weak(listing.version(), view, MediaType.TEXT_HTML, locale),
         listing.updatedAt().toEpochMilli())) {
@@ -109,7 +109,13 @@ class ListingController {
     boolean isDonor = isDonor(user, listing);
     EntityModel<ListingView> model = assembler.toModel(listing, isDonor);
     MediaType selected = representations.selectBesideThePage(request, isDonor);
-    describe(response, servletRequest, locale, model.getContent(), MediaType.TEXT_HTML_VALUE);
+    RepresentationHeaders.describe(
+        servletRequest,
+        response,
+        locale,
+        model.getContent().self(),
+        MediaType.TEXT_HTML_VALUE,
+        CACHE_POLICY);
     if (request.checkNotModified(
         validators.strong(listing.version(), model.getContent(), selected, locale),
         listing.updatedAt().toEpochMilli())) {
@@ -151,7 +157,9 @@ class ListingController {
         .contentType(selected)
         .cacheControl(CacheControl.noStore())
         .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
-        .header(HttpHeaders.LINK, alternate(view, MediaType.TEXT_HTML_VALUE))
+        .header(
+            HttpHeaders.LINK,
+            RepresentationHeaders.alternate(view.self(), MediaType.TEXT_HTML_VALUE))
         .header(HttpHeaders.CONTENT_LOCATION, view.self())
         .body(model);
   }
@@ -198,7 +206,9 @@ class ListingController {
         .cacheControl(CacheControl.noStore())
         .eTag(validators.strong(saved.version(), view, selected, locale))
         .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
-        .header(HttpHeaders.LINK, alternate(view, MediaType.TEXT_HTML_VALUE))
+        .header(
+            HttpHeaders.LINK,
+            RepresentationHeaders.alternate(view.self(), MediaType.TEXT_HTML_VALUE))
         .header(HttpHeaders.CONTENT_LOCATION, view.self())
         .body(model);
   }
@@ -217,23 +227,5 @@ class ListingController {
 
   private static boolean isDonor(CurrentUser user, Listing listing) {
     return user != null && user.id().equals(listing.donorId());
-  }
-
-  // A 304 carries the headers of the 200 (RFC 9110, section 15.4.5): they are set before the check.
-  private static void describe(
-      HttpServletResponse response,
-      HttpServletRequest request,
-      Locale locale,
-      ListingView view,
-      String otherType) {
-    response.setHeader(
-        HttpHeaders.CACHE_CONTROL,
-        Credentials.cachePolicy(request, "public, max-age=60, s-maxage=60"));
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(HttpHeaders.LINK, alternate(view, otherType));
-  }
-
-  private static String alternate(ListingView view, String otherType) {
-    return Link.of(view.self(), IanaLinkRelations.ALTERNATE).withType(otherType).toString();
   }
 }

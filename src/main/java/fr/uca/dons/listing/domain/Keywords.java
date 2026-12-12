@@ -9,7 +9,10 @@ public record Keywords(List<String> slugs) {
 
   public static final int MAX_COUNT = 10;
 
-  private static final Pattern SLUG = Pattern.compile("[a-z0-9-]{1,30}");
+  /** One keyword: also the pattern of the path variable of a keyword. */
+  public static final String SLUG_RULE = "[a-z0-9-]{1,30}";
+
+  private static final Pattern SLUG = Pattern.compile(SLUG_RULE);
 
   public Keywords {
     slugs = List.copyOf(slugs);

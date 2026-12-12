@@ -1,5 +1,7 @@
 package fr.uca.dons.support;
 
+import java.util.List;
+
 /** The listings of db/testdata. */
 public final class TestListings {
 
@@ -98,6 +100,16 @@ public final class TestListings {
 
   /** The one just older than {@link #OLD_NEWEST_ID}, of the same filters, that no test writes. */
   public static final String OLD_SECOND_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19";
+
+  /**
+   * The keywords of the listings that no test writes or deletes, in alphabetical order. A
+   * publication test can add others.
+   */
+  public static final List<String> LASTING_KEYWORDS =
+      List.of("cadre-acier", "jardin", "metal", "velo", "ville");
+
+  /** A keyword that only {@link #DELETED_ID} carries. */
+  public static final String DELETED_LISTING_KEYWORD = "pin";
 
   /** An id of the listing pattern that no row has. */
   public static final String NO_SUCH_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2fff";

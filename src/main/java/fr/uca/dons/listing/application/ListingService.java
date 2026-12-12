@@ -10,6 +10,7 @@ import fr.uca.dons.listing.domain.Publication;
 import fr.uca.dons.shared.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,16 @@ public class ListingService {
       return Optional.empty();
     }
     return Optional.of(search.find(criteria, size));
+  }
+
+  @Transactional(readOnly = true)
+  public List<String> keywords() {
+    return search.keywords();
+  }
+
+  @Transactional(readOnly = true)
+  public boolean isKeywordOfALiveListing(String keyword) {
+    return search.isKeywordOfALiveListing(keyword);
   }
 
   /** The donor and the dates come from the server, never from the client (S-09). */

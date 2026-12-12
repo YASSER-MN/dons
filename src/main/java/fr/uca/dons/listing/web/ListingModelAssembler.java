@@ -144,7 +144,7 @@ class ListingModelAssembler {
         canPublish ? List.of(createForm()) : List.of());
   }
 
-  private static String searchOf(SearchCriteria criteria, Cursor cursor) {
+  static String searchOf(SearchCriteria criteria, Cursor cursor) {
     return linkTo(
             methodOn(ListingsController.class)
                 .page(SearchParameters.query(criteria, cursor), null, null, null, null, null))

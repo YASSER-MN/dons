@@ -182,62 +182,82 @@ resources:
   - name: keywords
     path: /keywords
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
-    cache: *vocabulary
+    cache: {anonymous: "public, max-age=30, s-maxage=60, stale-while-revalidate=30", authenticated: "private, no-cache"}
     etag: *collection
     statuses: [200, 304, 406]
-    status: planned
+    status: done
 
   - name: keyword
     path: /keywords/{slug}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
-    cache: *vocabulary
+    cache: {anonymous: "public, max-age=30, s-maxage=60, stale-while-revalidate=30", authenticated: "private, no-cache"}
     etag: *item
     statuses: [200, 304, 404, 406]
-    status: planned
+    status: done
 
   - name: zones
     path: /zones
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
     cache: *vocabulary
     etag: *collection
     statuses: [200, 304, 406]
-    status: planned
+    status: done
 
   - name: zone
     path: /zones/{code}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
     cache: *vocabulary
     etag: *item
     statuses: [200, 304, 404, 406]
-    status: planned
+    status: done
 
   - name: conditions
     path: /conditions
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
     cache: *vocabulary
     etag: *collection
     statuses: [200, 304, 406]
-    status: planned
+    status: done
 
   - name: condition
     path: /conditions/{code}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: public
     cache: *vocabulary
     etag: *item
     statuses: [200, 304, 404, 406]
-    status: planned
+    status: done
+
+  - name: deliveries
+    path: /deliveries
+    methods: [GET, HEAD]
+    media: *hal-page
+    auth: public
+    cache: *vocabulary
+    etag: *collection
+    statuses: [200, 304, 406]
+    status: done
+
+  - name: delivery
+    path: /deliveries/{code}
+    methods: [GET, HEAD]
+    media: *hal-page
+    auth: public
+    cache: *vocabulary
+    etag: *item
+    statuses: [200, 304, 404, 406]
+    status: done
 
   # Favourites
 

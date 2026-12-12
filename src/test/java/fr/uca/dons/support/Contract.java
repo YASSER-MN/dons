@@ -42,7 +42,8 @@ public final class Contract {
   /**
    * One value for each path variable of a row: the fixture user camille, a listing that camille
    * gives and no test writes, a relation and a problem type that the application documents. Each
-   * value that has an owner belongs to camille.
+   * value that has an owner belongs to camille. A code of each vocabulary, and a keyword of a
+   * listing that no test writes.
    */
   private static final Map<String, List<String>> EXAMPLE_VALUES =
       Map.of(
@@ -50,7 +51,11 @@ public final class Contract {
           "listing", List.of(TestListings.BICYCLE_ID),
           "listing-edit-form", List.of(TestListings.BICYCLE_ID),
           "relation", List.of("me"),
-          "problem", List.of("validation"));
+          "problem", List.of("validation"),
+          "zone", List.of("15"),
+          "condition", List.of("good"),
+          "delivery", List.of("hand"),
+          "keyword", List.of(TestListings.LASTING_KEYWORDS.get(0)));
 
   /**
    * One row of the contract. The path is the URI template of the file, with no context path. The
@@ -189,6 +194,11 @@ public final class Contract {
    */
   public Map<String, String> variables(String name, String requestPath) {
     return new UriTemplate(local(pathPattern(resource(name)))).match(requestPath);
+  }
+
+  /** True when a request path, with no query, fits the URI template of a row. */
+  public boolean fits(Resource resource, String requestPath) {
+    return new UriTemplate(local(pathPattern(resource))).matches(requestPath);
   }
 
   public boolean isExempt(String pattern) {

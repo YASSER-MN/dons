@@ -58,6 +58,33 @@ class JdbcListingSearch implements ListingSearch {
         : new ResultPage(listings, moreInReadingOrder, moreOnTheOtherSide);
   }
 
+  @Override
+  public List<String> keywords() {
+    return jdbc.sql(
+            """
+            SELECT DISTINCT k.keyword
+            FROM listing_keywords k JOIN listings l ON l.id = k.listing_id
+            WHERE l.deleted_at IS NULL
+            ORDER BY k.keyword
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  @Override
+  public boolean isKeywordOfALiveListing(String keyword) {
+    return jdbc.sql(
+            """
+            SELECT EXISTS (
+              SELECT 1
+              FROM listing_keywords k JOIN listings l ON l.id = k.listing_id
+              WHERE l.deleted_at IS NULL AND k.keyword = :keyword)
+            """)
+        .param("keyword", keyword)
+        .query(Boolean.class)
+        .single();
+  }
+
   /** One row more than the page, so that the extra row tells whether a page follows. */
   private List<StoredListing> rows(Filter filter, Cursor cursor, Direction direction, int size) {
     boolean backwards = direction == Direction.BEFORE;
