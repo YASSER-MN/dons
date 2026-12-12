@@ -47,7 +47,8 @@ class SecurityConfig {
   AuthenticationManager authenticationManager(
       UserDetailsService accounts, PasswordEncoder encoder, @Value("${dons.auth.key}") String key) {
     DaoAuthenticationProvider byPassword = new DaoAuthenticationProvider(accounts);
-    byPassword.setPasswordEncoder(encoder);
+    // The form login and HTTP Basic both reach this provider: one place for the bcrypt bound.
+    byPassword.setPasswordEncoder(new BoundedPasswordEncoder(encoder));
     return new ProviderManager(byPassword, new RememberMeAuthenticationProvider(key));
   }
 

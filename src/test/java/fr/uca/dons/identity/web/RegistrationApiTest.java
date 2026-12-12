@@ -80,7 +80,7 @@ class RegistrationApiTest extends FunctionalTest {
             "h".repeat(31),
             "Honoré",
             "goriot-1835",
-            List.of("#/username")),
+            List.of("#/username", "#/username")),
         arguments("7-character password", "honore", "Honoré", "goriot1", List.of("#/password")),
         arguments(
             "73-character password",
@@ -124,6 +124,53 @@ class RegistrationApiTest extends FunctionalTest {
     assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
         .allSatisfy(detail -> assertThat(detail).isNotBlank());
     assertThat(refused.body()).doesNotContain(password);
+  }
+
+  @ParameterizedTest(name = "{1}")
+  @MethodSource("unprocessableInBothFormats")
+  @Req("F-14")
+  void returns422WithTheMaxMemberWhenTheUsernameIsLongerThan30Characters(
+      String accept, MediaType type, String statusFragment) {
+    Http.Response refused =
+        register("h".repeat(31), "Honoré", "goriot-1835", HttpHeaders.ACCEPT, accept);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(type)).isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(refused.body()).contains(statusFragment);
+    if (type.equals(MediaType.APPLICATION_PROBLEM_JSON)) {
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+          .containsExactly("#/username", "#/username");
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+          .containsExactly(
+              "L'identifiant compte 3 à 30 caractères parmi les minuscules de a à z, les chiffres,"
+                  + " le tiret et le tiret bas.",
+              "L'identifiant compte au plus 30 caractères.");
+    }
+  }
+
+  @ParameterizedTest(name = "{1}")
+  @MethodSource("unprocessableInBothFormats")
+  @Req("F-14")
+  void returns422WithTheByteMessageWhenThePasswordIsLongerThan72Bytes(
+      String accept, MediaType type, String statusFragment) {
+    // 37 characters of two bytes each: within the 72 characters, over the 72 bytes.
+    String password = "é".repeat(37);
+
+    Http.Response refused = register("baudelaire", "Charles", password, HttpHeaders.ACCEPT, accept);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(type)).isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(refused.body()).contains(statusFragment).doesNotContain(password);
+    if (type.equals(MediaType.APPLICATION_PROBLEM_JSON)) {
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+          .containsExactly("#/password");
+      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+          .containsExactly("Le mot de passe occupe au plus 72 octets en UTF-8.");
+    }
   }
 
   @Test

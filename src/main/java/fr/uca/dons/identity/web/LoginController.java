@@ -3,6 +3,7 @@ package fr.uca.dons.identity.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.LoginPage;
 import fr.uca.dons.shared.web.RedirectTarget;
 import fr.uca.dons.shared.web.RootController;
@@ -36,14 +37,17 @@ class LoginController implements LoginPage {
   private final AuthenticationManager authentication;
   private final RememberMeServices authCookie;
   private final CsrfAuthenticationStrategy csrfRotation;
+  private final InputValidation validation;
 
   LoginController(
       AuthenticationManager authentication,
       RememberMeServices authCookie,
-      CsrfTokenRepository csrfTokens) {
+      CsrfTokenRepository csrfTokens,
+      InputValidation validation) {
     this.authentication = authentication;
     this.authCookie = authCookie;
     this.csrfRotation = new CsrfAuthenticationStrategy(csrfTokens);
+    this.validation = validation;
   }
 
   // Not a view name: the link builder records a call on a proxy of the return type, and String is
@@ -67,6 +71,9 @@ class LoginController implements LoginPage {
       LoginInput input,
       HttpServletRequest request,
       HttpServletResponse response) {
+    if (validation.validate(input).hasErrors()) {
+      return seeOther(page(ref, ""));
+    }
     Authentication user;
     try {
       user =

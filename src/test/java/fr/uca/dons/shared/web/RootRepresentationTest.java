@@ -265,6 +265,7 @@ class RootRepresentationTest extends FunctionalTest {
                 "prompt", "Identifiant",
                 "required", true,
                 "regex", "[a-z0-9_-]{3,30}",
+                "maxLength", 30,
                 "type", "text"),
             Map.of(
                 "name", "displayName",

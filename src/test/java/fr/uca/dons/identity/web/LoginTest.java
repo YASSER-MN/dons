@@ -154,6 +154,87 @@ class LoginTest extends FunctionalTest {
   }
 
   @Test
+  @Req({"F-14", "S-07"})
+  void returns303ToTheLoginPageWithTheErrorWhenThePasswordIsLongerThan72Bytes() {
+    // 36 characters of two bytes each: the longest password that the registration accepts.
+    String password = "é".repeat(36);
+    register("verlaine", password);
+
+    Http.Response refused =
+        TestUsers.login(http, contract, new TestUsers.Account("verlaine", password + "é"));
+
+    assertTheFailedLogin(refused);
+  }
+
+  @Test
+  @Req("F-14")
+  void returns401WhenTheBasicPasswordIsLongerThan72Bytes() {
+    String password = "é".repeat(36);
+    TestUsers.Account mallarme = new TestUsers.Account("mallarme", password);
+    register(mallarme.username(), password);
+
+    Http.Response refused =
+        http.get(contract.path("root"), HttpHeaders.AUTHORIZATION, mallarme.basic(password + "é"));
+
+    assertThat(refused.code()).isEqualTo(401);
+    assertThat(refused.header(HttpHeaders.WWW_AUTHENTICATE))
+        .isEqualTo("Basic realm=\"dons\", charset=\"UTF-8\"");
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(refused.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+  }
+
+  @Test
+  @Req({"F-14", "S-07"})
+  void returns303ToTheLoginPageWithTheErrorWhenThePasswordIsLongerThan72Characters() {
+    String password = "g".repeat(72);
+    register("rimbaud", password);
+
+    Http.Response refused =
+        TestUsers.login(http, contract, new TestUsers.Account("rimbaud", password + "g"));
+
+    assertTheFailedLogin(refused);
+  }
+
+  @Test
+  @Req({"F-14", "S-07"})
+  void returns303ToTheLoginPageWithTheErrorWhenTheUsernameIsLongerThan30Characters() {
+    Http.Response refused =
+        TestUsers.login(
+            http, contract, new TestUsers.Account("c".repeat(31), TestUsers.CAMILLE.password()));
+
+    assertTheFailedLogin(refused);
+  }
+
+  private void register(String username, String password) {
+    Http.Response registered =
+        http.send(
+            HttpMethod.POST,
+            contract.path("users"),
+            """
+            {"username": "%s", "displayName": "Poète", "password": "%s"}
+            """
+                .formatted(username, password),
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE);
+    assertThat(registered.code()).isEqualTo(201);
+  }
+
+  private void assertTheFailedLogin(Http.Response refused) {
+    assertThat(refused.code()).isEqualTo(303);
+    assertThat(refused.header(HttpHeaders.LOCATION))
+        .isEqualTo(
+            UriComponentsBuilder.fromUriString(http.url(login()))
+                .queryParam("error", "")
+                .toUriString());
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+    assertThat(refused.body()).isEmpty();
+  }
+
+  @Test
   @Req({"S-07", "F-14"})
   void returnsTheLoginPageWithOneFailureMessageWhenErrorIsSet() {
     Http.Response page =
