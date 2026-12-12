@@ -19,6 +19,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import fr.uca.dons.shared.web.PathPatterns;
 import jakarta.servlet.ServletRequest;
+import jakarta.validation.constraints.Size;
 import java.lang.reflect.AnnotatedElement;
 import java.time.Clock;
 import java.time.Instant;
@@ -145,6 +146,39 @@ class ArchitectureTest {
                       SimpleConditionEvent.violated(
                           record, record.getName() + " prints its secret components"));
                 }
+              }
+            })
+        .check(classes);
+  }
+
+  /**
+   * javac copies a constraint of a record component to its private field. Without a maximum, only
+   * the request size limit of the server bounds a text field.
+   */
+  @ArchTest
+  static void inputRecordStringComponentsCarrySizeWithMax(JavaClasses classes) {
+    classes()
+        .that()
+        .haveSimpleNameEndingWith("Input")
+        .should(
+            new ArchCondition<JavaClass>("bound each String component with @Size and its max") {
+              @Override
+              public void check(JavaClass input, ConditionEvents events) {
+                if (!input.isRecord()) {
+                  return;
+                }
+                input.getFields().stream()
+                    .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
+                    .filter(field -> field.getRawType().isEquivalentTo(String.class))
+                    .filter(field ->
+                        field
+                            .tryGetAnnotationOfType(Size.class.getName())
+                            .filter(size -> size.hasExplicitlyDeclaredProperty("max"))
+                            .isEmpty())
+                    .forEach(field ->
+                        events.add(
+                            SimpleConditionEvent.violated(
+                                field, field.getFullName() + " has no @Size with a max")));
               }
             })
         .check(classes);
