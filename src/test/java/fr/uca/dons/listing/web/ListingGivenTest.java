@@ -1,5 +1,6 @@
 package fr.uca.dons.listing.web;
 
+import static fr.uca.dons.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -92,7 +93,7 @@ class ListingGivenTest extends FunctionalTest {
 
     Http.Response refused = http.send(edit.method, path, edit.body, headers.toArray(String[]::new));
 
-    ListingWriteRefusalTest.assertRefused(refused, accept, 409, "Conflit");
+    assertRefused(refused, accept, 409, "Conflit");
     assertThat(state(path)).isEqualTo(before);
   }
 
@@ -114,7 +115,7 @@ class ListingGivenTest extends FunctionalTest {
             HttpHeaders.AUTHORIZATION,
             TestUsers.CAMILLE.basic());
 
-    ListingWriteRefusalTest.assertRefused(refused, accept, 428, "Précondition requise");
+    assertRefused(refused, accept, 428, "Précondition requise");
     assertThat(state(path)).isEqualTo(before);
   }
 

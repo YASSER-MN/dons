@@ -1,9 +1,9 @@
 package fr.uca.dons.listing.web;
 
+import static fr.uca.dons.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
@@ -368,22 +368,6 @@ class ListingWriteRefusalTest extends FunctionalTest {
     }
     all.addAll(List.of(headers));
     return http.send(write.method, path, write.body, all.toArray(String[]::new));
-  }
-
-  static void assertRefused(Http.Response refused, String accept, int status, String title) {
-    assertThat(refused.code()).isEqualTo(status);
-    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
-    assertThat(refused.headerValues(HttpHeaders.ETAG)).isEmpty();
-    assertThat(refused.headerValues(HttpHeaders.CONTENT_LOCATION)).isEmpty();
-    if (BROWSER_ACCEPT.equals(accept)) {
-      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
-      assertThat(refused.body()).contains("<h1>" + title + "</h1>");
-    } else {
-      assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
-          .isTrue();
-      assertThat(JsonPath.<Integer>read(refused.body(), "$.status")).isEqualTo(status);
-      assertThat(JsonPath.<String>read(refused.body(), "$.title")).isEqualTo(title);
-    }
   }
 
   private String guardedState() {

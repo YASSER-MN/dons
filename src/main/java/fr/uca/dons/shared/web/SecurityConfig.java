@@ -129,6 +129,19 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.HEAD, "/me")
         .authenticated();
     authorizeTheListings(requests);
+    requests
+        .requestMatchers(HttpMethod.GET, "/users/*/favorites")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/favorites")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/users/*/favorites/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/favorites/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.PUT, "/users/*/favorites/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.DELETE, "/users/*/favorites/*")
+        .authenticated();
     requests.anyRequest().permitAll();
   }
 

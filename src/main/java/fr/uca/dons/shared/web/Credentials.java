@@ -9,6 +9,9 @@ public final class Credentials {
 
   static final String AUTH_COOKIE = "dons-auth";
 
+  /** The Cache-Control of every response that depends on the user. */
+  public static final String PRIVATE_POLICY = "private, no-cache";
+
   private Credentials() {}
 
   static boolean hasAuthCookie(HttpServletRequest request) {
@@ -31,6 +34,6 @@ public final class Credentials {
 
   /** The Cache-Control of a public resource: its anonymous policy only for a request with none. */
   public static String cachePolicy(HttpServletRequest request, String anonymousPolicy) {
-    return arePresentIn(request) ? "private, no-cache" : anonymousPolicy;
+    return arePresentIn(request) ? PRIVATE_POLICY : anonymousPolicy;
   }
 }
