@@ -11,7 +11,6 @@ import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -130,7 +129,6 @@ public class RootController {
         true);
   }
 
-  /** Sets the headers that a 200 and a 304 share. They must be set before the conditional check. */
   private static void describe(
       HttpServletResponse response,
       HttpServletRequest request,
@@ -138,14 +136,9 @@ public class RootController {
       RootView view,
       MediaType otherRepresentation) {
     // The page of an authenticated user holds a CSRF token: no cache may keep it.
-    response.setHeader(
-        HttpHeaders.CACHE_CONTROL,
-        Credentials.arePresentIn(request) ? "private, no-store" : "public, max-age=300");
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(
-        HttpHeaders.LINK,
-        Link.of(view.self(), IanaLinkRelations.ALTERNATE)
-            .withType(otherRepresentation.toString())
-            .toString());
+    String cacheControl =
+        Credentials.arePresentIn(request) ? "private, no-store" : "public, max-age=300";
+    RepresentationHeaders.describe(
+        response, locale, cacheControl, view.self(), otherRepresentation.toString());
   }
 }

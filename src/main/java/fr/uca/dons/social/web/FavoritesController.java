@@ -3,6 +3,7 @@ package fr.uca.dons.social.web;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import fr.uca.dons.social.application.FavoriteService;
@@ -13,10 +14,8 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -60,7 +59,8 @@ class FavoritesController {
     String self = SocialLinks.favoritesOf(id);
     FavoritesPageView view =
         new FavoritesPageView(self, listed.stream().map(assembler::toPageItem).toList());
-    describe(response, locale, self, MediaTypes.HAL_JSON_VALUE);
+    RepresentationHeaders.describe(
+        response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_JSON_VALUE);
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
       return null;
     }
@@ -83,23 +83,11 @@ class FavoritesController {
     String self = SocialLinks.favoritesOf(id);
     FavoritesView view =
         new FavoritesView(self, items.stream().map(EntityModel::getContent).toList());
-    describe(response, locale, self, MediaType.TEXT_HTML_VALUE);
+    RepresentationHeaders.describe(
+        response, locale, Credentials.PRIVATE_POLICY, self, MediaType.TEXT_HTML_VALUE);
     if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
       return null;
     }
     return ResponseEntity.ok().contentType(selected).body(CollectionModel.of(items, Link.of(self)));
-  }
-
-  /**
-   * The headers of the 200 and of the 304, which must match; the alternate names the other
-   * representation of the same collection.
-   */
-  private static void describe(
-      HttpServletResponse response, Locale locale, String self, String alternateType) {
-    response.setHeader(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY);
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(
-        HttpHeaders.LINK,
-        Link.of(self, IanaLinkRelations.ALTERNATE).withType(alternateType).toString());
   }
 }

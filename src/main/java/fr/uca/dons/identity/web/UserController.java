@@ -7,6 +7,7 @@ import fr.uca.dons.identity.domain.UsernameTakenException;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,7 +17,6 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
-import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -113,21 +113,18 @@ class UserController {
     return ResponseEntity.ok().contentType(selected).body(model);
   }
 
-  // A 304 carries the headers of the 200 (RFC 9110, section 15.4.5): they are set before the check.
   private static void describe(
       HttpServletResponse response,
       HttpServletRequest request,
       Locale locale,
       UserView view,
       MediaType otherRepresentation) {
-    response.setHeader(
-        HttpHeaders.CACHE_CONTROL, Credentials.cachePolicy(request, "public, max-age=300"));
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(
-        HttpHeaders.LINK,
-        Link.of(view.self(), IanaLinkRelations.ALTERNATE)
-            .withType(otherRepresentation.toString())
-            .toString());
+    RepresentationHeaders.describe(
+        response,
+        locale,
+        Credentials.cachePolicy(request, "public, max-age=300"),
+        view.self(),
+        otherRepresentation.toString());
   }
 
   // A user representation holds no template, so it has no HAL-FORMS form.

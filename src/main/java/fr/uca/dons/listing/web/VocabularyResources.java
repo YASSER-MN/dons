@@ -1,5 +1,7 @@
 package fr.uca.dons.listing.web;
 
+import fr.uca.dons.shared.web.Credentials;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
@@ -108,12 +110,12 @@ class VocabularyResources {
       MediaType alternate,
       String anonymousPolicy) {
     RepresentationHeaders.describe(
-        request.getNativeRequest(HttpServletRequest.class),
         request.getNativeResponse(HttpServletResponse.class),
         locale,
+        Credentials.cachePolicy(
+            request.getNativeRequest(HttpServletRequest.class), anonymousPolicy),
         self,
-        alternate.toString(),
-        anonymousPolicy);
+        alternate.toString());
   }
 
   private String label(String labelKeyPrefix, String code, Locale locale) {

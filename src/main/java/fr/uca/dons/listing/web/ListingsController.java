@@ -5,8 +5,10 @@ import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.ListingLinks;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
@@ -97,7 +99,11 @@ class ListingsController {
                 .toList(),
             user != null);
     RepresentationHeaders.describe(
-        servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
+        response,
+        locale,
+        Credentials.cachePolicy(servletRequest, CACHE_POLICY),
+        view.self(),
+        view.alternateType());
     response.addHeader(
         HttpHeaders.LINK, RepresentationHeaders.alternate(view.self(), view.feedType()));
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
@@ -121,7 +127,11 @@ class ListingsController {
     SearchCriteria criteria = SearchParameters.ofApi(query);
     ListingFeedView feed = assembler.toFeed(criteria, find(criteria), user != null);
     RepresentationHeaders.describe(
-        servletRequest, response, locale, feed.self(), feed.pageType(), CACHE_POLICY);
+        response,
+        locale,
+        Credentials.cachePolicy(servletRequest, CACHE_POLICY),
+        feed.self(),
+        feed.pageType());
     feed.apiTypes()
         .forEach(type ->
             response.addHeader(
@@ -160,7 +170,11 @@ class ListingsController {
         assembler.toSearchView(
             criteria, page, items.stream().map(EntityModel::getContent).toList(), canPublish);
     RepresentationHeaders.describe(
-        servletRequest, response, locale, view.self(), MediaType.TEXT_HTML_VALUE, CACHE_POLICY);
+        response,
+        locale,
+        Credentials.cachePolicy(servletRequest, CACHE_POLICY),
+        view.self(),
+        MediaType.TEXT_HTML_VALUE);
     if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
       return null;
     }

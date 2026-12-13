@@ -5,9 +5,11 @@ import static fr.uca.dons.listing.web.ListingRefusals.lookUp;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.MergePatch;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletRequest;
@@ -82,7 +84,11 @@ class ListingController {
     Listing listing = lookUp(() -> listings.find(id));
     ListingView view = assembler.toView(listing, isDonor(user, listing), user);
     RepresentationHeaders.describe(
-        servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
+        response,
+        locale,
+        Credentials.cachePolicy(servletRequest, CACHE_POLICY),
+        view.self(),
+        view.alternateType());
     if (isNotModified(
         request,
         validators.weak(listing.version(), view, MediaType.TEXT_HTML, locale),
@@ -114,12 +120,11 @@ class ListingController {
     MediaType selected =
         representations.selectBeside(request, hasTemplates, List.of(MediaType.TEXT_HTML));
     RepresentationHeaders.describe(
-        servletRequest,
         response,
         locale,
+        Credentials.cachePolicy(servletRequest, CACHE_POLICY),
         model.getContent().self(),
-        MediaType.TEXT_HTML_VALUE,
-        CACHE_POLICY);
+        MediaType.TEXT_HTML_VALUE);
     if (isNotModified(
         request,
         validators.strong(listing.version(), model.getContent(), selected, locale),

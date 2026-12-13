@@ -3,6 +3,7 @@ package fr.uca.dons.social.web;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.social.application.FavoriteService;
 import java.net.URI;
@@ -11,8 +12,6 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.IanaLinkRelations;
-import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -122,8 +121,7 @@ class FavoriteController {
   private static String[] alternatesBeside(String self, MediaType selected) {
     return REPRESENTATIONS.stream()
         .filter(type -> !type.equalsTypeAndSubtype(selected))
-        .map(
-            type -> Link.of(self, IanaLinkRelations.ALTERNATE).withType(type.toString()).toString())
+        .map(type -> RepresentationHeaders.alternate(self, type.toString()))
         .toArray(String[]::new);
   }
 
