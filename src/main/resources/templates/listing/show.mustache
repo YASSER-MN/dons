@@ -28,4 +28,7 @@
 {{#page.canEdit}}
 <p><a rel="edit-form" href="{{page.editForm}}">{{#t}}listing.edit.title{{/t}}</a></p>
 {{/page.canEdit}}
+{{#page.favoriteForm}}
+<p><a href="{{.}}">{{#page.isFavorite}}{{#t}}favorite.form.remove{{/t}}{{/page.isFavorite}}{{^page.isFavorite}}{{#t}}favorite.form.add{{/t}}{{/page.isFavorite}}</a></p>
+{{/page.favoriteForm}}
 {{>layout/foot}}

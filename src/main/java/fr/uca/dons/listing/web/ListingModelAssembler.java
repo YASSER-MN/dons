@@ -90,6 +90,7 @@ class ListingModelAssembler {
         formOf(listing.id()),
         hasTemplates,
         favorite.map(mine -> mine.link().getHref()).stream().toList(),
+        favorite.map(mine -> mine.form().getHref()).stream().toList(),
         favorite.filter(Favorite::isKept).isPresent(),
         listing.title(),
         listing.description(),
@@ -320,10 +321,11 @@ class ListingModelAssembler {
         .map(user ->
             new Favorite(
                 favoriteLinks.toTheFavorite(user.id(), listing.id()),
+                favoriteLinks.toTheFavoriteForm(user.id(), listing.id()),
                 favoriteState.isFavorite(user.id(), listing.id())));
   }
 
-  private record Favorite(Link link, boolean isKept) {
+  private record Favorite(Link link, Link form, boolean isKept) {
 
     boolean isOffered() {
       return !isKept;

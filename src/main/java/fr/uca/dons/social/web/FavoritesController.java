@@ -1,7 +1,5 @@
 package fr.uca.dons.social.web;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
@@ -23,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +48,26 @@ class FavoritesController {
     this.validators = validators;
   }
 
+  @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
+  String page(
+      @PathVariable UUID id,
+      @AuthenticationPrincipal CurrentUser user,
+      Locale locale,
+      NativeWebRequest request,
+      HttpServletResponse response,
+      Model model) {
+    List<ListedFavorite> listed = FavoriteRefusals.lookUp(() -> favorites.list(user, id));
+    String self = SocialLinks.favoritesOf(id);
+    FavoritesPageView view =
+        new FavoritesPageView(self, listed.stream().map(assembler::toPageItem).toList());
+    describe(response, locale, self, MediaTypes.HAL_JSON_VALUE);
+    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+      return null;
+    }
+    model.addAttribute("page", view);
+    return "social/favorites";
+  }
+
   /** A collection carries no version of its own: its tag holds 0. */
   @GetMapping(produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
   ResponseEntity<CollectionModel<EntityModel<ListedFavoriteView>>> list(
@@ -61,17 +80,26 @@ class FavoritesController {
     MediaType selected = representations.selectBeside(request, false, List.of(MediaType.TEXT_HTML));
     List<ListedFavorite> listed = FavoriteRefusals.lookUp(() -> favorites.list(user, id));
     List<EntityModel<ListedFavoriteView>> items = listed.stream().map(assembler::toModel).toList();
-    String self = linkTo(FavoritesController.class, id).toUri().toString();
+    String self = SocialLinks.favoritesOf(id);
     FavoritesView view =
         new FavoritesView(self, items.stream().map(EntityModel::getContent).toList());
-    response.setHeader(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY);
-    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    response.addHeader(
-        HttpHeaders.LINK,
-        Link.of(self, IanaLinkRelations.ALTERNATE).withType(MediaType.TEXT_HTML_VALUE).toString());
+    describe(response, locale, self, MediaType.TEXT_HTML_VALUE);
     if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
       return null;
     }
     return ResponseEntity.ok().contentType(selected).body(CollectionModel.of(items, Link.of(self)));
+  }
+
+  /**
+   * The headers of the 200 and of the 304, which must match; the alternate names the other
+   * representation of the same collection.
+   */
+  private static void describe(
+      HttpServletResponse response, Locale locale, String self, String alternateType) {
+    response.setHeader(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY);
+    response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
+    response.addHeader(
+        HttpHeaders.LINK,
+        Link.of(self, IanaLinkRelations.ALTERNATE).withType(alternateType).toString());
   }
 }

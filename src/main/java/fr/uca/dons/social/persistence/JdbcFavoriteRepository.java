@@ -2,6 +2,7 @@ package fr.uca.dons.social.persistence;
 
 import fr.uca.dons.social.application.FavoriteRepository;
 import fr.uca.dons.social.domain.Favorite;
+import fr.uca.dons.social.domain.FavoriteChoice;
 import fr.uca.dons.social.domain.ListedFavorite;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -61,6 +62,22 @@ class JdbcFavoriteRepository implements FavoriteRepository {
         .query((result, row) ->
             new Favorite(
                 userId, listingId, result.getObject("added_at", OffsetDateTime.class).toInstant()))
+        .optional();
+  }
+
+  @Override
+  public Optional<FavoriteChoice> choice(UUID userId, UUID listingId) {
+    return jdbc.sql(
+            """
+            select listings.title, favorites.added_at from listings
+            left join favorites
+              on favorites.listing_id = listings.id and favorites.user_id = :userId
+            where listings.id = :listingId and listings.deleted_at is null
+            """)
+        .param("userId", userId)
+        .param("listingId", listingId)
+        .query((result, row) ->
+            new FavoriteChoice(result.getString("title"), result.getObject("added_at") != null))
         .optional();
   }
 

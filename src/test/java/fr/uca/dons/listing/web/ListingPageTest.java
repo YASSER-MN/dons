@@ -9,6 +9,7 @@ import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -115,6 +116,44 @@ class ListingPageTest extends FunctionalTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.body()).doesNotContain("edit-form", "Modifier l");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({
+    TestListings.BICYCLE_ID + ", Ajouter aux favoris",
+    TestListings.PERCENT_ID + ", Retirer des favoris"
+  })
+  @Req("F-10")
+  void linksTheFavoriteFormForAnAuthenticatedUser(String listingId, String text) {
+    Http.Response page =
+        http.get(
+            contract.path("listing", listingId),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a href=\""
+                + http.url(contract.path("favorite-form", TestUsers.CAMILLE_ID, listingId))
+                + "\">"
+                + text
+                + "</a>");
+  }
+
+  @Test
+  @Req("F-10")
+  void showsNoFavoriteFormLinkToAnAnonymousVisitor() {
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("public, max-age=60, s-maxage=60");
+    assertThat(page.body()).doesNotContain("/favorites/", "Ajouter aux favoris");
   }
 
   @Test

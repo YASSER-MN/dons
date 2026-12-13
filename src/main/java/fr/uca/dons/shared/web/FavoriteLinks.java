@@ -14,4 +14,7 @@ public interface FavoriteLinks {
    * that user can follow it.
    */
   Link toTheFavorite(UUID userId, UUID listingId);
+
+  /** The page that adds the listing to the favourites of the user, or removes it. */
+  Link toTheFavoriteForm(UUID userId, UUID listingId);
 }

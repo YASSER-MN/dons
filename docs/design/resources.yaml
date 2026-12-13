@@ -269,8 +269,8 @@ resources:
     owner: the user in the path
     cache: *private
     etag: *collection
-    statuses: [200, 304, 401, 404, 406]
-    status: planned
+    statuses: [200, 303, 304, 401, 404, 406]
+    status: done
 
   - name: favorite
     path: /users/{id}/favorites/{listingId}
@@ -288,15 +288,15 @@ resources:
 
   - name: favorite-form
     path: /users/{id}/favorites/{listingId}/form
-    methods: [POST]
+    methods: [GET, HEAD, POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
     auth: owner
     owner: the user in the path
     cache: *form
     etag: *none
-    statuses: [303, 404, 405]
-    status: planned
+    statuses: [200, 303, 400, 401, 404, 405, 406, 415]
+    status: done
 
   # Saved searches and notifications
 

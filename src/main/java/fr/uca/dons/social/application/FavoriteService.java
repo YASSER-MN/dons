@@ -2,6 +2,7 @@ package fr.uca.dons.social.application;
 
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.social.domain.Favorite;
+import fr.uca.dons.social.domain.FavoriteChoice;
 import fr.uca.dons.social.domain.ListedFavorite;
 import java.time.Clock;
 import java.util.List;
@@ -27,6 +28,12 @@ public class FavoriteService {
   public Favorite find(CurrentUser user, UUID ownerId, UUID listingId) {
     requireOwner(user, ownerId);
     return favorites.find(ownerId, listingId).orElseThrow(FavoriteNotFound::new);
+  }
+
+  @Transactional(readOnly = true)
+  public FavoriteChoice choice(CurrentUser user, UUID ownerId, UUID listingId) {
+    requireOwner(user, ownerId);
+    return favorites.choice(ownerId, listingId).orElseThrow(FavoriteNotFound::new);
   }
 
   /** A user asks only about their own favourites, so no owner check applies. */

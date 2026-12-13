@@ -18,7 +18,7 @@ Status values: `planned`, `done`.
 | F-07 | When a new listing matches a saved search, the owner of the search gets a notification. | planned |
 | F-08 | The owner can turn the notifications of each saved search off and on. | planned |
 | F-09 | The operator can turn all notifications off with one configuration property. | planned |
-| F-10 | A registered person can add a listing to the favourites and remove it. | planned |
+| F-10 | A registered person can add a listing to the favourites and remove it. | done |
 | F-11 | A registered person can group several listings of one donor into a lot for one grouped transaction. A lot never mixes donors. | planned |
 | F-12 | Two persons can exchange messages inside the platform to arrange a donation. Only the participants can read a conversation. | planned |
 | F-13 | The donor can edit a listing, mark it as given and delete it. | done |

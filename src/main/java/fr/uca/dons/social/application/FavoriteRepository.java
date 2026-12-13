@@ -1,6 +1,7 @@
 package fr.uca.dons.social.application;
 
 import fr.uca.dons.social.domain.Favorite;
+import fr.uca.dons.social.domain.FavoriteChoice;
 import fr.uca.dons.social.domain.ListedFavorite;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,9 @@ public interface FavoriteRepository {
 
   /** The pair, when it is stored and its listing is not deleted. */
   Optional<Favorite> find(UUID userId, UUID listingId);
+
+  /** The listing when it exists and is not deleted, and whether the pair is stored. */
+  Optional<FavoriteChoice> choice(UUID userId, UUID listingId);
 
   void remove(UUID userId, UUID listingId);
 

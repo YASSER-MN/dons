@@ -102,6 +102,7 @@ class ListingGoldenTest extends FunctionalTest {
         FORM,
         canEdit,
         List.of(),
+        List.of(),
         false,
         TITLE,
         DESCRIPTION,

@@ -22,6 +22,7 @@ record ListingView(
     @JsonIgnore String editForm,
     @JsonIgnore boolean hasTemplates,
     @JsonIgnore List<String> favorite,
+    @JsonIgnore List<String> favoriteForm,
     @JsonIgnore boolean isFavorite,
     String title,
     String description,

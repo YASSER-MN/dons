@@ -129,6 +129,13 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.HEAD, "/me")
         .authenticated();
     authorizeTheListings(requests);
+    authorizeTheFavorites(requests);
+    requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheFavorites(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
     requests
         .requestMatchers(HttpMethod.GET, "/users/*/favorites")
         .authenticated()
@@ -141,8 +148,13 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.PUT, "/users/*/favorites/*")
         .authenticated()
         .requestMatchers(HttpMethod.DELETE, "/users/*/favorites/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/users/*/favorites/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/favorites/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/users/*/favorites/*/form")
         .authenticated();
-    requests.anyRequest().permitAll();
   }
 
   private static void authorizeTheListings(

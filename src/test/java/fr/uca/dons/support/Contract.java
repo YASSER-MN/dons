@@ -44,7 +44,8 @@ public final class Contract {
    * One value for each path variable of a row: the fixture user camille, a listing that camille
    * gives and no test writes, a relation and a problem type that the application documents. Each
    * value that has an owner belongs to camille. A code of each vocabulary, a keyword of a listing
-   * that no test writes, and a favourite of camille that no test writes.
+   * that no test writes, and a favourite of camille that no test writes. Its form keeps the same
+   * favourite: a POST with no action adds a pair that exists and changes nothing.
    */
   private static final Map<String, List<String>> EXAMPLE_VALUES =
       Map.ofEntries(
@@ -58,7 +59,8 @@ public final class Contract {
           Map.entry("delivery", List.of("hand")),
           Map.entry("keyword", List.of(TestListings.LASTING_KEYWORDS.get(0))),
           Map.entry("favorites", List.of(TestUsers.CAMILLE_ID)),
-          Map.entry("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)));
+          Map.entry("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)),
+          Map.entry("favorite-form", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)));
 
   /**
    * Values that name no stored item of a row, for a method whose success has no content: its

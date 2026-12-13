@@ -1,0 +1,12 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}favorites.title{{/t}}</h1>
+<ul>
+{{#page.items}}
+<li><a href="{{listing}}">{{title}}</a> {{#t}}favorites.addedOn{{/t}} <time datetime="{{addedAt}}">{{#date}}{{addedAt}}{{/date}}</time></li>
+{{/page.items}}
+</ul>
+{{>layout/foot}}

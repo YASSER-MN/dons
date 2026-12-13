@@ -102,6 +102,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
         PATHS.path("listing-edit-form", id),
         false,
         List.of(),
+        List.of(),
         false,
         title,
         "Une chaise.",
