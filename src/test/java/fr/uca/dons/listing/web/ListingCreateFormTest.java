@@ -253,6 +253,47 @@ class ListingCreateFormTest extends FunctionalTest {
     assertThat(searchFor("pouf").body()).contains(NO_MATCH);
   }
 
+  @Test
+  @Req("F-02")
+  void returns422WithMessageWhenTitleHoldsLineFeed() {
+    String form = contract.path("listing-create-form");
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "title",
+            "Vaisselier\nen chêne",
+            "description",
+            "Un vaisselier en chêne massif.",
+            "condition",
+            "good",
+            "zone",
+            "63",
+            "delivery",
+            "hand",
+            "keywords",
+            "vaisselier");
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(answer.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(answer.body())
+        .contains(
+            "<h1>Publier une annonce</h1>",
+            "<ul role=\"alert\">\n"
+                + "<li>Le titre tient sur une ligne, sans caractère de contrôle ni caractère"
+                + " invalide.</li>\n"
+                + "</ul>");
+    assertThat(searchFor("vaisselier").body()).contains(NO_MATCH);
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',

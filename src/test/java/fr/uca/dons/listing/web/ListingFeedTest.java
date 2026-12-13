@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
-import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -15,12 +14,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.w3c.dom.Document;
@@ -30,13 +27,6 @@ import org.w3c.dom.Node;
 class ListingFeedTest extends FunctionalTest {
 
   private static final String ATOM = "http://www.w3.org/2005/Atom";
-
-  private final PublishedListings published = new PublishedListings();
-
-  @AfterEach
-  void deleteThePublishedListings() {
-    published.deleteAll(http, TestUsers.CAMILLE);
-  }
 
   /** RFC 4287, sections 4.1.1 and 4.1.2: the elements that a feed and an entry must hold. */
   @Test
@@ -249,26 +239,6 @@ class ListingFeedTest extends FunctionalTest {
    */
   @Test
   void dropsTheCharactersThatXmlForbidsFromTheTextOfAnEntry() {
-    Http.Response created =
-        http.send(
-            HttpMethod.POST,
-            listings(),
-            """
-            {"title": "Gueridon \\u0001bas",
-             "description": "Un gueridon\\u001f rond.",
-             "condition": "good",
-             "zone": "63",
-             "delivery": "hand",
-             "keywords": ["gueridon"]}
-            """,
-            HttpHeaders.CONTENT_TYPE,
-            MediaType.APPLICATION_JSON_VALUE,
-            HttpHeaders.ACCEPT,
-            MediaType.APPLICATION_JSON_VALUE,
-            HttpHeaders.AUTHORIZATION,
-            TestUsers.CAMILLE.basic());
-    assertThat(created.code()).isEqualTo(201);
-    published.add(created.header(HttpHeaders.LOCATION));
     String search =
         UriComponentsBuilder.fromUriString(http.url(listings()))
             .queryParam("q", "gueridon")
@@ -280,7 +250,11 @@ class ListingFeedTest extends FunctionalTest {
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.header(HttpHeaders.CONTENT_TYPE))
         .isEqualTo("application/atom+xml;charset=UTF-8");
-    Element entry = children(parse(response).getDocumentElement(), "entry").getFirst();
+    List<Element> entries = children(parse(response).getDocumentElement(), "entry");
+    assertThat(entries).hasSize(1);
+    Element entry = entries.getFirst();
+    assertThat(texts(entry, "id"))
+        .containsExactly("urn:uuid:" + TestListings.CONTROL_CHARACTERS_ID);
     assertThat(texts(entry, "title")).containsExactly("Gueridon bas");
     assertThat(texts(entry, "summary")).containsExactly("Un gueridon rond.");
   }

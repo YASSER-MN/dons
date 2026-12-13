@@ -450,6 +450,61 @@ class ListingFormTest extends FunctionalTest {
                 + "</ul>");
   }
 
+  @Test
+  @Req({"F-02", "T-10"})
+  void returns422WithEnglishMessageWhenDescriptionHoldsNextLine() {
+    String form = contract.path("listing-edit-form", TestListings.EDITED_ID);
+    String listing = contract.path("listing", TestListings.EDITED_ID);
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+
+    Http.Response answer =
+        http.send(
+            HttpMethod.POST,
+            form,
+            TestUsers.fields(
+                "_csrf",
+                open.token(),
+                "version",
+                version(open.page()),
+                "title",
+                "Chaise de bistrot",
+                "description",
+                "Une chaise de bistrot" + Character.toString(0x85) + "cannée.",
+                "condition",
+                "good",
+                "zone",
+                "63",
+                "delivery",
+                "hand",
+                "keywords",
+                "chaise",
+                "_given",
+                "on"),
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            "en",
+            HttpHeaders.COOKIE,
+            authCookie + "; " + open.cookie());
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(answer.body())
+        .contains(
+            "<h1>Edit the listing</h1>",
+            "<ul role=\"alert\">\n"
+                + "<li>The description holds no invalid character, and no control character"
+                + " other than tab and line break.</li>\n"
+                + "</ul>");
+    assertThat(http.get(listing, HttpHeaders.ACCEPT, BROWSER_ACCEPT).body())
+        .doesNotContain("Chaise de bistrot");
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',

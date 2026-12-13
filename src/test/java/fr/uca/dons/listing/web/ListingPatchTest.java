@@ -158,6 +158,51 @@ class ListingPatchTest extends FunctionalTest {
     }
   }
 
+  @Test
+  @Req("F-02")
+  void acceptsTabAndLineBreaksInDescription() {
+    String description = "Assise en hêtre.\tPliante.\r\nVernie en 2020.\nSans défaut.";
+
+    Http.Response response =
+        patch(
+            JsonNodeFactory.instance.objectNode().put("description", description).toString(),
+            currentTag());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(edited()));
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(JsonPath.<String>read(response.body(), "$.description")).isEqualTo(description);
+    assertThat(JsonPath.<String>read(currentState(), "$.description")).isEqualTo(description);
+  }
+
+  @Test
+  @Req("F-02")
+  void returns422WhenDescriptionHoldsBellCharacter() {
+    String stateBefore = currentState();
+
+    Http.Response refused =
+        patch(
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("description", "Assise en hêtre" + Character.toString(0x07) + " pliante.")
+                .toString(),
+            currentTag());
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.CONTENT_LOCATION)).isEmpty();
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+        .containsExactly("#/description");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+        .containsExactly(
+            "La description ne contient aucun caractère invalide, ni caractère de contrôle autre"
+                + " que la tabulation et le retour à la ligne.");
+    assertThat(currentState()).isEqualTo(stateBefore);
+  }
+
   /** RFC 7396, section 2: a value that is not an object, an array included, replaces the target. */
   @Test
   @Req("F-13")

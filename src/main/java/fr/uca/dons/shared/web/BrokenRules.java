@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
@@ -56,9 +57,19 @@ public class BrokenRules {
         .sorted(
             Comparator.comparingInt((FieldError error) -> fieldOrder.indexOf(error.getField()))
                 .thenComparing(FieldError::getCode))
-        .map(error ->
-            new BrokenRule(
-                error.getField(), messages.getMessage(error.getCodes()[0], null, locale)))
+        .map(error -> new BrokenRule(error.getField(), message(error, locale)))
         .toList();
+  }
+
+  /**
+   * The message of the most specific code that the bundles hold, so that a rule of a field has one
+   * message for every input record that carries it.
+   */
+  private String message(FieldError error, Locale locale) {
+    return Arrays.stream(error.getCodes())
+        .map(code -> messages.getMessage(code, null, null, locale))
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElseThrow();
   }
 }

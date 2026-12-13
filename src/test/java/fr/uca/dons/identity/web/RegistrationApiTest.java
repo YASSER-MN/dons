@@ -175,6 +175,32 @@ class RegistrationApiTest extends FunctionalTest {
 
   @Test
   @Req("F-14")
+  void returns422WhenDisplayNameHoldsBellCharacter() {
+    // The JSON escape of U+0007: the character itself is not allowed in a JSON string.
+    Http.Response refused =
+        register(
+            "nerval",
+            "Gérard\\u0007 de Nerval",
+            "aurelia-1855",
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+        .containsExactly("#/displayName");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+        .containsExactly(
+            "Le nom affiché tient sur une ligne, sans caractère de contrôle ni caractère"
+                + " invalide.");
+  }
+
+  @Test
+  @Req("F-14")
   void returnsOneEntryForEachBrokenRuleInTheFieldOrderOfTheInput() {
     Http.Response refused =
         http.send(

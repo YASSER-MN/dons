@@ -38,6 +38,13 @@ class ListingPublishTest extends FunctionalTest {
   /** RFC 9110, section 8.8.3: a strong entity tag is a quoted string with no `W/` prefix. */
   private static final Pattern STRONG_TAG = Pattern.compile("\"[^\"]+\"");
 
+  private static final String SINGLE_LINE_TITLE =
+      "Le titre tient sur une ligne, sans caractère de contrôle ni caractère invalide.";
+
+  private static final String MULTI_LINE_DESCRIPTION =
+      "La description ne contient aucun caractère invalide, ni caractère de contrôle autre que la"
+          + " tabulation et le retour à la ligne.";
+
   private final PublishedListings published = new PublishedListings();
 
   @Test
@@ -176,6 +183,47 @@ class ListingPublishTest extends FunctionalTest {
               "L'état compte au plus 20 caractères.");
     }
     assertThat(firstListing()).isEqualTo(firstBefore);
+  }
+
+  @Test
+  @Req("F-02")
+  void returns422WhenTitleHoldsLineFeed() {
+    assertRefusedWithOneRule(with("title", "Commode\nancienne"), "#/title", SINGLE_LINE_TITLE);
+  }
+
+  /** RFC 8259, section 8.2: the grammar allows an escaped lone surrogate, and Jackson keeps it. */
+  @Test
+  @Req("F-02")
+  void returns422WhenTitleHoldsLoneSurrogate() {
+    assertRefusedWithOneRule(
+        """
+        {"title": "Commode \\uD800",
+         "description": "Une commode à quatre tiroirs.",
+         "condition": "good",
+         "zone": "63",
+         "delivery": "hand",
+         "keywords": ["commode"]}
+        """,
+        "#/title",
+        SINGLE_LINE_TITLE);
+  }
+
+  @Test
+  @Req("F-02")
+  void returns422WhenDescriptionHoldsEscapeCharacter() {
+    assertRefusedWithOneRule(
+        with("description", "Une commode" + Character.toString(0x1B) + " ancienne."),
+        "#/description",
+        MULTI_LINE_DESCRIPTION);
+  }
+
+  @Test
+  @Req("F-02")
+  void returns422WhenDescriptionHoldsNextLine() {
+    assertRefusedWithOneRule(
+        with("description", "Une commode" + Character.toString(0x85) + "ancienne."),
+        "#/description",
+        MULTI_LINE_DESCRIPTION);
   }
 
   static Stream<Arguments> serverMembers() {
@@ -447,6 +495,25 @@ class ListingPublishTest extends FunctionalTest {
     assertThat(JsonPath.<String>read(body, "$.delivery")).isEqualTo("hand");
     assertThat(JsonPath.<List<String>>read(body, "$.keywords")).containsExactly("buffet", "chene");
     assertThat(JsonPath.<Boolean>read(body, "$.given")).isFalse();
+  }
+
+  /** Publishes the body as a JSON client and expects a 422 with one broken rule, in French. */
+  private void assertRefusedWithOneRule(String body, String pointer, String detail) {
+    String firstBefore = firstListing();
+
+    Http.Response refused = publish(body, MediaType.APPLICATION_JSON_VALUE);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+        .containsExactly(pointer);
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+        .containsExactly(detail);
+    assertThat(firstListing()).isEqualTo(firstBefore);
   }
 
   /** The URL of the first listing of the search: a new listing would take its place. */

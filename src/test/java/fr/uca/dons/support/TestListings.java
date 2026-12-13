@@ -103,6 +103,12 @@ public final class TestListings {
   public static final String OLD_SECOND_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19";
 
   /**
+   * A listing of dominique written before the input rule on control characters, with U+0001 in its
+   * title and U+001F in its description, that no test writes. The oldest listing.
+   */
+  public static final String CONTROL_CHARACTERS_ID = "6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1b";
+
+  /**
    * The keywords of the listings that no test writes or deletes, in alphabetical order. A
    * publication test can add others.
    */

@@ -300,6 +300,28 @@ class ListingReplaceTest extends FunctionalTest {
 
   @Test
   @Req("F-02")
+  void returns422WhenTitleHoldsLineFeed() {
+    String tagBefore = currentTag(edited());
+
+    Http.Response refused =
+        put(edited(), with("title", "Chaise\npliante"), HttpHeaders.IF_MATCH, tagBefore);
+
+    assertThat(refused.code()).isEqualTo(422);
+    assertThat(refused.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+    assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(refused.headerValues(HttpHeaders.CONTENT_LOCATION)).isEmpty();
+    assertThat(refused.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
+        .containsExactly("#/title");
+    assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
+        .containsExactly(
+            "Le titre tient sur une ligne, sans caractère de contrôle ni caractère invalide.");
+    assertThat(currentTag(edited())).isEqualTo(tagBefore);
+  }
+
+  @Test
+  @Req("F-02")
   void acceptsATitleOf120CharactersAfterTrimming() {
     String title = "t".repeat(120);
 

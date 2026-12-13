@@ -103,7 +103,13 @@ insert into listings (id, donor_id, title, description, item_condition, zone, de
   ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1a', '3f6c1c52-9a47-4c0e-8a0b-2d1e5f7a9b01',
    'Jeu de société', 'Un jeu de société complet, pour quatre joueurs.', 'good', '43', 'hand',
    timestamp with time zone '2025-12-06 09:00:00+00',
-   timestamp with time zone '2025-12-06 09:00:00+00', false, null, 0);
+   timestamp with time zone '2025-12-06 09:00:00+00', false, null, 0),
+  -- A row written before the input rule on control characters: U+0001 in the title, U+001F in
+  -- the description. The oldest of all, with filters that no other row shares.
+  ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1b', '8d2e4b6a-1c3f-4e5d-9b7a-6f8e0d2c4a02',
+   'Gueridon ' || CHR(1) || 'bas', 'Un gueridon' || CHR(31) || ' rond.', 'for-parts', '15',
+   'shipping', timestamp with time zone '2025-11-01 09:00:00+00',
+   timestamp with time zone '2025-11-01 09:00:00+00', false, null, 0);
 
 insert into listing_keywords (listing_id, position, keyword) values
   ('6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f04', 0, 'pin'),

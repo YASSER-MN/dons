@@ -93,6 +93,38 @@ class RegistrationFormTest extends FunctionalTest {
   }
 
   @Test
+  @Req("F-14")
+  void returns422WithMessageWhenDisplayNameHoldsBellCharacter() {
+    Http.Response answer =
+        post(
+            openForm(),
+            "musset",
+            "Alfred" + Character.toString(0x07) + " de Musset",
+            "confession-1836");
+
+    assertThat(answer.code()).isEqualTo(422);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(answer.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertThat(answer.body())
+        .containsOnlyOnce("<form method=\"post\" action=\"" + http.url(form()) + "\">")
+        .contains(
+            "<ul role=\"alert\">\n"
+                + "<li>Le nom affiché tient sur une ligne, sans caractère de contrôle ni caractère"
+                + " invalide.</li>\n"
+                + "</ul>")
+        .doesNotContain("confession-1836");
+
+    Http.Response login =
+        http.get(
+            contract.path("root"),
+            HttpHeaders.AUTHORIZATION,
+            new TestUsers.Account("musset", "confession-1836").basic());
+    assertThat(login.code()).as("no account was created").isEqualTo(401);
+  }
+
+  @Test
   @Req("T-10")
   void returnsTheFormAndItsMessagesInEnglish() {
     TestUsers.OpenForm open = openForm();
