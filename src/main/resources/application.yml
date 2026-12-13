@@ -5,6 +5,12 @@ spring:
     default: dev
   web:
     locale: fr
+  mvc:
+    formcontent:
+      filter:
+        # The filter reads a form body of PUT, PATCH and DELETE into parameters, with no bound,
+        # and the CSRF check then takes a _csrf field from it; no handler binds such a form.
+        enabled: false
   messages:
     fallback-to-system-locale: false
   mustache:
