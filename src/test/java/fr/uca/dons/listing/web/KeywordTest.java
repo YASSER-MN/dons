@@ -115,7 +115,7 @@ class KeywordTest extends FunctionalTest {
     Http.Response before =
         http.get(contract.path("keywords"), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
     String tag = before.header(HttpHeaders.ETAG);
-    assertThat(tag).startsWith("W/\"0-");
+    assertThat(tag).startsWith("\"0-");
     assertThat(JsonPath.<List<String>>read(before.body(), "$._embedded.item[*].slug"))
         .doesNotContain("armoire");
 
@@ -150,7 +150,7 @@ class KeywordTest extends FunctionalTest {
 
     assertThat(after.code()).isEqualTo(200);
     assertThat(after.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
-    assertThat(after.header(HttpHeaders.ETAG)).startsWith("W/\"0-").isNotEqualTo(tag);
+    assertThat(after.header(HttpHeaders.ETAG)).startsWith("\"0-").isNotEqualTo(tag);
     assertThat(JsonPath.<List<String>>read(after.body(), "$._embedded.item[*].slug"))
         .contains("armoire");
   }

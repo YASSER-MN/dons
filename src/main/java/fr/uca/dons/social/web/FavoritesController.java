@@ -104,7 +104,7 @@ class FavoritesController {
             self, pagination(id, page), items.stream().map(EntityModel::getContent).toList());
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaType.TEXT_HTML_VALUE);
-    if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
+    if (request.checkNotModified(validators.strong(0, view, selected, locale))) {
       return null;
     }
     List<Link> links = new ArrayList<>(List.of(Link.of(self)));

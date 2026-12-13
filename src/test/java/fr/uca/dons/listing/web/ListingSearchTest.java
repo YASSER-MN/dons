@@ -310,14 +310,20 @@ class ListingSearchTest extends FunctionalTest {
   /**
    * A page of old listings that no test writes, so its tag stays the same between the reads. The
    * HTML page names two alternates, the API and the feed; the API names the page; the feed names
-   * the page and the API.
+   * the page and the API. The contract gives the HTML page and the feed a weak tag, the API a
+   * strong one.
    */
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
-      value = {BROWSER_ACCEPT + "|2", "application/hal+json|1", "application/atom+xml|2"})
+      value = {
+        BROWSER_ACCEPT + "|2|W/\"0-",
+        "application/hal+json|1|\"0-",
+        "application/atom+xml|2|W/\"0-"
+      })
   @Req({"H-07", "H-08"})
-  void returns304WithEtagCacheControlAndVaryWhenTagIsCurrent(String accept, int alternates) {
+  void returns304WithEtagCacheControlAndVaryWhenTagIsCurrent(
+      String accept, int alternates, String tagStart) {
     String search = filtered().queryParam("after", TestListings.OLD_NEWEST_ID).toUriString();
     Http.Response first = http.get(search, HttpHeaders.ACCEPT, accept);
     String tag = first.header(HttpHeaders.ETAG);
@@ -326,7 +332,7 @@ class ListingSearchTest extends FunctionalTest {
         http.get(search, HttpHeaders.ACCEPT, accept, HttpHeaders.IF_NONE_MATCH, tag);
 
     assertThat(first.code()).isEqualTo(200);
-    assertThat(tag).startsWith("W/\"0-");
+    assertThat(tag).startsWith(tagStart);
     assertThat(first.headerValues(HttpHeaders.LAST_MODIFIED)).isEmpty();
     assertThat(second.code()).isEqualTo(304);
     assertThat(second.body()).isEmpty();

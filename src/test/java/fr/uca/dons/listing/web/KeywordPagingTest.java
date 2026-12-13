@@ -88,10 +88,10 @@ class KeywordPagingTest extends FunctionalTest {
   /** A cache that holds page 1 must not answer 304 for page 2 with it. */
   @Test
   @Req("H-07")
-  void returnsAnotherWeakTagOnTheNextPage() {
+  void returnsAnotherStrongTagOnTheNextPage() {
     Http.Response first = http.get(contract.path("keywords"), HttpHeaders.ACCEPT, HAL);
     String tag = first.header(HttpHeaders.ETAG);
-    assertThat(tag).startsWith("W/\"0-");
+    assertThat(tag).startsWith("\"0-");
 
     Http.Response second =
         http.get(
@@ -99,7 +99,7 @@ class KeywordPagingTest extends FunctionalTest {
 
     assertThat(second.code()).isEqualTo(200);
     assertThat(second.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
-    assertThat(second.header(HttpHeaders.ETAG)).startsWith("W/\"0-").isNotEqualTo(tag);
+    assertThat(second.header(HttpHeaders.ETAG)).startsWith("\"0-").isNotEqualTo(tag);
     assertThat(JsonPath.<List<String>>read(second.body(), "$._embedded.item[*].slug"))
         .startsWith("paging-b07");
   }

@@ -174,7 +174,7 @@ class ListingsController {
         Credentials.cachePolicy(servletRequest, CACHE_POLICY),
         view.self(),
         MediaType.TEXT_HTML_VALUE);
-    if (request.checkNotModified(validators.weak(0, view, selected, locale))) {
+    if (request.checkNotModified(validators.strong(0, view, selected, locale))) {
       return null;
     }
     Link self = Link.of(view.self(), IanaLinkRelations.SELF);

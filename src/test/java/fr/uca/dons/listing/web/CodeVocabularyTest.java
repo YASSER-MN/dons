@@ -154,13 +154,13 @@ class CodeVocabularyTest extends FunctionalTest {
 
   /**
    * Each vocabulary, as the list and as its first code, in each format, with the start of the tag
-   * that the contract gives it: weak for a list, weak for the page of a code, strong for its JSON.
+   * that the contract gives it: weak for an HTML page, strong for JSON.
    */
   static Stream<Arguments> representations() {
     return vocabularies()
         .flatMap(vocabulary ->
             Stream.of(
-                arguments(vocabulary, vocabulary.list(), MediaTypes.HAL_JSON_VALUE, "W/\"0-"),
+                arguments(vocabulary, vocabulary.list(), MediaTypes.HAL_JSON_VALUE, "\"0-"),
                 arguments(vocabulary, vocabulary.list(), BROWSER_ACCEPT, "W/\"0-"),
                 arguments(vocabulary, vocabulary.item(), MediaTypes.HAL_JSON_VALUE, "\"0-"),
                 arguments(vocabulary, vocabulary.item(), BROWSER_ACCEPT, "W/\"0-")));

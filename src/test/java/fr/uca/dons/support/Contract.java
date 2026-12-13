@@ -105,8 +105,14 @@ public final class Contract {
           && !(authenticatedTemplates && MediaTypes.HAL_FORMS_JSON.equalsTypeAndSubtype(type));
     }
 
+    /**
+     * The file gives one value for the HTML page and one for the JSON family. The Atom feed is not
+     * JSON, and the proxy may compress it, so it takes the value of the HTML page.
+     */
     public String tagStrength(MediaType type) {
-      return isHtml(type) ? htmlTag : jsonTag;
+      return isHtml(type) || MediaType.APPLICATION_ATOM_XML.equalsTypeAndSubtype(type)
+          ? htmlTag
+          : jsonTag;
     }
   }
 

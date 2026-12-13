@@ -50,7 +50,7 @@ class FavoritesApiTest extends FunctionalTest {
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("private, no-cache");
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(response.header(HttpHeaders.ETAG)).startsWith("W/\"0-");
+    assertThat(response.header(HttpHeaders.ETAG)).startsWith("\"0-");
     assertThat(response.headerValues(HttpHeaders.LINK))
         .singleElement()
         .satisfies(link ->

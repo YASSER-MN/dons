@@ -80,7 +80,7 @@ class VocabularyResources {
       NativeWebRequest request) {
     MediaType selected = selected(request);
     describe(request, locale, view.self(), MediaType.TEXT_HTML, anonymousPolicy);
-    if (request.checkNotModified(validators.weak(VERSION, view, selected, locale))) {
+    if (request.checkNotModified(validators.strong(VERSION, view, selected, locale))) {
       return null;
     }
     List<EntityModel<E>> items =
