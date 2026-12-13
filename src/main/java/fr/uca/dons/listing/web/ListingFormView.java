@@ -8,6 +8,7 @@ import java.util.List;
  */
 record ListingFormView(
     String action,
+    String deleteAction,
     long version,
     boolean canEdit,
     String title,

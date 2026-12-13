@@ -143,6 +143,7 @@ class ListingGoldenTest extends FunctionalTest {
       boolean canEdit, String title, String keywords, boolean given, List<String> errors) {
     return new ListingFormView(
         FORM,
+        "delete",
         3,
         canEdit,
         title,

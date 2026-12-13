@@ -7,8 +7,10 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RootController;
+import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
@@ -31,8 +33,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 @Controller
 class ListingFormController {
-
-  private static final String DELETE_ACTION = "delete";
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
@@ -84,7 +84,7 @@ class ListingFormController {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
     // The edit form posts no action and the delete form posts the only action that exists.
-    if (action != null && !DELETE_ACTION.equals(action)) {
+    if (action != null && !FormActions.DELETE.equals(action)) {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
     Listing listing = lookUp(() -> listings.findForTheDonor(id, user));
@@ -104,7 +104,7 @@ class ListingFormController {
       String action,
       Locale locale,
       HttpServletResponse response) {
-    if (DELETE_ACTION.equals(action)) {
+    if (FormActions.DELETE.equals(action)) {
       return delete(listing, input.version(), locale, response);
     }
     return edit(listing, input, locale, response);
@@ -124,9 +124,10 @@ class ListingFormController {
           response);
     }
     listings.delete(listing);
-    return seeOther(
+    SeeOther.write(
         linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString(),
         response);
+    return null;
   }
 
   private ModelAndView edit(
@@ -145,14 +146,7 @@ class ListingFormController {
       return page(HttpStatus.UNPROCESSABLE_CONTENT, listing, input, errors, locale, response);
     }
     listings.edit(listing, input.toInput().toChanges());
-    return seeOther(assembler.pageOf(listing.id()), response);
-  }
-
-  /** No view: the redirect has no body. */
-  private static ModelAndView seeOther(String location, HttpServletResponse response) {
-    response.setStatus(HttpStatus.SEE_OTHER.value());
-    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-    response.setHeader(HttpHeaders.LOCATION, location);
+    SeeOther.write(assembler.pageOf(listing.id()), response);
     return null;
   }
 

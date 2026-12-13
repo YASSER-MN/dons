@@ -7,13 +7,12 @@ import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.LoginPage;
 import fr.uca.dons.shared.web.RedirectTarget;
 import fr.uca.dons.shared.web.RootController;
+import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
 import java.util.Locale;
-import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -72,7 +71,7 @@ class LoginController implements LoginPage {
       HttpServletRequest request,
       HttpServletResponse response) {
     if (validation.validate(input).hasErrors()) {
-      return seeOther(page(ref, ""));
+      return SeeOther.to(page(ref, ""));
     }
     Authentication user;
     try {
@@ -82,12 +81,12 @@ class LoginController implements LoginPage {
                   input.username(), input.password()));
     } catch (AuthenticationException failure) {
       // One answer for every cause: it must not tell an unknown user from a wrong password (S-07).
-      return seeOther(page(ref, ""));
+      return SeeOther.to(page(ref, ""));
     }
     authCookie.loginSuccess(request, response, user);
     // A token that an attacker planted before the login must not stay valid after it.
     csrfRotation.onAuthentication(user, request, response);
-    return seeOther(
+    return SeeOther.to(
         RedirectTarget.localPath(ref)
             .map(path -> onThisServer(path, request))
             .orElseGet(() ->
@@ -115,12 +114,5 @@ class LoginController implements LoginPage {
   private static URI page(String ref, String error) {
     String target = RedirectTarget.localPath(ref).map(URI::toString).orElse(null);
     return linkTo(methodOn(LoginController.class).form(target, error, null, null)).toUri();
-  }
-
-  private static ResponseEntity<Void> seeOther(URI target) {
-    return ResponseEntity.status(HttpStatus.SEE_OTHER)
-        .cacheControl(CacheControl.noStore())
-        .location(target)
-        .build();
   }
 }

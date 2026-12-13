@@ -9,6 +9,7 @@ import fr.uca.dons.identity.domain.User;
 import fr.uca.dons.identity.domain.UsernameTakenException;
 import fr.uca.dons.shared.web.BrokenRules;
 import fr.uca.dons.shared.web.BrokenRules.BrokenRule;
+import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -73,11 +74,8 @@ class UserFormController {
       String message = messages.getMessage("registration.usernameTaken", null, locale);
       return page(HttpStatus.CONFLICT, input, List.of(message), locale, response);
     }
-    response.setStatus(HttpStatus.SEE_OTHER.value());
-    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-    response.setHeader(
-        HttpHeaders.LOCATION,
-        assembler.toModel(user).getRequiredLink(IanaLinkRelations.SELF).getHref());
+    SeeOther.write(
+        assembler.toModel(user).getRequiredLink(IanaLinkRelations.SELF).getHref(), response);
     // No view: the redirect has no body.
     return null;
   }

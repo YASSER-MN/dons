@@ -4,10 +4,9 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.shared.web.RootController;
+import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -37,9 +36,7 @@ class LogoutController {
     // The token of the session that ends must not serve the next visitor of this browser.
     csrfToken.logout(request, response, user);
     SecurityContextHolder.clearContext();
-    return ResponseEntity.status(HttpStatus.SEE_OTHER)
-        .cacheControl(CacheControl.noStore())
-        .location(linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri())
-        .build();
+    return SeeOther.to(
+        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri());
   }
 }

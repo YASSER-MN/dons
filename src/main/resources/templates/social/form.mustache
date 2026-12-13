@@ -6,7 +6,7 @@
 <form method="post" action="{{page.action}}">
 <input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
 {{#page.favorite}}
-<input type="hidden" name="action" value="delete">
+<input type="hidden" name="action" value="{{page.deleteAction}}">
 <p><button type="submit">{{#t}}favorite.form.remove{{/t}}</button></p>
 {{/page.favorite}}
 {{^page.favorite}}

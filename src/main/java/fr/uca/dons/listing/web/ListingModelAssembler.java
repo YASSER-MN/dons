@@ -15,6 +15,7 @@ import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
+import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.Representations;
 import java.time.Clock;
@@ -113,6 +114,7 @@ class ListingModelAssembler {
   ListingFormView toForm(Listing listing, ListingFormInput values, List<String> errors) {
     return new ListingFormView(
         formOf(listing.id()),
+        FormActions.DELETE,
         listing.version(),
         !listing.given(),
         Objects.requireNonNullElse(values.title(), ""),

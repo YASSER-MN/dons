@@ -3,6 +3,7 @@ package fr.uca.dons.listing.web;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
@@ -53,10 +54,8 @@ class ListingCreateFormController {
       return page(HttpStatus.UNPROCESSABLE_CONTENT, input, errors, locale, response);
     }
     Listing published = listings.publish(donor, input.toInput().toPublication());
+    SeeOther.write(assembler.pageOf(published.id()), response);
     // No view: the redirect has no body.
-    response.setStatus(HttpStatus.SEE_OTHER.value());
-    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-    response.setHeader(HttpHeaders.LOCATION, assembler.pageOf(published.id()));
     return null;
   }
 

@@ -320,6 +320,32 @@ class FavoriteFormTest extends FunctionalTest {
     assertThat(stored.code()).isEqualTo(404);
   }
 
+  @Test
+  void returns400WhenActionIsLongerThanItsBound() {
+    String form = contract.path("favorite-form", TestUsers.CAMILLE_ID, TestListings.BICYCLE_ID);
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "action",
+            "d".repeat(7));
+
+    assertRefused(answer, BROWSER_ACCEPT, 400, "Requête incorrecte");
+    Http.Response stored =
+        http.get(
+            contract.path("favorite", TestUsers.CAMILLE_ID, TestListings.BICYCLE_ID),
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+    assertThat(stored.code()).isEqualTo(404);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   @Req({"H-06", "H-13"})

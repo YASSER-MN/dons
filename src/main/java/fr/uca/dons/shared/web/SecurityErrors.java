@@ -46,9 +46,7 @@ class SecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
       throws IOException {
     if (canLogInAndComeBack(request)) {
       ErrorHeaders.removeHandlerHeaders(response);
-      response.setStatus(HttpStatus.SEE_OTHER.value());
-      response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-      response.setHeader(HttpHeaders.LOCATION, loginPage.leadingBackTo(target(request)).toString());
+      SeeOther.write(loginPage.leadingBackTo(target(request)).toString(), response);
       return;
     }
     response.setHeader(HttpHeaders.WWW_AUTHENTICATE, CHALLENGE);
