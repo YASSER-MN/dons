@@ -37,30 +37,42 @@ public final class Contract {
   private static final String NO_BODY = "none";
 
   private static final String PUBLIC = "public";
+  private static final String REQUIRED = "required";
   private static final List<String> AUTHENTICATED_TEMPLATES = List.of("owner", "user");
 
   /**
    * One value for each path variable of a row: the fixture user camille, a listing that camille
    * gives and no test writes, a relation and a problem type that the application documents. Each
-   * value that has an owner belongs to camille. A code of each vocabulary, and a keyword of a
-   * listing that no test writes.
+   * value that has an owner belongs to camille. A code of each vocabulary, a keyword of a listing
+   * that no test writes, and a favourite of camille that no test writes.
    */
   private static final Map<String, List<String>> EXAMPLE_VALUES =
-      Map.of(
-          "user", List.of(TestUsers.CAMILLE_ID),
-          "listing", List.of(TestListings.BICYCLE_ID),
-          "listing-edit-form", List.of(TestListings.BICYCLE_ID),
-          "relation", List.of("me"),
-          "problem", List.of("validation"),
-          "zone", List.of("15"),
-          "condition", List.of("good"),
-          "delivery", List.of("hand"),
-          "keyword", List.of(TestListings.LASTING_KEYWORDS.get(0)));
+      Map.ofEntries(
+          Map.entry("user", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("listing", List.of(TestListings.BICYCLE_ID)),
+          Map.entry("listing-edit-form", List.of(TestListings.BICYCLE_ID)),
+          Map.entry("relation", List.of("me")),
+          Map.entry("problem", List.of("validation")),
+          Map.entry("zone", List.of("15")),
+          Map.entry("condition", List.of("good")),
+          Map.entry("delivery", List.of("hand")),
+          Map.entry("keyword", List.of(TestListings.LASTING_KEYWORDS.get(0))),
+          Map.entry("favorites", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)));
+
+  /**
+   * Values that name no stored item of a row, for a method whose success has no content: its
+   * request then changes no data that another test reads. The listing is published, and camille
+   * does not keep it.
+   */
+  private static final Map<String, List<String>> ABSENT_EXAMPLE_VALUES =
+      Map.of("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.OLD_NEWEST_ID));
 
   /**
    * One row of the contract. The path is the URI template of the file, with no context path. The
    * read and write rules come from {@code auth}; {@code authenticatedTemplates} comes from {@code
-   * templates: owner} or {@code templates: user}.
+   * templates: owner} or {@code templates: user}; {@code preconditionsRequired} from {@code
+   * preconditions: required}.
    */
   public record Resource(
       String name,
@@ -76,6 +88,7 @@ public final class Contract {
       boolean publicRead,
       boolean publicWrite,
       boolean authenticatedTemplates,
+      boolean preconditionsRequired,
       boolean done) {
 
     public boolean isHtml(MediaType type) {
@@ -146,6 +159,7 @@ public final class Contract {
         rules.get("read").equals(PUBLIC),
         rules.get("write").equals(PUBLIC),
         AUTHENTICATED_TEMPLATES.contains(row.getOrDefault("templates", "")),
+        REQUIRED.equals(row.get("preconditions")),
         row.get("status").equals("done"));
   }
 
@@ -182,6 +196,11 @@ public final class Contract {
   /** The request path of a row, with its example value for each variable of its template. */
   public String examplePath(Resource resource) {
     return path(resource.name(), EXAMPLE_VALUES.getOrDefault(resource.name(), List.of()).toArray());
+  }
+
+  /** The request path of a row, with its values that name no stored item. */
+  public String absentExamplePath(Resource resource) {
+    return path(resource.name(), ABSENT_EXAMPLE_VALUES.get(resource.name()).toArray());
   }
 
   /** The path part of a URI template: without the query expression. */

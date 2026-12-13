@@ -14,12 +14,12 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 class ListingRepresentationTest extends FunctionalTest {
@@ -161,10 +161,13 @@ class ListingRepresentationTest extends FunctionalTest {
     ANONYMOUS
   }
 
-  /** In HAL-FORMS a template with no {@code target} acts on the URL of the document. */
+  /**
+   * In HAL-FORMS a template with no {@code target} acts on the URL of the document. The donor has
+   * not saved the listing, so the favourite template comes after the edit templates.
+   */
   @Test
-  @Req({"F-13", "H-10", "T-09"})
-  void returnsTheEditTemplatesToTheDonor() {
+  @Req({"F-13", "F-10", "H-10", "T-09"})
+  void returnsTheEditAndTheFavoriteTemplatesToTheDonor() {
     Http.Response donor =
         http.get(
             bicycle(),
@@ -177,7 +180,7 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(donor.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
     assertThat(donor.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates"))
-        .containsOnlyKeys("default", "delete");
+        .containsOnlyKeys("default", "delete", "favorite");
     assertThat(JsonPath.<String>read(donor.body(), "$._templates.default.method")).isEqualTo("PUT");
     assertThat(JsonPath.<String>read(donor.body(), "$._templates.default.contentType"))
         .isEqualTo("application/json");
@@ -187,15 +190,23 @@ class ListingRepresentationTest extends FunctionalTest {
         .isEqualTo("DELETE");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.delete"))
         .doesNotContainKey("target");
+    assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.favorite"))
+        .containsOnly(
+            Map.entry("method", "PUT"),
+            Map.entry(
+                "target",
+                http.url(contract.path("favorite", TestUsers.CAMILLE_ID, TestListings.BICYCLE_ID))),
+            Map.entry("properties", List.of()));
   }
 
   /**
    * A template is an action of the current state: PUT and PATCH answer 409 on a given listing, so
-   * only the delete template stays, and HAL-FORMS names the first template {@code default}.
+   * of the edit templates only the delete stays, and HAL-FORMS names the first template {@code
+   * default}. A given listing can still become a favourite.
    */
   @Test
-  @Req({"F-13", "H-10", "T-09"})
-  void returnsOnlyTheDeleteTemplateToTheDonorOfAGivenListing() {
+  @Req({"F-13", "F-10", "H-10", "T-09"})
+  void returnsTheDeleteAndTheFavoriteTemplatesToTheDonorOfAGivenListing() {
     String lamp = contract.path("listing", TestListings.LAMP_ID);
 
     Http.Response donor =
@@ -211,21 +222,183 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(donor.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
     assertThat(JsonPath.<Boolean>read(donor.body(), "$.given")).isTrue();
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates"))
-        .containsOnlyKeys("default");
+        .containsOnlyKeys("default", "favorite");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.default"))
         .containsOnly(Map.entry("method", "DELETE"), Map.entry("properties", List.of()));
+    assertThat(JsonPath.<String>read(donor.body(), "$._templates.favorite.method"))
+        .isEqualTo("PUT");
   }
 
+  /** An anonymous client, or a user who is not the donor and already keeps the listing. */
   @ParameterizedTest
-  @EnumSource(Visitor.class)
+  @ValueSource(booleans = {false, true})
   @Req({"F-13", "H-10", "T-09"})
-  void returnsNoTemplateToAVisitorWhoIsNotTheDonor(Visitor visitor) {
-    Http.Response response = read(visitor, "*/*");
+  void returnsNoTemplateToAVisitorWhoHasNoActionOnTheListing(boolean keepsIt) {
+    Http.Response response = keepsIt ? readSavedListing("*/*") : read(Visitor.ANONYMOUS, "*/*");
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
         .doesNotContainKey("_templates");
+  }
+
+  @Test
+  @Req("F-10")
+  void linksTheFavoriteWhenTheListingIsAFavorite() {
+    Http.Response response = readSavedListing(MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:favorite'].href"))
+        .isEqualTo(
+            http.url(contract.path("favorite", TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)));
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+        .doesNotContainKey("_templates");
+  }
+
+  /**
+   * The favourite does not exist yet, so a link to it would answer 404; the template names the PUT
+   * that creates it (RFC 9110, section 9.3.4). HAL-FORMS names the only template {@code default}.
+   */
+  @Test
+  @Req({"F-10", "T-09"})
+  void returnsTheFavoriteTemplateWhenTheListingIsNotAFavorite() {
+    Http.Response response = read(Visitor.OTHER_USER, MediaTypes.HAL_FORMS_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
+        .containsOnlyKeys("self", "author", "collection");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
+        .containsOnlyKeys("default");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates.default"))
+        .containsOnly(
+            Map.entry("method", "PUT"),
+            Map.entry(
+                "target",
+                http.url(
+                    contract.path("favorite", TestUsers.DOMINIQUE_ID, TestListings.BICYCLE_ID))),
+            Map.entry("properties", List.of()));
+  }
+
+  @Test
+  @Req({"T-08", "H-10"})
+  void namesHalFormsInTheAlternateOfThePageWhenTheListingIsNotAFavorite() {
+    Http.Response page = read(Visitor.OTHER_USER, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertTheAlternates(
+        page.headerValues(HttpHeaders.LINK), List.of("application/prs.hal-forms+json"));
+    assertThat(page.body())
+        .containsOnlyOnce("<link rel=\"alternate\"")
+        .contains(
+            "<link rel=\"alternate\" type=\"application/prs.hal-forms+json\" href=\""
+                + http.url(bicycle())
+                + "\">");
+  }
+
+  /** The favourite changes the representation but not the listing, so no date can validate it. */
+  @ParameterizedTest
+  @MethodSource("eachFormatWithTheStartOfItsTag")
+  @Req({"H-07", "H-10"})
+  void sendsNoLastModifiedToAnAuthenticatedUser(String accept, String tagStart) {
+    Http.Response response = read(Visitor.OTHER_USER, accept);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(response.header(HttpHeaders.ETAG)).startsWith(tagStart);
+    assertThat(response.headerValues(HttpHeaders.VARY)).containsExactly(Http.VARY);
+    assertThat(response.headerValues(HttpHeaders.LAST_MODIFIED)).isEmpty();
+  }
+
+  static Stream<Arguments> eachFormatWithTheStartOfItsTag() {
+    return Stream.of(
+        Arguments.of(MediaTypes.HAL_JSON_VALUE, "\""), Arguments.of(BROWSER_ACCEPT, "W/\""));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {MediaTypes.HAL_JSON_VALUE, BROWSER_ACCEPT})
+  @Req({"H-08", "H-10"})
+  void returns304WithTheHeadersOfThe200ToAnAuthenticatedUserWhenTheTagIsCurrent(String accept) {
+    Http.Response first = read(Visitor.OTHER_USER, accept);
+
+    Http.Response second =
+        http.get(
+            bicycle(),
+            HttpHeaders.ACCEPT,
+            accept,
+            HttpHeaders.IF_NONE_MATCH,
+            first.header(HttpHeaders.ETAG),
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.DOMINIQUE.basic());
+
+    assertThat(first.code()).isEqualTo(200);
+    assertThat(second.code()).isEqualTo(304);
+    assertThat(second.header(HttpHeaders.ETAG)).isEqualTo(first.header(HttpHeaders.ETAG));
+    assertThat(second.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(second.headerValues(HttpHeaders.VARY)).containsExactly(Http.VARY);
+    assertThat(second.headerValues(HttpHeaders.LAST_MODIFIED)).isEmpty();
+    assertThat(second.body()).isEmpty();
+  }
+
+  @Test
+  @Req("H-07")
+  void returnsAnotherTagWhenTheListingBecomesAFavorite() {
+    String favorite = contract.path("favorite", TestUsers.DOMINIQUE_ID, TestListings.BICYCLE_ID);
+    Http.Response before = read(Visitor.OTHER_USER, MediaTypes.HAL_JSON_VALUE);
+    try {
+      Http.Response added =
+          http.send(
+              HttpMethod.PUT, favorite, "", HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic());
+      Http.Response after =
+          http.get(
+              bicycle(),
+              HttpHeaders.ACCEPT,
+              MediaTypes.HAL_JSON_VALUE,
+              HttpHeaders.IF_NONE_MATCH,
+              before.header(HttpHeaders.ETAG),
+              HttpHeaders.AUTHORIZATION,
+              TestUsers.DOMINIQUE.basic());
+
+      assertThat(before.code()).isEqualTo(200);
+      assertThat(added.code()).isEqualTo(201);
+      assertThat(after.code()).isEqualTo(200);
+      assertThat(after.header(HttpHeaders.ETAG)).isNotEqualTo(before.header(HttpHeaders.ETAG));
+      assertThat(JsonPath.<String>read(after.body(), "$._links['dons:favorite'].href"))
+          .isEqualTo(http.url(favorite));
+    } finally {
+      http.send(
+          HttpMethod.DELETE, favorite, "", HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic());
+    }
+  }
+
+  @Test
+  @Req("F-10")
+  void linksNoFavoriteForAnAnonymousClient() {
+    Http.Response response = read(Visitor.ANONYMOUS, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
+        .containsOnlyKeys("self", "author", "collection");
+  }
+
+  /** The two bodies differ by a link, and a strong tag names one sequence of bytes. */
+  @Test
+  @Req("H-07")
+  void returnsAnotherTagForAnAuthenticatedUserThanForAnAnonymousClient() {
+    Http.Response user = read(Visitor.OTHER_USER, MediaTypes.HAL_JSON_VALUE);
+    Http.Response anonymous = read(Visitor.ANONYMOUS, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(user.code()).isEqualTo(200);
+    assertThat(anonymous.code()).isEqualTo(200);
+    assertThat(user.header(HttpHeaders.ETAG)).startsWith("\"");
+    assertThat(anonymous.header(HttpHeaders.ETAG)).startsWith("\"");
+    assertThat(user.header(HttpHeaders.ETAG)).isNotEqualTo(anonymous.header(HttpHeaders.ETAG));
   }
 
   static Stream<Arguments> frenchOptionsOfEachListProperty() {
@@ -314,27 +487,38 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(inlineOptions(response, property)).containsExactly(options);
   }
 
-  /** HAL-FORMS exists only for the donor, who alone has templates. */
+  /**
+   * HAL-FORMS exists only for a user with a template: the donor, or a user who does not keep the
+   * listing. camille keeps the listing of the percent sign, of another donor.
+   */
   @ParameterizedTest
-  @MethodSource("anonymousAndNonDonorRequestsWithNoAcceptAndWithAWildcard")
+  @MethodSource("requestsWithNoActionOnTheListingWithNoAcceptAndWithAWildcard")
   @Req({"T-08", "H-10"})
-  void returnsHalWhenTheUserIsNotTheDonor(List<String> headers) {
-    Http.Response response = http.get(bicycle(), headers.toArray(String[]::new));
+  void returnsHalWhenTheUserHasNoActionOnTheListing(boolean keepsIt, List<String> accept) {
+    String listing = keepsIt ? contract.path("listing", TestListings.PERCENT_ID) : bicycle();
+    List<String> headers =
+        keepsIt
+            ? Stream.concat(
+                    accept.stream(),
+                    Stream.of(HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic()))
+                .toList()
+            : accept;
+    Http.Response response = http.get(listing, headers.toArray(String[]::new));
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
         .doesNotContainKey("_templates");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
-        .isEqualTo(http.url(bicycle()));
+        .isEqualTo(http.url(listing));
   }
 
-  static Stream<List<String>> anonymousAndNonDonorRequestsWithNoAcceptAndWithAWildcard() {
+  static Stream<Arguments> requestsWithNoActionOnTheListingWithNoAcceptAndWithAWildcard() {
     return Stream.of(
-        List.of(),
-        List.of(HttpHeaders.ACCEPT, "*/*"),
-        List.of(HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic()),
-        List.of(HttpHeaders.ACCEPT, "*/*", HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic()));
+        Arguments.of(false, List.of()),
+        Arguments.of(false, List.of(HttpHeaders.ACCEPT, "*/*")),
+        Arguments.of(true, List.of()),
+        Arguments.of(true, List.of(HttpHeaders.ACCEPT, "*/*")));
   }
 
   @Test
@@ -375,20 +559,24 @@ class ListingRepresentationTest extends FunctionalTest {
                 + "\">");
   }
 
+  /** An anonymous client, or a user who is not the donor and already keeps the listing. */
   @ParameterizedTest
-  @EnumSource(Visitor.class)
+  @ValueSource(booleans = {false, true})
   @Req({"T-08", "H-05", "H-10"})
-  void namesHalInTheAlternateOfThePageForAVisitorWhoIsNotTheDonor(Visitor visitor) {
-    Http.Response page = read(visitor, BROWSER_ACCEPT);
+  void namesHalInTheAlternateOfThePageForAVisitorWhoHasNoActionOnTheListing(boolean keepsIt) {
+    String listing = keepsIt ? contract.path("listing", TestListings.PERCENT_ID) : bicycle();
+    Http.Response page =
+        keepsIt ? readSavedListing(BROWSER_ACCEPT) : read(Visitor.ANONYMOUS, BROWSER_ACCEPT);
 
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
-    assertTheAlternates(page.headerValues(HttpHeaders.LINK), List.of("application/hal+json"));
+    assertTheAlternates(
+        listing, page.headerValues(HttpHeaders.LINK), List.of("application/hal+json"));
     assertThat(page.body())
         .containsOnlyOnce("<link rel=\"alternate\"")
         .contains(
             "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
-                + http.url(bicycle())
+                + http.url(listing)
                 + "\">");
   }
 
@@ -470,15 +658,17 @@ class ListingRepresentationTest extends FunctionalTest {
   }
 
   private void assertTheAlternates(List<String> links, List<String> types) {
+    assertTheAlternates(bicycle(), links, types);
+  }
+
+  private void assertTheAlternates(String listing, List<String> links, List<String> types) {
     assertThat(links).hasSize(types.size());
     for (String type : types) {
       assertThat(links)
           .anySatisfy(link ->
               assertThat(link)
                   .contains(
-                      "<" + http.url(bicycle()) + ">",
-                      "rel=\"alternate\"",
-                      "type=\"" + type + "\""));
+                      "<" + http.url(listing) + ">", "rel=\"alternate\"", "type=\"" + type + "\""));
     }
   }
 
@@ -504,6 +694,16 @@ class ListingRepresentationTest extends FunctionalTest {
               TestUsers.DOMINIQUE.basic());
       case ANONYMOUS -> http.get(bicycle(), HttpHeaders.ACCEPT, accept);
     };
+  }
+
+  /** Camille is not the donor of this listing and keeps it as a favourite. */
+  private Http.Response readSavedListing(String accept) {
+    return http.get(
+        contract.path("listing", TestListings.PERCENT_ID),
+        HttpHeaders.ACCEPT,
+        accept,
+        HttpHeaders.AUTHORIZATION,
+        TestUsers.CAMILLE.basic());
   }
 
   private String bicycle() {

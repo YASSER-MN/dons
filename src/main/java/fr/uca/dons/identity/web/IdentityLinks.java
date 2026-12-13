@@ -29,7 +29,8 @@ class IdentityLinks implements AccountLinks {
 
   @Override
   public URI ofTheProfile(UUID userId) {
-    return linkTo(methodOn(UserController.class).show(userId, null, null, null, null)).toUri();
+    return linkTo(methodOn(UserController.class).show(userId, null, null, null, null, null))
+        .toUri();
   }
 
   @Override

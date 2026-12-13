@@ -11,7 +11,10 @@ import fr.uca.dons.listing.domain.Condition;
 import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.Zone;
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.AccountLinks;
+import fr.uca.dons.shared.web.FavoriteLinks;
+import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.Representations;
 import java.time.Clock;
@@ -20,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -42,6 +46,8 @@ class ListingModelAssembler {
       Pattern.compile("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]");
 
   private final AccountLinks accountLinks;
+  private final FavoriteLinks favoriteLinks;
+  private final FavoriteState favoriteState;
   private final Instant emptyFeedUpdated;
 
   /**
@@ -49,8 +55,14 @@ class ListingModelAssembler {
    * build information: a date that changes at each request would change the tag of the page.
    */
   ListingModelAssembler(
-      AccountLinks accountLinks, ObjectProvider<BuildProperties> buildProperties, Clock clock) {
+      AccountLinks accountLinks,
+      FavoriteLinks favoriteLinks,
+      FavoriteState favoriteState,
+      ObjectProvider<BuildProperties> buildProperties,
+      Clock clock) {
     this.accountLinks = accountLinks;
+    this.favoriteLinks = favoriteLinks;
+    this.favoriteState = favoriteState;
     BuildProperties build = buildProperties.getIfAvailable();
     this.emptyFeedUpdated =
         build == null || build.getTime() == null ? clock.instant() : build.getTime();
@@ -62,14 +74,23 @@ class ListingModelAssembler {
         .toString();
   }
 
-  ListingView toView(Listing listing, boolean isDonor) {
+  ListingView toView(Listing listing, boolean isDonor, CurrentUser viewer) {
+    return toView(listing, isDonor, favoriteOf(listing, viewer));
+  }
+
+  /** A viewer who does not keep the listing gets the template that adds it. */
+  private ListingView toView(Listing listing, boolean isDonor, Optional<Favorite> favorite) {
+    boolean hasTemplates = isDonor || favorite.filter(Favorite::isOffered).isPresent();
     return new ListingView(
         pageOf(listing.id()),
-        Representations.pageAlternate(isDonor).toString(),
+        Representations.pageAlternate(hasTemplates).toString(),
         accountLinks.ofTheProfile(listing.donorId()).toString(),
         collection(),
         isDonor,
         formOf(listing.id()),
+        hasTemplates,
+        favorite.map(mine -> mine.link().getHref()).stream().toList(),
+        favorite.filter(Favorite::isKept).isPresent(),
         listing.title(),
         listing.description(),
         listing.condition().code(),
@@ -249,25 +270,63 @@ class ListingModelAssembler {
         .toLink();
   }
 
-  EntityModel<ListingView> toModel(Listing listing, boolean isDonor) {
-    ListingView view = toView(listing, isDonor);
-    Link self = Link.of(view.self(), IanaLinkRelations.SELF);
-    if (isDonor && listing.given()) {
-      self = Affordances.of(self).afford(HttpMethod.DELETE).toLink();
-    } else if (isDonor) {
+  /**
+   * Each authenticated user, the donor included, has a favourite of the listing: a link when the
+   * user keeps the listing, else a PUT template whose target is the favourite, which answers 404 to
+   * a GET until the PUT creates it.
+   */
+  EntityModel<ListingView> toModel(Listing listing, boolean isDonor, CurrentUser viewer) {
+    Optional<Favorite> favorite = favoriteOf(listing, viewer);
+    ListingView view = toView(listing, isDonor, favorite);
+    Link self =
+        withTheEditTemplates(Link.of(view.self(), IanaLinkRelations.SELF), listing, isDonor);
+    Optional<Link> offered = favorite.filter(Favorite::isOffered).map(Favorite::link);
+    if (offered.isPresent()) {
       self =
           Affordances.of(self)
               .afford(HttpMethod.PUT)
-              .withInput(InputRecordMetadata.of(ListingInput.class))
-              .withInputMediaType(MediaType.APPLICATION_JSON)
-              .andAfford(HttpMethod.DELETE)
-              .withName("delete")
+              .withTarget(offered.get())
+              .withName("favorite")
               .toLink();
     }
-    return EntityModel.of(
-        view,
-        self,
-        Link.of(view.author(), IanaLinkRelations.AUTHOR),
-        Link.of(view.collection(), IanaLinkRelations.COLLECTION));
+    EntityModel<ListingView> model =
+        EntityModel.of(
+            view,
+            self,
+            Link.of(view.author(), IanaLinkRelations.AUTHOR),
+            Link.of(view.collection(), IanaLinkRelations.COLLECTION));
+    favorite.filter(Favorite::isKept).map(Favorite::link).ifPresent(model::add);
+    return model;
+  }
+
+  private static Link withTheEditTemplates(Link self, Listing listing, boolean isDonor) {
+    if (isDonor && listing.given()) {
+      return Affordances.of(self).afford(HttpMethod.DELETE).toLink();
+    }
+    if (isDonor) {
+      return Affordances.of(self)
+          .afford(HttpMethod.PUT)
+          .withInput(InputRecordMetadata.of(ListingInput.class))
+          .withInputMediaType(MediaType.APPLICATION_JSON)
+          .andAfford(HttpMethod.DELETE)
+          .withName("delete")
+          .toLink();
+    }
+    return self;
+  }
+
+  private Optional<Favorite> favoriteOf(Listing listing, CurrentUser viewer) {
+    return Optional.ofNullable(viewer)
+        .map(user ->
+            new Favorite(
+                favoriteLinks.toTheFavorite(user.id(), listing.id()),
+                favoriteState.isFavorite(user.id(), listing.id())));
+  }
+
+  private record Favorite(Link link, boolean isKept) {
+
+    boolean isOffered() {
+      return !isKept;
+    }
   }
 }

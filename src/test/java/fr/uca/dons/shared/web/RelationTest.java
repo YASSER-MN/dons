@@ -7,6 +7,8 @@ import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -44,6 +46,57 @@ class RelationTest extends FunctionalTest {
             "<html lang=\"en\">",
             "<h1>Authenticated user</h1>",
             "<p>This link leads to the profile of the authenticated person.");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "favorites|Favoris|Ce lien mène aux favoris de la personne authentifiée, du plus récent au"
+            + " plus ancien. Seule cette personne peut le suivre.",
+        "favorite|Favori|Ce lien mène au favori que forment la personne authentifiée et cette"
+            + " annonce. Une requête PUT ajoute cette annonce aux favoris, une requête DELETE la"
+            + " retire. Seule cette personne peut le suivre."
+      })
+  @Req("T-09")
+  void documentsTheFavoriteRelationsInFrench(String rel, String title, String text) {
+    Http.Response french =
+        http.get(contract.path("relation", rel), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(french.code()).isEqualTo(200);
+    assertThat(french.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(french.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(french.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(french.body())
+        .contains("<html lang=\"fr\">", "<h1>" + title + "</h1>", "<p>" + text);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "favorites|Favourites|This link leads to the favourites of the authenticated person,"
+            + " newest first. Only that person can follow it.",
+        "favorite|Favourite|This link leads to the favourite that the authenticated person and"
+            + " this listing make. A PUT request adds this listing to the favourites, a DELETE"
+            + " request removes it. Only that person can follow it."
+      })
+  @Req({"T-09", "T-10"})
+  void documentsTheFavoriteRelationsInEnglish(String rel, String title, String text) {
+    Http.Response english =
+        http.get(
+            contract.path("relation", rel),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            "en");
+
+    assertThat(english.code()).isEqualTo(200);
+    assertThat(english.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(english.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(english.body())
+        .contains("<html lang=\"en\">", "<h1>" + title + "</h1>", "<p>" + text);
   }
 
   @Test

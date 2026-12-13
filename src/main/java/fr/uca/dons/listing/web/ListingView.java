@@ -7,8 +7,9 @@ import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.server.core.Relation;
 
 /**
- * A listing with its codes: the page turns each code into its label. The links of the JSON
- * representations state the addresses, so the body does not repeat them.
+ * A listing with its codes: the page turns each code into its label. The links stay out of the JSON
+ * body, but in the view, with the favourite of the viewer, so that the tag differs for each
+ * representation (RFC 9110, section 8.8.1).
  */
 // A registered relation (RFC 6573) keeps the HAL key free of the curie prefix.
 @Relation(collectionRelation = IanaLinkRelations.ITEM_VALUE)
@@ -19,6 +20,9 @@ record ListingView(
     @JsonIgnore String collection,
     @JsonIgnore boolean canEdit,
     @JsonIgnore String editForm,
+    @JsonIgnore boolean hasTemplates,
+    @JsonIgnore List<String> favorite,
+    @JsonIgnore boolean isFavorite,
     String title,
     String description,
     String condition,

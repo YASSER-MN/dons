@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
@@ -59,8 +60,11 @@ class CrawlTest extends FunctionalTest {
   private static final Set<Integer> LEADS_SOMEWHERE =
       Set.of(HttpStatus.UNAUTHORIZED.value(), HttpStatus.NOT_ACCEPTABLE.value());
 
-  /** The links that a crawl found, and each fetched link that led nowhere. */
-  private record Crawl(Set<URI> reached, List<String> failures) {}
+  /**
+   * The links that a crawl found and followed, the targets of templates that it found and did not
+   * follow, and each fetched link that led nowhere.
+   */
+  private record Crawl(Set<URI> reached, Set<URI> unfollowed, List<String> failures) {}
 
   @Test
   @Req({"T-09", "H-15"})
@@ -70,7 +74,8 @@ class CrawlTest extends FunctionalTest {
 
     assertThat(crawl.failures()).as("links that lead nowhere").isEmpty();
     assertThat(paths).allSatisfy(path -> assertThat(rowsOf(path)).as(path).isNotEmpty());
-    assertThat(paths.stream().flatMap(path -> rowsOf(path).stream()).distinct())
+    assertThat(paths(crawl.reached().stream()).stream().flatMap(path -> rowsOf(path).stream()))
+        .as("rows reached through followed links")
         .containsAll(contract.done().stream().map(Contract.Resource::name).toList());
   }
 
@@ -82,24 +87,26 @@ class CrawlTest extends FunctionalTest {
 
   /** Only the anonymous crawl submits templates: an empty body changes nothing. */
   private Crawl crawlAsAnonymousAndAsCamille() {
-    Crawl anonymous = crawl(this::problemType);
+    Crawl anonymous = crawl(this::refusedSubmission);
     Crawl camille =
         crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic());
     Set<URI> reached = new LinkedHashSet<>(anonymous.reached());
     reached.addAll(camille.reached());
+    Set<URI> unfollowed = new LinkedHashSet<>(anonymous.unfollowed());
+    unfollowed.addAll(camille.unfollowed());
     List<String> failures = new ArrayList<>(anonymous.failures());
     failures.addAll(camille.failures());
-    return new Crawl(reached, failures);
+    return new Crawl(reached, unfollowed, failures);
   }
 
   /**
    * Follows every link from the root, as HTML and as HAL. The submission of a POST template gives
-   * the links that its answer leads to.
+   * its target and the links that its answer leads to, or nothing when the crawl does not submit.
    */
   private Crawl crawl(Function<URI, List<URI>> submission, String... credentials) {
     URI root = URI.create(http.url(contract.path("root")));
     Deque<URI> queue = new ArrayDeque<>(List.of(root));
-    Crawl crawl = new Crawl(new LinkedHashSet<>(queue), new ArrayList<>());
+    Crawl crawl = new Crawl(new LinkedHashSet<>(queue), new LinkedHashSet<>(), new ArrayList<>());
     while (!queue.isEmpty()) {
       URI page = queue.remove();
       if (isReadable(page)) {
@@ -125,12 +132,13 @@ class CrawlTest extends FunctionalTest {
       if (answer.status().isError() && !LEADS_SOMEWHERE.contains(answer.status().value())) {
         crawl.failures().add(answer.status().value() + " " + accept + " " + page);
       }
-      links.addAll(links(page, answer, submission));
+      links.addAll(links(page, answer, submission, crawl));
     }
     return links;
   }
 
-  private List<URI> links(URI page, Http.Response answer, Function<URI, List<URI>> submission) {
+  private List<URI> links(
+      URI page, Http.Response answer, Function<URI, List<URI>> submission, Crawl crawl) {
     if (answer.status().is3xxRedirection()) {
       return List.of(page.resolve(answer.header(HttpHeaders.LOCATION)));
     }
@@ -141,7 +149,7 @@ class CrawlTest extends FunctionalTest {
       return htmlLinks(page, answer.body());
     }
     List<URI> links = halLinks(page, answer.body());
-    links.addAll(templateTargets(page, answer.body(), submission));
+    links.addAll(templateTargets(page, answer.body(), submission, crawl));
     return links;
   }
 
@@ -174,23 +182,38 @@ class CrawlTest extends FunctionalTest {
     return links;
   }
 
+  /**
+   * A template target is a resource for its method only: the favourite template of a listing
+   * targets a pair that a GET answers with 404 until the PUT creates it. A GET target is followed,
+   * and a POST target is reached when the crawl submits it; any other target is found, not
+   * followed, and does not count for the coverage of the done rows.
+   */
   private static List<URI> templateTargets(
-      URI page, String body, Function<URI, List<URI>> submission) {
+      URI page, String body, Function<URI, List<URI>> submission, Crawl crawl) {
     List<URI> targets = new ArrayList<>();
     for (Map<String, Object> form :
         JsonPath.<List<Map<String, Object>>>read(body, "$.._templates.*")) {
       if (form.get("target") instanceof String target) {
-        targets.add(page.resolve(target));
-        if ("POST".equals(form.get("method"))) {
-          targets.addAll(submission.apply(page.resolve(target)));
+        URI resolved = page.resolve(target);
+        List<URI> submitted =
+            "POST".equals(form.get("method")) ? submission.apply(resolved) : List.of();
+        if ("GET".equals(form.get("method"))) {
+          targets.add(resolved);
+        } else if (submitted.isEmpty()) {
+          crawl.unfollowed().add(resolved);
+        } else {
+          targets.addAll(submitted);
         }
       }
     }
     return targets;
   }
 
-  /** The type of a problem document is a URI that a client can dereference (RFC 9457, 3.1.1). */
-  private List<URI> problemType(URI target) {
+  /**
+   * The target is reached only when it refuses the empty body with a problem document; the type of
+   * that document is a URI that a client can dereference (RFC 9457, 3.1.1).
+   */
+  private List<URI> refusedSubmission(URI target) {
     Http.Response refused =
         http.send(
             HttpMethod.POST,
@@ -205,11 +228,18 @@ class CrawlTest extends FunctionalTest {
         .as("the refusal of " + target)
         .isTrue();
     Map<String, Object> problem = JsonPath.read(refused.body(), "$");
-    return problem.get("type") instanceof String type ? List.of(target.resolve(type)) : List.of();
+    return problem.get("type") instanceof String type
+        ? List.of(target, target.resolve(type))
+        : List.of(target);
   }
 
+  /** The paths of the followed links and of the template targets that were not followed. */
   private List<String> paths(Crawl crawl) {
-    return crawl.reached().stream()
+    return paths(Stream.concat(crawl.reached().stream(), crawl.unfollowed().stream()));
+  }
+
+  private List<String> paths(Stream<URI> links) {
+    return links
         .filter(this::isOfTheApplication)
         .map(URI::getRawPath)
         .filter(path -> !contract.isNotNegotiated(path))

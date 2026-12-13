@@ -4,6 +4,7 @@ import fr.uca.dons.identity.application.Registration;
 import fr.uca.dons.identity.application.UserService;
 import fr.uca.dons.identity.domain.User;
 import fr.uca.dons.identity.domain.UsernameTakenException;
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.Representations;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.ErrorResponseException;
@@ -95,12 +97,13 @@ class UserController {
       produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
   ResponseEntity<EntityModel<UserView>> show(
       @PathVariable UUID id,
+      @AuthenticationPrincipal CurrentUser viewer,
       Locale locale,
       NativeWebRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse response) {
     User user = users.find(id).orElseThrow(() -> new ErrorResponseException(HttpStatus.NOT_FOUND));
-    EntityModel<UserView> model = assembler.toModel(user);
+    EntityModel<UserView> model = assembler.toModel(user, viewer);
     UserView view = model.getContent();
     MediaType selected = selected(request);
     describe(response, servletRequest, locale, view, MediaType.TEXT_HTML);

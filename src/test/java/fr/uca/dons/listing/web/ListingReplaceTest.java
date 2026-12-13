@@ -148,7 +148,7 @@ class ListingReplaceTest extends FunctionalTest {
     assertThat(JsonPath.<String>read(response.body(), "$.title"))
         .isEqualTo("Chaise pliante, réponse avec ses formulaires");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
-        .containsOnlyKeys("default", "delete");
+        .containsOnlyKeys("default", "delete", "favorite");
   }
 
   @Test
@@ -180,7 +180,7 @@ class ListingReplaceTest extends FunctionalTest {
    */
   @Test
   @Req({"F-13", "T-09"})
-  void returnsOnlyTheDeleteTemplateWhenThePutMarksTheListingGiven() {
+  void returnsTheDeleteAndTheFavoriteTemplatesWhenThePutMarksTheListingGiven() {
     String toGive = contract.path("listing", TestListings.HAL_FORMS_TO_GIVE_BY_PUT_ID);
 
     Http.Response response =
@@ -207,9 +207,11 @@ class ListingReplaceTest extends FunctionalTest {
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(JsonPath.<Boolean>read(response.body(), "$.given")).isTrue();
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
-        .containsOnlyKeys("default");
+        .containsOnlyKeys("default", "favorite");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates.default"))
         .containsOnly(Map.entry("method", "DELETE"), Map.entry("properties", List.of()));
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.favorite.method"))
+        .isEqualTo("PUT");
   }
 
   static Stream<Arguments> brokenRules() {

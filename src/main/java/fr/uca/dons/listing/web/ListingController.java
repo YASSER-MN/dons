@@ -80,12 +80,14 @@ class ListingController {
       HttpServletRequest servletRequest,
       HttpServletResponse response) {
     Listing listing = lookUp(() -> listings.find(id));
-    ListingView view = assembler.toView(listing, isDonor(user, listing));
+    ListingView view = assembler.toView(listing, isDonor(user, listing), user);
     RepresentationHeaders.describe(
         servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
-    if (request.checkNotModified(
+    if (isNotModified(
+        request,
         validators.weak(listing.version(), view, MediaType.TEXT_HTML, locale),
-        listing.updatedAt().toEpochMilli())) {
+        listing,
+        user)) {
       return null;
     }
     return new ModelAndView("listing/show", Map.of("page", view));
@@ -107,10 +109,10 @@ class ListingController {
       HttpServletResponse response)
       throws HttpMediaTypeNotAcceptableException {
     Listing listing = lookUp(() -> listings.find(id));
-    boolean isDonor = isDonor(user, listing);
-    EntityModel<ListingView> model = assembler.toModel(listing, isDonor);
+    EntityModel<ListingView> model = assembler.toModel(listing, isDonor(user, listing), user);
+    boolean hasTemplates = model.getContent().hasTemplates();
     MediaType selected =
-        representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
+        representations.selectBeside(request, hasTemplates, List.of(MediaType.TEXT_HTML));
     RepresentationHeaders.describe(
         servletRequest,
         response,
@@ -118,9 +120,11 @@ class ListingController {
         model.getContent().self(),
         MediaType.TEXT_HTML_VALUE,
         CACHE_POLICY);
-    if (request.checkNotModified(
+    if (isNotModified(
+        request,
         validators.strong(listing.version(), model.getContent(), selected, locale),
-        listing.updatedAt().toEpochMilli())) {
+        listing,
+        user)) {
       return null;
     }
     return ResponseEntity.ok().contentType(selected).body(model);
@@ -154,7 +158,7 @@ class ListingController {
     Validators.requireMatch(requestHeaders, listing.version(), listing.updatedAt());
     inputValidation.requireValid(input, request);
     EntityModel<ListingView> model =
-        assembler.toModel(listings.edit(listing, input.toChanges()), isDonor);
+        assembler.toModel(listings.edit(listing, input.toChanges()), isDonor, user);
     ListingView view = model.getContent();
     return ResponseEntity.ok()
         .contentType(selected)
@@ -197,7 +201,7 @@ class ListingController {
     ListingInput input = patched(listing, mergePatch);
     inputValidation.requireValid(input, request);
     Listing saved = listings.edit(listing, input.toChanges());
-    EntityModel<ListingView> model = assembler.toModel(saved, isDonor);
+    EntityModel<ListingView> model = assembler.toModel(saved, isDonor, user);
     ListingView view = model.getContent();
     return ResponseEntity.ok()
         .contentType(selected)
@@ -230,6 +234,18 @@ class ListingController {
     Validators.requireMatch(requestHeaders, listing.version(), listing.updatedAt());
     listings.delete(listing);
     return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+  }
+
+  /**
+   * A favourite added or removed changes what an authenticated viewer sees but not the date of the
+   * listing, so that viewer gets no Last-Modified: checkNotModified(String) checks no date and sets
+   * no Last-Modified.
+   */
+  private static boolean isNotModified(
+      NativeWebRequest request, String tag, Listing listing, CurrentUser user) {
+    return user == null
+        ? request.checkNotModified(tag, listing.updatedAt().toEpochMilli())
+        : request.checkNotModified(tag);
   }
 
   private static boolean isDonor(CurrentUser user, Listing listing) {

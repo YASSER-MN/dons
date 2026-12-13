@@ -21,7 +21,8 @@ class MeController {
     return ResponseEntity.status(HttpStatus.TEMPORARY_REDIRECT)
         .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
         .location(
-            linkTo(methodOn(UserController.class).show(user.id(), null, null, null, null)).toUri())
+            linkTo(methodOn(UserController.class).show(user.id(), null, null, null, null, null))
+                .toUri())
         .build();
   }
 }

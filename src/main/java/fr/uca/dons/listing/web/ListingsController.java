@@ -92,7 +92,9 @@ class ListingsController {
         assembler.toSearchView(
             criteria,
             page,
-            page.listings().stream().map(listing -> assembler.toView(listing, false)).toList(),
+            page.listings().stream()
+                .map(listing -> assembler.toView(listing, false, null))
+                .toList(),
             user != null);
     RepresentationHeaders.describe(
         servletRequest, response, locale, view.self(), view.alternateType(), CACHE_POLICY);
@@ -153,7 +155,7 @@ class ListingsController {
     SearchCriteria criteria = SearchParameters.ofApi(query);
     ResultPage page = find(criteria);
     List<EntityModel<ListingView>> items =
-        page.listings().stream().map(listing -> assembler.toModel(listing, false)).toList();
+        page.listings().stream().map(listing -> assembler.toModel(listing, false, null)).toList();
     ListingSearchView view =
         assembler.toSearchView(
             criteria, page, items.stream().map(EntityModel::getContent).toList(), canPublish);
@@ -195,7 +197,7 @@ class ListingsController {
         representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
     inputValidation.requireValid(input, request);
     Listing published = listings.publish(donor, input.toPublication());
-    EntityModel<ListingView> model = assembler.toModel(published, isDonor);
+    EntityModel<ListingView> model = assembler.toModel(published, isDonor, donor);
     ListingView view = model.getContent();
     return ResponseEntity.created(URI.create(view.self()))
         .contentType(selected)

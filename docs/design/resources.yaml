@@ -160,7 +160,7 @@ resources:
     owner: the donor of the listing
     cache: {anonymous: "public, max-age=60, s-maxage=60", authenticated: "private, no-cache"}
     etag: *item
-    templates: owner
+    templates: user
     preconditions: required
     statuses: [200, 204, 304, 400, 401, 403, 404, 405, 406, 409, 410, 412, 415, 422, 428]
     status: done
@@ -264,7 +264,7 @@ resources:
   - name: favorites
     path: /users/{id}/favorites
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: owner
     owner: the user in the path
     cache: *private
@@ -276,14 +276,15 @@ resources:
     path: /users/{id}/favorites/{listingId}
     methods: [GET, HEAD, PUT, DELETE]
     media: *api
-    consumes: {PUT: none, DELETE: none}
+    # PUT takes no body, or an application/json body that it ignores; any other body type gets 415.
+    consumes: {PUT: application/json, DELETE: none}
     auth: owner
     owner: the user in the path
     cache: *private
     etag: *none
     preconditions: none
-    statuses: [200, 201, 204, 401, 404, 406]
-    status: planned
+    statuses: [200, 201, 204, 303, 401, 404, 406, 415]
+    status: done
 
   - name: favorite-form
     path: /users/{id}/favorites/{listingId}/form

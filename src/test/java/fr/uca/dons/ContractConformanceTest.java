@@ -205,6 +205,9 @@ class ContractConformanceTest extends FunctionalTest {
   void returnsAStatusOfTheContractWhenNoHandlerGivesTheAcceptedType() {
     for (Resource resource : contract.done()) {
       for (HttpMethod method : resource.methods()) {
+        if (succeedsWithoutContent(resource, method)) {
+          continue;
+        }
         MediaType contentType = resource.consumes().get(method);
         // An empty object and an empty form hold no field: they create nothing.
         Http.Response response =
@@ -238,6 +241,44 @@ class ContractConformanceTest extends FunctionalTest {
         }
       }
     }
+  }
+
+  /**
+   * A 204 sends no representation, so Accept has nothing to select and 406 does not apply (RFC 9110
+   * sections 12.5.1 and 15.5.7).
+   */
+  @Test
+  @Req("H-05")
+  void returns204WithNoContentWhenTheSuccessHasNoContentAndNoHandlerGivesTheAcceptedType() {
+    List<Resource> withoutContent =
+        contract.done().stream()
+            .filter(resource ->
+                resource.methods().stream()
+                    .anyMatch(method -> succeedsWithoutContent(resource, method)))
+            .toList();
+    assertThat(withoutContent).isNotEmpty();
+    for (Resource resource : withoutContent) {
+      Http.Response response =
+          http.send(
+              HttpMethod.DELETE,
+              contract.absentExamplePath(resource),
+              null,
+              withOwnerCredentials(true, HttpHeaders.ACCEPT, NOT_OFFERED));
+
+      assertThat(response.code()).as("DELETE %s", resource.name()).isEqualTo(204);
+      assertThat(response.headerValues(HttpHeaders.CONTENT_TYPE))
+          .as("Content-Type of DELETE %s", resource.name())
+          .isEmpty();
+      assertThat(response.body()).as("body of DELETE %s", resource.name()).isEmpty();
+    }
+  }
+
+  /**
+   * A DELETE answers 204 on success. A row that requires a precondition answers 428 first to a
+   * request that sends none.
+   */
+  private static boolean succeedsWithoutContent(Resource resource, HttpMethod method) {
+    return method.equals(HttpMethod.DELETE) && !resource.preconditionsRequired();
   }
 
   @Test

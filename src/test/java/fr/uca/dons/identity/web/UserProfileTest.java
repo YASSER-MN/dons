@@ -270,6 +270,72 @@ class UserProfileTest extends FunctionalTest {
         .containsExactly("private, no-cache");
   }
 
+  @Test
+  @Req("F-10")
+  void linksTheFavoritesForTheOwner() {
+    Http.Response response =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:favorites'].href"))
+        .isEqualTo(http.url(contract.path("favorites", TestUsers.CAMILLE_ID)));
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+        .containsOnlyKeys("displayName", "registeredAt", "_links");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @Req("F-10")
+  void linksNoFavoritesForAnyoneButTheOwner(boolean asAnotherUser) {
+    Http.Response response =
+        !asAnotherUser
+            ? http.get(profile(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE)
+            : http.get(
+                profile(),
+                HttpHeaders.ACCEPT,
+                MediaTypes.HAL_JSON_VALUE,
+                HttpHeaders.AUTHORIZATION,
+                TestUsers.DOMINIQUE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
+        .containsOnlyKeys("self");
+  }
+
+  /** The two bodies differ by a link, and a strong tag names one sequence of bytes. */
+  @Test
+  @Req("H-07")
+  void returnsAnotherTagForTheOwnerThanForAnotherUser() {
+    Http.Response owner =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+    Http.Response other =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.DOMINIQUE.basic());
+
+    assertThat(owner.code()).isEqualTo(200);
+    assertThat(other.code()).isEqualTo(200);
+    assertThat(owner.header(HttpHeaders.ETAG)).startsWith("\"");
+    assertThat(other.header(HttpHeaders.ETAG)).startsWith("\"");
+    assertThat(owner.header(HttpHeaders.ETAG)).isNotEqualTo(other.header(HttpHeaders.ETAG));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {BROWSER_ACCEPT, "application/hal+json"})
   @Req("T-04")
