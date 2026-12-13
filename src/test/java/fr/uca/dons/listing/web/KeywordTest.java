@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -179,6 +181,34 @@ class KeywordTest extends FunctionalTest {
     assertThat(browser.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(browser.headerValues(HttpHeaders.ETAG)).isEmpty();
     assertThat(browser.body()).contains("<h1>Non trouvé</h1>");
+  }
+
+  /** A cursor outside the slug rule, or two cursors, is no position in the list. */
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = {"after=Velo", "before=a_b", "after=pin&before=velo"})
+  @Req("H-13")
+  void returns400WhenTheCursorQueryIsMalformed(String query) {
+    String page =
+        UriComponentsBuilder.fromPath(contract.path("keywords"))
+            .query(query)
+            .encode()
+            .toUriString();
+
+    Http.Response api = http.get(page, HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
+    Http.Response browser = http.get(page, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(api.code()).isEqualTo(400);
+    assertThat(api.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON)).isTrue();
+    assertThat(api.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(api.headerValues(HttpHeaders.ETAG)).isEmpty();
+    assertThat(JsonPath.<Integer>read(api.body(), "$.status")).isEqualTo(400);
+    assertThat(JsonPath.<String>read(api.body(), "$.title")).isEqualTo("Requête incorrecte");
+
+    assertThat(browser.code()).isEqualTo(400);
+    assertThat(browser.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(browser.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(browser.headerValues(HttpHeaders.ETAG)).isEmpty();
+    assertThat(browser.body()).contains("<h1>Requête incorrecte</h1>");
   }
 
   @Test

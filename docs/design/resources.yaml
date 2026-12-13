@@ -180,7 +180,7 @@ resources:
   # Vocabularies
 
   - name: keywords
-    path: /keywords
+    path: /keywords{?after,before}
     methods: [GET, HEAD]
     media: *hal-page
     auth: public
@@ -262,7 +262,7 @@ resources:
   # Favourites
 
   - name: favorites
-    path: /users/{id}/favorites
+    path: /users/{id}/favorites{?after,before}
     methods: [GET, HEAD]
     media: *hal-page
     auth: owner

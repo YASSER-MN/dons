@@ -46,7 +46,8 @@ class ConditionController {
   @GetMapping(produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
   ResponseEntity<CollectionModel<EntityModel<CodeView>>> list(
       Locale locale, NativeWebRequest request) {
-    return resources.list(codes(locale), VocabularyResources.CODES_POLICY, locale, request);
+    return resources.list(
+        codes(locale), List.of(), VocabularyResources.CODES_POLICY, locale, request);
   }
 
   @GetMapping(path = "/{code:" + PathPatterns.WORD_CODE + "}", produces = MediaType.TEXT_HTML_VALUE)

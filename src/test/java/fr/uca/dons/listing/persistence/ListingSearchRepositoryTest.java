@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import fr.uca.dons.listing.application.Cursor;
-import fr.uca.dons.listing.application.Cursor.Direction;
+import fr.uca.dons.listing.application.KeywordCursor;
+import fr.uca.dons.listing.application.KeywordPage;
 import fr.uca.dons.listing.application.ListingSearch;
 import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
@@ -13,6 +14,7 @@ import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Keywords;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.Zone;
+import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -47,6 +49,8 @@ class ListingSearchRepositoryTest {
 
   private static final SearchCriteria NO_CRITERION =
       new SearchCriteria(null, null, null, null, List.of(), null);
+
+  private static final int KEYWORD_PAGE_SIZE = 2;
 
   private static final Instant TIE_PUBLISHED_AT = Instant.parse("2026-06-01T09:00:00Z");
 
@@ -224,11 +228,13 @@ class ListingSearchRepositoryTest {
   @ParameterizedTest(name = "{0}, pages of {1}")
   @CsvSource({"AFTER, 1", "AFTER, 3", "BEFORE, 1", "BEFORE, 3"})
   @Req({"F-05", "H-15"})
-  void readsThePagesAfterAndBeforeACursorWithoutGapOrRepeat(Direction direction, int size) {
+  void readsThePagesAfterAndBeforeACursorWithoutGapOrRepeat(PageDirection direction, int size) {
     List<Listing> every = search.find(NO_CRITERION, EVERY_ROW).listings();
 
     List<Listing> read =
-        direction == Direction.AFTER ? readForwards(size) : readBackwards(every.getLast(), size);
+        direction == PageDirection.AFTER
+            ? readForwards(size)
+            : readBackwards(every.getLast(), size);
 
     assertThat(read).isEqualTo(every);
   }
@@ -239,7 +245,7 @@ class ListingSearchRepositoryTest {
     assertThat(page.hasPrevious()).isFalse();
     read.addAll(page.listings());
     while (page.hasNext()) {
-      Cursor cursor = new Cursor(page.listings().getLast().id(), Direction.AFTER);
+      Cursor cursor = new Cursor(page.listings().getLast().id(), PageDirection.AFTER);
       page = search.find(withCursor(cursor), size);
       assertThat(page.hasPrevious()).isTrue();
       read.addAll(page.listings());
@@ -249,13 +255,85 @@ class ListingSearchRepositoryTest {
 
   private List<Listing> readBackwards(Listing last, int size) {
     List<Listing> read = new ArrayList<>(List.of(last));
-    Cursor cursor = new Cursor(last.id(), Direction.BEFORE);
+    Cursor cursor = new Cursor(last.id(), PageDirection.BEFORE);
     ResultPage page;
     do {
       page = search.find(withCursor(cursor), size);
       assertThat(page.hasNext()).isTrue();
       read.addAll(0, page.listings());
-      cursor = new Cursor(page.listings().getFirst().id(), Direction.BEFORE);
+      cursor = new Cursor(page.listings().getFirst().id(), PageDirection.BEFORE);
+    } while (page.hasPrevious());
+    return read;
+  }
+
+  /**
+   * Pages of two keywords put each pair of neighbours on a boundary of one of the two readings. The
+   * keywords of the tie rows are named because no test writes those rows.
+   */
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({"AFTER", "BEFORE"})
+  void readsTheKeywordPagesAfterAndBeforeACursorWithoutGapOrRepeat(PageDirection direction) {
+    List<String> every = search.keywords(null, EVERY_ROW).keywords();
+
+    List<String> read =
+        direction == PageDirection.AFTER
+            ? readKeywordsForwards(KEYWORD_PAGE_SIZE)
+            : readKeywordsBackwards(every.getLast(), KEYWORD_PAGE_SIZE);
+
+    assertThat(every).contains("jardin", "metal").isSorted().doesNotHaveDuplicates();
+    assertThat(read).isEqualTo(every);
+  }
+
+  @Test
+  void tellsWhetherKeywordsFollowAndPrecedeThePage() {
+    List<String> every = search.keywords(null, EVERY_ROW).keywords();
+    KeywordCursor afterSecond = new KeywordCursor(every.get(1), PageDirection.AFTER);
+    KeywordCursor beforeThird = new KeywordCursor(every.get(2), PageDirection.BEFORE);
+    KeywordCursor afterThirdFromTheEnd =
+        new KeywordCursor(every.get(every.size() - 3), PageDirection.AFTER);
+
+    assertThat(every).contains("jardin", "metal").isSorted().doesNotHaveDuplicates();
+    assertThat(search.keywords(afterSecond, KEYWORD_PAGE_SIZE))
+        .isEqualTo(new KeywordPage(every.subList(2, 4), true, true));
+    assertThat(search.keywords(beforeThird, KEYWORD_PAGE_SIZE))
+        .isEqualTo(new KeywordPage(every.subList(0, 2), true, false));
+    assertThat(search.keywords(afterThirdFromTheEnd, KEYWORD_PAGE_SIZE))
+        .isEqualTo(new KeywordPage(every.subList(every.size() - 2, every.size()), false, true));
+  }
+
+  /** A keyword whose last listing was deleted is still a cursor in a link that a client holds. */
+  @Test
+  void startsAfterAKeywordThatNoListingCarries() {
+    List<String> every = search.keywords(null, EVERY_ROW).keywords();
+    KeywordCursor afterUnknown = new KeywordCursor("fauteuil", PageDirection.AFTER);
+
+    KeywordPage page = search.keywords(afterUnknown, KEYWORD_PAGE_SIZE);
+
+    assertThat(every).doesNotContain("fauteuil").contains("chaise", "jardin");
+    assertThat(page.keywords()).containsExactly("jardin", "metal");
+    assertThat(page.hasPrevious()).isTrue();
+  }
+
+  private List<String> readKeywordsForwards(int size) {
+    List<String> read = new ArrayList<>();
+    KeywordPage page = search.keywords(null, size);
+    read.addAll(page.keywords());
+    while (page.hasNext()) {
+      page =
+          search.keywords(new KeywordCursor(page.keywords().getLast(), PageDirection.AFTER), size);
+      read.addAll(page.keywords());
+    }
+    return read;
+  }
+
+  private List<String> readKeywordsBackwards(String last, int size) {
+    List<String> read = new ArrayList<>(List.of(last));
+    KeywordCursor cursor = new KeywordCursor(last, PageDirection.BEFORE);
+    KeywordPage page;
+    do {
+      page = search.keywords(cursor, size);
+      read.addAll(0, page.keywords());
+      cursor = new KeywordCursor(page.keywords().getFirst(), PageDirection.BEFORE);
     } while (page.hasPrevious());
     return read;
   }

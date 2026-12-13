@@ -8,6 +8,7 @@ import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.ListingLinks;
+import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.Validators;
@@ -46,8 +47,6 @@ class ListingsController {
 
   // An extension relation (RFC 8288, section 2.1.2): the curie of the site gives it its prefix.
   static final String NAME = "listings";
-
-  private static final int PAGE_SIZE = 20;
 
   /** The listings change with each publication; the keywords too, so they share this policy. */
   static final String CACHE_POLICY = "public, max-age=30, s-maxage=60, stale-while-revalidate=30";
@@ -182,8 +181,7 @@ class ListingsController {
     List<Link> links =
         new ArrayList<>(
             List.of(canPublish ? ListingModelAssembler.withTheCreateTemplate(self) : self));
-    view.next().forEach(next -> links.add(Link.of(next, IanaLinkRelations.NEXT)));
-    view.prev().forEach(prev -> links.add(Link.of(prev, IanaLinkRelations.PREV)));
+    links.addAll(view.pagination().links());
     links.add(searchLinks.toTheSearch());
     return ResponseEntity.ok().contentType(selected).body(CollectionModel.of(items, links));
   }
@@ -222,6 +220,6 @@ class ListingsController {
   }
 
   private ResultPage find(SearchCriteria criteria) {
-    return listings.search(criteria, PAGE_SIZE).orElseThrow(SearchParameters::invalid);
+    return listings.search(criteria, Pagination.PAGE_SIZE).orElseThrow(SearchParameters::invalid);
   }
 }

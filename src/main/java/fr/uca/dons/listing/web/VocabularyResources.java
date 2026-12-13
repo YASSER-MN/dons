@@ -73,7 +73,11 @@ class VocabularyResources {
   }
 
   <E extends VocabularyView> ResponseEntity<CollectionModel<EntityModel<E>>> list(
-      VocabularyListView<E> view, String anonymousPolicy, Locale locale, NativeWebRequest request) {
+      VocabularyListView<E> view,
+      List<Link> pageLinks,
+      String anonymousPolicy,
+      Locale locale,
+      NativeWebRequest request) {
     MediaType selected = selected(request);
     describe(request, locale, view.self(), MediaType.TEXT_HTML, anonymousPolicy);
     if (request.checkNotModified(validators.weak(VERSION, view, selected, locale))) {
@@ -83,7 +87,7 @@ class VocabularyResources {
         view.items().stream().map(item -> EntityModel.of(item, Link.of(item.self()))).toList();
     return ResponseEntity.ok()
         .contentType(selected)
-        .body(CollectionModel.of(items, Link.of(view.self())));
+        .body(CollectionModel.of(items, Link.of(view.self())).add(pageLinks));
   }
 
   <V extends VocabularyItemView> ResponseEntity<EntityModel<V>> item(

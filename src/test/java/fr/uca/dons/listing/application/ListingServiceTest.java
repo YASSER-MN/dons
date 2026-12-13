@@ -46,7 +46,7 @@ class ListingServiceTest {
     }
 
     @Override
-    public List<String> keywords() {
+    public KeywordPage keywords(KeywordCursor cursor, int size) {
       throw new AssertionError("A publication does not search.");
     }
 

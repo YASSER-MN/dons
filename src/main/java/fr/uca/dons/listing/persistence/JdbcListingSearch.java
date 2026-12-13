@@ -1,7 +1,8 @@
 package fr.uca.dons.listing.persistence;
 
 import fr.uca.dons.listing.application.Cursor;
-import fr.uca.dons.listing.application.Cursor.Direction;
+import fr.uca.dons.listing.application.KeywordCursor;
+import fr.uca.dons.listing.application.KeywordPage;
 import fr.uca.dons.listing.application.ListingSearch;
 import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
@@ -10,12 +11,13 @@ import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Keywords;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.Zone;
+import fr.uca.dons.shared.KeysetPage;
+import fr.uca.dons.shared.PageDirection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,38 +39,75 @@ class JdbcListingSearch implements ListingSearch {
   public ResultPage find(SearchCriteria criteria, int size) {
     Filter filter = filter(criteria);
     Cursor cursor = criteria.cursor();
-    Direction direction = cursor == null ? Direction.AFTER : cursor.direction();
-    boolean backwards = direction == Direction.BEFORE;
-    List<StoredListing> rows = rows(filter, cursor, direction, size);
-    boolean moreInReadingOrder = rows.size() > size;
-    List<StoredListing> page = new ArrayList<>(rows.subList(0, Math.min(size, rows.size())));
-    if (backwards) {
-      Collections.reverse(page);
-    }
-    // An empty page has no edge to link from, so it has no link on that side either.
-    boolean moreOnTheOtherSide =
-        cursor != null && !page.isEmpty() && existsOnTheOtherSide(filter, page, direction);
-    Map<UUID, List<String>> keywords = keywordsOf(page);
+    PageDirection direction = cursor == null ? PageDirection.AFTER : cursor.direction();
+    KeysetPage<StoredListing> page =
+        KeysetPage.of(
+            rows(filter, cursor, direction, size),
+            size,
+            cursor != null,
+            direction,
+            edge -> existsOnTheOtherSide(filter, edge, direction));
+    Map<UUID, List<String>> keywords = keywordsOf(page.items());
     List<Listing> listings =
-        page.stream()
+        page.items().stream()
             .map(row -> row.withKeywords(keywords.getOrDefault(row.id(), List.of())))
             .toList();
-    return backwards
-        ? new ResultPage(listings, moreOnTheOtherSide, moreInReadingOrder)
-        : new ResultPage(listings, moreInReadingOrder, moreOnTheOtherSide);
+    return new ResultPage(listings, page.hasNext(), page.hasPrevious());
   }
 
   @Override
-  public List<String> keywords() {
+  public KeywordPage keywords(KeywordCursor cursor, int size) {
+    PageDirection direction = cursor == null ? PageDirection.AFTER : cursor.direction();
+    boolean backwards = direction == PageDirection.BEFORE;
+    KeysetPage<String> page =
+        KeysetPage.of(
+            keywordRows(cursor, backwards, size),
+            size,
+            cursor != null,
+            direction,
+            edge -> keywordOnTheOtherSide(edge, backwards));
+    return new KeywordPage(page.items(), page.hasNext(), page.hasPrevious());
+  }
+
+  private boolean keywordOnTheOtherSide(List<String> page, boolean backwards) {
+    String edge = backwards ? "k.keyword > :edge" : "k.keyword < :edge";
     return jdbc.sql(
             """
-            SELECT DISTINCT k.keyword
-            FROM listing_keywords k JOIN listings l ON l.id = k.listing_id
-            WHERE l.deleted_at IS NULL
-            ORDER BY k.keyword
-            """)
-        .query(String.class)
-        .list();
+            SELECT EXISTS (
+              SELECT 1
+              FROM listing_keywords k JOIN listings l ON l.id = k.listing_id
+              WHERE l.deleted_at IS NULL AND \
+            """
+                + edge
+                + ")")
+        .param("edge", backwards ? page.getLast() : page.getFirst())
+        .query(Boolean.class)
+        .single();
+  }
+
+  /** One row more than the page, so that the extra row tells whether a page follows. */
+  private List<String> keywordRows(KeywordCursor cursor, boolean backwards, int size) {
+    String edge = "";
+    if (cursor != null) {
+      edge = backwards ? " AND k.keyword < :edge" : " AND k.keyword > :edge";
+    }
+    String order = backwards ? "DESC" : "ASC";
+    JdbcClient.StatementSpec statement =
+        jdbc.sql(
+                """
+                SELECT DISTINCT k.keyword
+                FROM listing_keywords k JOIN listings l ON l.id = k.listing_id
+                WHERE l.deleted_at IS NULL\
+                """
+                    + edge
+                    + " ORDER BY k.keyword "
+                    + order
+                    + " LIMIT :limit")
+            .param("limit", size + 1);
+    if (cursor != null) {
+      statement = statement.param("edge", cursor.keyword());
+    }
+    return statement.query(String.class).list();
   }
 
   @Override
@@ -86,8 +125,9 @@ class JdbcListingSearch implements ListingSearch {
   }
 
   /** One row more than the page, so that the extra row tells whether a page follows. */
-  private List<StoredListing> rows(Filter filter, Cursor cursor, Direction direction, int size) {
-    boolean backwards = direction == Direction.BEFORE;
+  private List<StoredListing> rows(
+      Filter filter, Cursor cursor, PageDirection direction, int size) {
+    boolean backwards = direction == PageDirection.BEFORE;
     Map<String, Object> parameters = new HashMap<>(filter.parameters());
     parameters.put("limit", size + 1);
     String clause = filter.clause();
@@ -113,8 +153,8 @@ class JdbcListingSearch implements ListingSearch {
   }
 
   private boolean existsOnTheOtherSide(
-      Filter filter, List<StoredListing> page, Direction direction) {
-    boolean backwards = direction == Direction.BEFORE;
+      Filter filter, List<StoredListing> page, PageDirection direction) {
+    boolean backwards = direction == PageDirection.BEFORE;
     Map<String, Object> parameters = new HashMap<>(filter.parameters());
     parameters.put("edge", backwards ? page.getLast().id() : page.getFirst().id());
     return jdbc.sql(

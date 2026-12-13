@@ -3,7 +3,9 @@ package fr.uca.dons.social.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.FavoriteLinks;
+import fr.uca.dons.social.application.FavoriteCursor;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
@@ -27,7 +29,25 @@ class SocialLinks implements FavoriteLinks {
   }
 
   static String favoritesOf(UUID userId) {
-    return linkTo(FavoritesController.class, userId).toUri().toString();
+    return favoritesOf(userId, null);
+  }
+
+  /**
+   * An absent cursor adds no query parameter, so the first page is the collection itself. The HTML
+   * handler shares the path of the HAL one and, unlike it, declares no checked exception.
+   */
+  static String favoritesOf(UUID userId, FavoriteCursor cursor) {
+    String after = null;
+    String before = null;
+    if (cursor != null && cursor.direction() == PageDirection.AFTER) {
+      after = FavoriteCursorToken.write(cursor);
+    } else if (cursor != null) {
+      before = FavoriteCursorToken.write(cursor);
+    }
+    return linkTo(
+            methodOn(FavoritesController.class).page(userId, after, before, null, null, null, null))
+        .toUri()
+        .toString();
   }
 
   static String favoriteFormOf(UUID userId, UUID listingId) {

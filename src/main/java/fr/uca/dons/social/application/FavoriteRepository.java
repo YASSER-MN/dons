@@ -2,8 +2,6 @@ package fr.uca.dons.social.application;
 
 import fr.uca.dons.social.domain.Favorite;
 import fr.uca.dons.social.domain.FavoriteChoice;
-import fr.uca.dons.social.domain.ListedFavorite;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +21,9 @@ public interface FavoriteRepository {
 
   void remove(UUID userId, UUID listingId);
 
-  /** The favourites of the user whose listing is not deleted, newest first. */
-  List<ListedFavorite> list(UUID userId);
+  /**
+   * One page of the favourites of the user whose listing is not deleted, newest first, after or
+   * before the cursor, or the first page when the cursor is null.
+   */
+  FavoritePage list(UUID userId, FavoriteCursor cursor, int size);
 }

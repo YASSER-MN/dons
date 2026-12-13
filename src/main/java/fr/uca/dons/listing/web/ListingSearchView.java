@@ -1,11 +1,12 @@
 package fr.uca.dons.listing.web;
 
 import fr.uca.dons.listing.web.ListingFormView.Choice;
+import fr.uca.dons.shared.web.Pagination;
 import java.util.List;
 
 /**
- * {@code next}, {@code prev} and {@code createForm} are lists of one address or none, so that the
- * template shows a link with a section and no logic.
+ * {@code createForm} is a list of one address or none, so that the template shows a link with a
+ * section and no logic.
  */
 record ListingSearchView(
     String self,
@@ -19,8 +20,7 @@ record ListingSearchView(
     List<Choice> deliveries,
     String keywords,
     List<ListingView> listings,
-    List<String> next,
-    List<String> prev,
+    Pagination pagination,
     List<String> createForm) {
 
   ListingSearchView {
@@ -28,8 +28,6 @@ record ListingSearchView(
     conditions = List.copyOf(conditions);
     deliveries = List.copyOf(deliveries);
     listings = List.copyOf(listings);
-    next = List.copyOf(next);
-    prev = List.copyOf(prev);
     createForm = List.copyOf(createForm);
   }
 }

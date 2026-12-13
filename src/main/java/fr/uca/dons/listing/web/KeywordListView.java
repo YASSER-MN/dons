@@ -1,9 +1,10 @@
 package fr.uca.dons.listing.web;
 
+import fr.uca.dons.shared.web.Pagination;
 import java.util.List;
 
-/** The keywords of the live listings, in alphabetical order. */
-record KeywordListView(String self, List<KeywordView> items)
+/** One page of the keywords of the live listings, in alphabetical order. */
+record KeywordListView(String self, Pagination pagination, List<KeywordView> items)
     implements VocabularyListView<KeywordView> {
 
   KeywordListView {

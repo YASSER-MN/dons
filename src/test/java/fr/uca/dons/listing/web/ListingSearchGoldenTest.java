@@ -4,6 +4,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import fr.uca.dons.listing.web.ListingFormView.Choice;
 import fr.uca.dons.shared.web.GoldenPages;
+import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
@@ -54,8 +55,9 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 List.of(
                     listing(FIRST, "Chaise de l'atelier", "63", "good", false),
                     listing(SECOND, "Chaise <b>pliante</b> & tabouret", "63", "good", true)),
-                List.of(search(TEXT).queryParam("after", SECOND).toUriString()),
-                List.of(search(TEXT).queryParam("before", FIRST).toUriString()),
+                Pagination.of(
+                    List.of(search(TEXT).queryParam("before", FIRST).toUriString()),
+                    List.of(search(TEXT).queryParam("after", SECOND).toUriString())),
                 List.of(PATHS.path("listing-create-form")))),
         arguments(
             "listing-search-empty",
@@ -71,8 +73,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 deliveries(""),
                 "",
                 List.of(),
-                List.of(),
-                List.of(),
+                Pagination.of(List.of(), List.of()),
                 List.of())));
   }
 

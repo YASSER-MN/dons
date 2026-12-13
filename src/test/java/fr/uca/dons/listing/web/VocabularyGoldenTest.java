@@ -3,6 +3,7 @@ package fr.uca.dons.listing.web;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import fr.uca.dons.shared.web.GoldenPages;
+import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
@@ -74,6 +75,7 @@ class VocabularyGoldenTest extends FunctionalTest {
             "listing/keywords",
             new KeywordListView(
                 PATHS.path("keywords"),
+                Pagination.of(List.of(), List.of()),
                 List.of(
                     new KeywordView(PATHS.path("keyword", "jardin"), "jardin"),
                     new KeywordView(PATHS.path("keyword", "velo"), "velo")))),

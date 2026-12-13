@@ -10,15 +10,24 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestFavorites;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.web.util.UriComponentsBuilder;
 
 class FavoritesApiTest extends FunctionalTest {
 
@@ -78,6 +87,53 @@ class FavoritesApiTest extends FunctionalTest {
 
     assertRefused(refused, MediaType.APPLICATION_JSON_VALUE, 404, "Non trouvé");
     assertThat(refused.body()).doesNotContain("Pull 100% laine", "Pot de fleur");
+  }
+
+  /**
+   * The query is percent-encoded, so the server reads the cursor itself and no syntax filter
+   * refuses it first. Dominique reads the list of Camille: the 400 comes before the owner check.
+   */
+  @ParameterizedTest(name = "{0} {1} {2}")
+  @MethodSource("malformedCursorQueries")
+  @Req("H-13")
+  void returns400WhenTheCursorQueryIsMalformed(
+      TestUsers.Account account, String query, String accept) {
+    String path =
+        UriComponentsBuilder.fromPath(contract.path("favorites", TestUsers.CAMILLE_ID))
+            .query(query)
+            .encode()
+            .toUriString();
+
+    Http.Response refused =
+        http.get(path, HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, account.basic());
+
+    assertRefused(refused, accept, 400, "Requête incorrecte");
+    assertThat(refused.body()).doesNotContain("Pull 100% laine", "Pot de fleur");
+  }
+
+  static Stream<Arguments> malformedCursorQueries() {
+    List<Arguments> cases = new ArrayList<>();
+    for (String accept : List.of(MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT)) {
+      cases.add(Arguments.of(Named.of("Camille", TestUsers.CAMILLE), "after=%%%", accept));
+      // The Base64 text of "x y": it decodes, but holds no instant.
+      cases.add(Arguments.of(Named.of("Camille", TestUsers.CAMILLE), "after=eCB5", accept));
+      cases.add(
+          Arguments.of(Named.of("Camille", TestUsers.CAMILLE), "after=eCB5&before=eCB5", accept));
+      // Instant.MAX: Instant.parse takes it, no database column holds it.
+      cases.add(
+          Arguments.of(
+              Named.of("Camille", TestUsers.CAMILLE),
+              "after=" + encoded("+1000000000-12-31T23:59:59Z " + new UUID(0, 0)),
+              accept));
+      cases.add(Arguments.of(Named.of("Dominique", TestUsers.DOMINIQUE), "after=%%%", accept));
+    }
+    return cases.stream();
+  }
+
+  private static String encoded(String text) {
+    return Base64.getUrlEncoder()
+        .withoutPadding()
+        .encodeToString(text.getBytes(StandardCharsets.UTF_8));
   }
 
   @Test

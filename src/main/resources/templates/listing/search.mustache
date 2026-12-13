@@ -61,12 +61,7 @@
 </li>
 {{/page.listings}}
 </ol>
-<nav>
-{{#page.prev}}
-<a rel="prev" href="{{.}}">{{#t}}listing.search.prev{{/t}}</a>
-{{/page.prev}}
-{{#page.next}}
-<a rel="next" href="{{.}}">{{#t}}listing.search.next{{/t}}</a>
-{{/page.next}}
-</nav>
+{{#page.pagination}}
+{{>layout/pager}}
+{{/page.pagination}}
 {{>layout/foot}}

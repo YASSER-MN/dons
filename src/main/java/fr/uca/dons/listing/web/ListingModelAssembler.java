@@ -4,7 +4,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.listing.application.Cursor;
-import fr.uca.dons.listing.application.Cursor.Direction;
 import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Condition;
@@ -12,11 +11,13 @@ import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
+import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
 import java.time.Clock;
 import java.time.Instant;
@@ -174,20 +175,21 @@ class ListingModelAssembler {
             criteria.delivery() == null ? null : criteria.delivery().code()),
         String.join(" ", criteria.keywords()),
         listings,
-        next(criteria, page),
-        previous(criteria, page),
+        Pagination.of(previous(criteria, page), next(criteria, page)),
         canPublish ? List.of(createForm()) : List.of());
   }
 
   private static List<String> next(SearchCriteria criteria, ResultPage page) {
     return page.hasNext()
-        ? List.of(searchOf(criteria, new Cursor(page.listings().getLast().id(), Direction.AFTER)))
+        ? List.of(
+            searchOf(criteria, new Cursor(page.listings().getLast().id(), PageDirection.AFTER)))
         : List.of();
   }
 
   private static List<String> previous(SearchCriteria criteria, ResultPage page) {
     return page.hasPrevious()
-        ? List.of(searchOf(criteria, new Cursor(page.listings().getFirst().id(), Direction.BEFORE)))
+        ? List.of(
+            searchOf(criteria, new Cursor(page.listings().getFirst().id(), PageDirection.BEFORE)))
         : List.of();
   }
 

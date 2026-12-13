@@ -10,7 +10,6 @@ import fr.uca.dons.listing.domain.Publication;
 import fr.uca.dons.shared.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -42,8 +41,8 @@ public class ListingService {
   }
 
   @Transactional(readOnly = true)
-  public List<String> keywords() {
-    return search.keywords();
+  public KeywordPage keywords(KeywordCursor cursor, int size) {
+    return search.keywords(cursor, size);
   }
 
   @Transactional(readOnly = true)

@@ -3,9 +3,7 @@ package fr.uca.dons.social.application;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.social.domain.Favorite;
 import fr.uca.dons.social.domain.FavoriteChoice;
-import fr.uca.dons.social.domain.ListedFavorite;
 import java.time.Clock;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,9 +41,9 @@ public class FavoriteService {
   }
 
   @Transactional(readOnly = true)
-  public List<ListedFavorite> list(CurrentUser user, UUID ownerId) {
+  public FavoritePage list(CurrentUser user, UUID ownerId, FavoriteCursor cursor, int size) {
     requireOwner(user, ownerId);
-    return favorites.list(ownerId);
+    return favorites.list(ownerId, cursor, size);
   }
 
   @Transactional

@@ -9,4 +9,7 @@
 <li><a href="{{listing}}">{{title}}</a> {{#t}}favorites.addedOn{{/t}} <time datetime="{{addedAt}}">{{#date}}{{addedAt}}{{/date}}</time></li>
 {{/page.items}}
 </ul>
+{{#page.pagination}}
+{{>layout/pager}}
+{{/page.pagination}}
 {{>layout/foot}}

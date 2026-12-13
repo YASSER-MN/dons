@@ -1,12 +1,12 @@
 package fr.uca.dons.listing.web;
 
 import fr.uca.dons.listing.application.Cursor;
-import fr.uca.dons.listing.application.Cursor.Direction;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Condition;
 import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Keywords;
 import fr.uca.dons.listing.domain.Zone;
+import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.PathPatterns;
 import java.util.List;
 import java.util.UUID;
@@ -71,7 +71,8 @@ final class SearchParameters {
     }
     if (cursor != null) {
       query.add(
-          cursor.direction() == Direction.AFTER ? AFTER : BEFORE, cursor.listingId().toString());
+          cursor.direction() == PageDirection.AFTER ? AFTER : BEFORE,
+          cursor.listingId().toString());
     }
     return query;
   }
@@ -111,9 +112,9 @@ final class SearchParameters {
       throw invalid();
     }
     if (after != null) {
-      return new Cursor(listingId(after), Direction.AFTER);
+      return new Cursor(listingId(after), PageDirection.AFTER);
     }
-    return before == null ? null : new Cursor(listingId(before), Direction.BEFORE);
+    return before == null ? null : new Cursor(listingId(before), PageDirection.BEFORE);
   }
 
   /** The links write an id in lower case, so another spelling is no link of the server. */
