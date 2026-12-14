@@ -408,7 +408,7 @@ class ContractConformanceTest extends FunctionalTest {
         .getHandlerMethods()
         .forEach((mapping, handler) -> {
           for (String mapped : mapping.getPatternValues()) {
-            String pattern = withoutRegex(mapped);
+            String pattern = Contract.withoutRegex(mapped);
             if (contract.isExempt(pattern)) {
               continue;
             }
@@ -423,34 +423,6 @@ class ContractConformanceTest extends FunctionalTest {
                     mapping.getMethodsCondition().getMethods().stream().map(Enum::name).toList());
           }
         });
-  }
-
-  /**
-   * The pattern of a mapping as the contract writes it: {@code {id:regex}} becomes {@code {id}}. A
-   * regex can hold braces, such as {@code {8}}, so the depth of the braces is counted.
-   */
-  private static String withoutRegex(String pattern) {
-    StringBuilder result = new StringBuilder();
-    int depth = 0;
-    boolean inRegex = false;
-    for (char character : pattern.toCharArray()) {
-      if (character == '{') {
-        depth++;
-      }
-      if (depth == 1 && character == ':') {
-        inRegex = true;
-      }
-      if (character == '}') {
-        depth--;
-        if (depth == 0) {
-          inRegex = false;
-        }
-      }
-      if (!inRegex) {
-        result.append(character);
-      }
-    }
-    return result.toString();
   }
 
   /**

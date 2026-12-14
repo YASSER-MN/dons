@@ -117,8 +117,12 @@ public final class Contract {
     }
   }
 
+  /** One entry of {@code x-etag}: the tag strength of the HTML page and of the JSON family. */
+  public record EtagProfile(String html, String json) {}
+
   private final String contextPath;
   private final List<Resource> resources;
+  private final Map<String, EtagProfile> etagProfiles;
   private final List<String> exempt;
   private final AntPathMatcher matcher = new AntPathMatcher();
 
@@ -134,6 +138,11 @@ public final class Contract {
       throw new UncheckedIOException(e);
     }
     this.exempt = (List<String>) file.get("exempt");
+    Map<String, EtagProfile> profiles = new LinkedHashMap<>();
+    ((Map<String, Map<String, String>>) file.get("x-etag"))
+        .forEach((name, etag) ->
+            profiles.put(name, new EtagProfile(etag.get("html"), etag.get("json"))));
+    this.etagProfiles = Map.copyOf(profiles);
     this.resources =
         ((List<Map<String, Object>>) file.get("resources")).stream().map(Contract::row).toList();
   }
@@ -176,6 +185,11 @@ public final class Contract {
     return resources;
   }
 
+  /** Keyed by the name of the entry under {@code x-etag}, which a row names by its anchor. */
+  public Map<String, EtagProfile> etagProfiles() {
+    return etagProfiles;
+  }
+
   public List<Resource> done() {
     return resources.stream().filter(Resource::done).toList();
   }
@@ -216,6 +230,34 @@ public final class Contract {
   public static String pathPattern(Resource resource) {
     int query = resource.template().indexOf("{?");
     return query < 0 ? resource.template() : resource.template().substring(0, query);
+  }
+
+  /**
+   * The pattern of a mapping as the contract writes it: {@code {id:regex}} becomes {@code {id}}. A
+   * regex can hold braces, such as {@code {8}}, so the depth of the braces is counted.
+   */
+  public static String withoutRegex(String pattern) {
+    StringBuilder result = new StringBuilder();
+    int depth = 0;
+    boolean inRegex = false;
+    for (char character : pattern.toCharArray()) {
+      if (character == '{') {
+        depth++;
+      }
+      if (depth == 1 && character == ':') {
+        inRegex = true;
+      }
+      if (character == '}') {
+        depth--;
+        if (depth == 0) {
+          inRegex = false;
+        }
+      }
+      if (!inRegex) {
+        result.append(character);
+      }
+    }
+    return result.toString();
   }
 
   /**
