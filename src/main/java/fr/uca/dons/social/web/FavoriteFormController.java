@@ -72,12 +72,11 @@ class FavoriteFormController {
     if (validation.validate(input).hasErrors()) {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
+    FormActions.requireKnown(input.action());
     if (input.action() == null) {
       FavoriteRefusals.lookUp(() -> favorites.add(user, id, listingId));
-    } else if (FormActions.DELETE.equals(input.action())) {
-      FavoriteRefusals.perform(() -> favorites.remove(user, id, listingId));
     } else {
-      throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
+      FavoriteRefusals.perform(() -> favorites.remove(user, id, listingId));
     }
     SeeOther.write(SocialLinks.favoritesOf(id), response);
     return null;

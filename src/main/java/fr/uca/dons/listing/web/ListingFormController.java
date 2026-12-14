@@ -83,10 +83,7 @@ class ListingFormController {
     if (input.version() == null) {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
-    // The edit form posts no action and the delete form posts the only action that exists.
-    if (action != null && !FormActions.DELETE.equals(action)) {
-      throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
-    }
+    FormActions.requireKnown(action);
     Listing listing = lookUp(() -> listings.findForTheDonor(id, user));
     try {
       return answer(listing, input, action, locale, response);
