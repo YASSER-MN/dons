@@ -37,6 +37,8 @@ class ListingSearchTest extends FunctionalTest {
   private static final Pattern ITEM_LINK = Pattern.compile("<h2><a href=\"([^\"]*)\">");
   private static final Pattern CREATE_FORM_LINK =
       Pattern.compile("<a rel=\"create-form\"[^>]*>[^<]*</a>");
+  private static final Pattern SAVE_FORM_LINK =
+      Pattern.compile("<a href=\"([^\"]*)\">Enregistrer une recherche</a>");
 
   /** An anonymous user has no template on the collection, so a wildcard resolves to HAL. */
   @ParameterizedTest
@@ -406,6 +408,53 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(CREATE_FORM_LINK.matcher(response.body()).results().map(MatchResult::group).toList())
         .isEqualTo(expected);
+  }
+
+  @Test
+  @Req("F-06")
+  void linksSaveFormWithQueryWhenAuthenticated() {
+    String authCookie = TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE));
+    String searched =
+        UriComponentsBuilder.fromPath(listings())
+            .queryParam("q", "vélo")
+            .queryParam("zone", "63")
+            .queryParam("keyword", "velo enfant")
+            .build()
+            .toUriString();
+
+    Http.Response page =
+        http.get(searched, HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, authCookie);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    String expected =
+        UriComponentsBuilder.fromUriString(
+                http.url(contract.path("search-create-form", TestUsers.CAMILLE_ID)))
+            .queryParam("q", "vélo")
+            .queryParam("zone", "63")
+            .queryParam("keyword", "velo", "enfant")
+            .encode()
+            .toUriString();
+    assertThat(
+            SAVE_FORM_LINK
+                .matcher(page.body())
+                .results()
+                .map(found -> HtmlUtils.htmlUnescape(found.group(1)))
+                .toList())
+        .containsExactly(expected);
+  }
+
+  @Test
+  void hasNoSaveLinkWhenAnonymous() {
+    Http.Response page =
+        http.get(
+            UriComponentsBuilder.fromPath(listings()).queryParam("q", "vélo").build().toUriString(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body()).contains("<h1>").doesNotContain("Enregistrer une recherche");
   }
 
   /**

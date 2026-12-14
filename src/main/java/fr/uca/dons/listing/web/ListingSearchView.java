@@ -5,8 +5,8 @@ import fr.uca.dons.shared.web.Pagination;
 import java.util.List;
 
 /**
- * {@code createForm} is a list of one address or none, so that the template shows a link with a
- * section and no logic.
+ * {@code createForm} and {@code saveForm} are each a list of one address or none, so that the
+ * template shows a link with a section and no logic.
  */
 record ListingSearchView(
     String self,
@@ -21,7 +21,8 @@ record ListingSearchView(
     String keywords,
     List<ListingView> listings,
     Pagination pagination,
-    List<String> createForm) {
+    List<String> createForm,
+    List<String> saveForm) {
 
   ListingSearchView {
     zones = List.copyOf(zones);
@@ -29,5 +30,6 @@ record ListingSearchView(
     deliveries = List.copyOf(deliveries);
     listings = List.copyOf(listings);
     createForm = List.copyOf(createForm);
+    saveForm = List.copyOf(saveForm);
   }
 }

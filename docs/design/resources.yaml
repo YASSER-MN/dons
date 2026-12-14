@@ -313,16 +313,16 @@ resources:
     status: done
 
   - name: search-create-form
-    path: /users/{id}/searches/form
-    methods: [POST]
+    path: /users/{id}/searches/form{?q,zone,keyword*,condition,delivery}
+    methods: [GET, HEAD, POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
     auth: owner
     owner: the user in the path
     cache: *form
     etag: *none
-    statuses: [303, 404, 405, 422]
-    status: planned
+    statuses: [200, 303, 400, 401, 404, 405, 406, 415, 422]
+    status: done
 
   - name: search
     path: /users/{id}/searches/{searchId}

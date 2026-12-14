@@ -8,6 +8,9 @@
 {{#page.createForm}}
 <p><a rel="create-form" href="{{.}}">{{#t}}listing.create.title{{/t}}</a></p>
 {{/page.createForm}}
+{{#page.saveForm}}
+<p><a href="{{.}}">{{#t}}search.create.title{{/t}}</a></p>
+{{/page.saveForm}}
 <form method="get" action="{{page.action}}">
 <p>
 <label for="q">{{#t}}listing.search.text{{/t}}</label>

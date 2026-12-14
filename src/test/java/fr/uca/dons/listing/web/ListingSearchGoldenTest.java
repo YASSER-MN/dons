@@ -25,6 +25,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
 
   private static final String COLLECTION = PATHS.path("listings");
   private static final String AUTHOR = PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74");
+  private static final String VIEWER = "7d3e9b2f-1a4c-4e8d-b6f0-2c5a8e1d3b97";
   private static final String FIRST = "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08";
   private static final String SECOND = "5e8a1f3b-2d4c-4b6e-8f0a-1c3e5d7b9f20";
 
@@ -58,7 +59,8 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 Pagination.of(
                     List.of(search(TEXT).queryParam("before", FIRST).toUriString()),
                     List.of(search(TEXT).queryParam("after", SECOND).toUriString())),
-                List.of(PATHS.path("listing-create-form")))),
+                List.of(PATHS.path("listing-create-form")),
+                List.of(filtered(PATHS.path("search-create-form", VIEWER), TEXT).toUriString()))),
         arguments(
             "listing-search-empty",
             new ListingSearchView(
@@ -74,6 +76,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 "",
                 List.of(),
                 Pagination.of(List.of(), List.of()),
+                List.of(),
                 List.of())));
   }
 
@@ -85,7 +88,11 @@ class ListingSearchGoldenTest extends FunctionalTest {
   }
 
   private static UriComponentsBuilder search(String text) {
-    return UriComponentsBuilder.fromPath(COLLECTION)
+    return filtered(COLLECTION, text);
+  }
+
+  private static UriComponentsBuilder filtered(String path, String text) {
+    return UriComponentsBuilder.fromPath(path)
         .queryParam("q", text)
         .queryParam("zone", "63")
         .queryParam("condition", "good")

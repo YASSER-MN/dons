@@ -42,7 +42,7 @@ public class SavedSearchService {
   }
 
   /** Only the owner reaches a saved search; another user sees none, not even that it exists. */
-  private static void requireOwner(CurrentUser user, UUID ownerId) {
+  public void requireOwner(CurrentUser user, UUID ownerId) {
     if (!ownerId.equals(user.id())) {
       throw new SearchNotFound();
     }

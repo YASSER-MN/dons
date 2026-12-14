@@ -1,9 +1,17 @@
 package fr.uca.dons.search.web;
 
+import fr.uca.dons.listing.application.SearchCriteria;
+import fr.uca.dons.listing.domain.Condition;
+import fr.uca.dons.listing.domain.Delivery;
+import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.search.domain.Filters;
 import fr.uca.dons.search.domain.SavedSearch;
+import fr.uca.dons.shared.web.Choice;
 import fr.uca.dons.shared.web.ListingLinks;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
@@ -46,6 +54,24 @@ class SearchModelAssembler {
             .toTheResults(
                 codes.text(), codes.zone(), codes.condition(), codes.delivery(), codes.keywords())
             .getHref());
+  }
+
+  /**
+   * The create form of a saved search with these values in its fields. A field that the request
+   * left out shows empty: the template engine refuses to print null.
+   */
+  SearchFormView toCreateForm(UUID ownerId, SearchFormInput values, List<String> errors) {
+    return new SearchFormView(
+        SearchLinkBuilder.createFormOf(ownerId),
+        Objects.requireNonNullElse(values.text(), ""),
+        SearchCriteria.TEXT_MAX_LENGTH,
+        Choice.of(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
+        Choice.of(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
+        Choice.of(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
+        Objects.requireNonNullElse(values.keywords(), ""),
+        Boolean.TRUE.equals(values.notifies()),
+        !errors.isEmpty(),
+        errors);
   }
 
   /** The filters as the codes that a listing search reads; null for an absent filter. */

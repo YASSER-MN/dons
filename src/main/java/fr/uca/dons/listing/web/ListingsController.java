@@ -96,7 +96,7 @@ class ListingsController {
             page.listings().stream()
                 .map(listing -> assembler.toView(listing, false, null))
                 .toList(),
-            user != null);
+            user);
     RepresentationHeaders.describe(
         response,
         locale,
@@ -167,7 +167,7 @@ class ListingsController {
         page.listings().stream().map(listing -> assembler.toModel(listing, false, null)).toList();
     ListingSearchView view =
         assembler.toSearchView(
-            criteria, page, items.stream().map(EntityModel::getContent).toList(), canPublish);
+            criteria, page, items.stream().map(EntityModel::getContent).toList(), user);
     RepresentationHeaders.describe(
         response,
         locale,

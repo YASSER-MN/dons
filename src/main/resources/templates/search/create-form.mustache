@@ -1,0 +1,56 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}search.create.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<p>
+<label for="text">{{#t}}listing.search.text{{/t}}</label>
+<input id="text" name="text" value="{{page.text}}" maxlength="{{page.textMaxLength}}">
+</p>
+<p>
+<label for="zone">{{#t}}listing.field.zone{{/t}}</label>
+<select id="zone" name="zone">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.zones}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.zone.{{code}}{{/t}}</option>
+{{/page.zones}}
+</select>
+</p>
+<p>
+<label for="condition">{{#t}}listing.field.condition{{/t}}</label>
+<select id="condition" name="condition">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.conditions}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.condition.{{code}}{{/t}}</option>
+{{/page.conditions}}
+</select>
+</p>
+<p>
+<label for="delivery">{{#t}}listing.field.delivery{{/t}}</label>
+<select id="delivery" name="delivery">
+<option value="">{{#t}}listing.search.any{{/t}}</option>
+{{#page.deliveries}}
+<option value="{{code}}"{{#selected}} selected{{/selected}}>{{#t}}listing.delivery.{{code}}{{/t}}</option>
+{{/page.deliveries}}
+</select>
+</p>
+<p>
+<label for="keywords">{{#t}}listing.field.keywords{{/t}}</label>
+<input id="keywords" name="keywords" value="{{page.keywords}}">
+</p>
+<p>
+<input type="checkbox" id="notifies" name="notifies" value="true"{{#page.notifies}} checked{{/page.notifies}}>
+<label for="notifies">{{#t}}search.notify{{/t}}</label>
+</p>
+<p><button type="submit">{{#t}}search.create.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

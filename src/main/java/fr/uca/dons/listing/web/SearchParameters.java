@@ -20,7 +20,7 @@ import org.springframework.web.ErrorResponseException;
  * Reads the query of a search into its criteria, or refuses it with 400. An empty value counts as
  * absent: an HTML form sends its empty fields.
  */
-final class SearchParameters {
+public final class SearchParameters {
 
   static final String TEXT = "q";
   static final String ZONE = "zone";
@@ -35,7 +35,7 @@ final class SearchParameters {
   private SearchParameters() {}
 
   /** The search form sends its keywords as one text, as the edit form does. */
-  static SearchCriteria ofPage(MultiValueMap<String, String> query) {
+  public static SearchCriteria ofPage(MultiValueMap<String, String> query) {
     return criteria(
         query,
         values(query, KEYWORD).stream()

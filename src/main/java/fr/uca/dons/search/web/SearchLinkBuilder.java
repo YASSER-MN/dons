@@ -9,6 +9,8 @@ import fr.uca.dons.shared.web.SearchLinks;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 @Component
 class SearchLinkBuilder implements SearchLinks {
@@ -18,8 +20,24 @@ class SearchLinkBuilder implements SearchLinks {
     return Link.of(searchesOf(userId, null), "searches");
   }
 
+  @Override
+  public String toTheSaveForm(UUID userId, MultiValueMap<String, String> query) {
+    return createFormOf(userId, query);
+  }
+
   static String searchOf(UUID ownerId, UUID searchId) {
     return linkTo(SearchesController.class, ownerId).slash(searchId).toUri().toString();
+  }
+
+  /** The empty form: no filter in its query. */
+  static String createFormOf(UUID ownerId) {
+    return createFormOf(ownerId, new LinkedMultiValueMap<>());
+  }
+
+  private static String createFormOf(UUID ownerId, MultiValueMap<String, String> query) {
+    return linkTo(methodOn(SearchCreateFormController.class).form(ownerId, query, null, null, null))
+        .toUri()
+        .toString();
   }
 
   /** An absent cursor adds no query parameter, so the first page is the collection itself. */

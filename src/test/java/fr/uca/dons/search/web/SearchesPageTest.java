@@ -65,6 +65,26 @@ class SearchesPageTest extends FunctionalTest {
         .doesNotContain("<form", "_csrf", "<script");
   }
 
+  @Test
+  @Req("F-06")
+  void linksCreateForm() {
+    Http.Response response =
+        http.get(
+            contract.path("searches", TestUsers.CAMILLE_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body())
+        .containsOnlyOnce(
+            "<p><a rel=\"create-form\" href=\""
+                + http.url(contract.path("search-create-form", TestUsers.CAMILLE_ID))
+                + "\">Enregistrer une recherche</a></p>");
+  }
+
   private String camille() {
     return TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE));
   }

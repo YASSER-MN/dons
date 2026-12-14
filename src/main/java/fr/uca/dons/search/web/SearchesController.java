@@ -85,6 +85,7 @@ class SearchesController {
     SearchesPageView view =
         new SearchesPageView(
             self,
+            SearchLinkBuilder.createFormOf(id),
             pagination(id, page),
             page.searches().stream().map(assembler::toPageItem).toList());
     RepresentationHeaders.describe(

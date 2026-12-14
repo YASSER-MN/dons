@@ -20,6 +20,7 @@ import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.SearchLinks;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -50,6 +51,7 @@ class ListingModelAssembler {
   private final AccountLinks accountLinks;
   private final FavoriteLinks favoriteLinks;
   private final FavoriteState favoriteState;
+  private final SearchLinks searchLinks;
   private final Instant emptyFeedUpdated;
 
   /**
@@ -60,11 +62,13 @@ class ListingModelAssembler {
       AccountLinks accountLinks,
       FavoriteLinks favoriteLinks,
       FavoriteState favoriteState,
+      SearchLinks searchLinks,
       ObjectProvider<BuildProperties> buildProperties,
       Clock clock) {
     this.accountLinks = accountLinks;
     this.favoriteLinks = favoriteLinks;
     this.favoriteState = favoriteState;
+    this.searchLinks = searchLinks;
     BuildProperties build = buildProperties.getIfAvailable();
     this.emptyFeedUpdated =
         build == null || build.getTime() == null ? clock.instant() : build.getTime();
@@ -152,14 +156,15 @@ class ListingModelAssembler {
 
   /**
    * An empty page has no edge, so it links to no page beside it. Only an authenticated user can
-   * publish, so only such a user gets the link to the create form, and the page names HAL-FORMS,
-   * where the create template is.
+   * publish or save a search, so only such a user gets the links to the create form and to the save
+   * form, and the page names HAL-FORMS, where the create template is.
    */
   ListingSearchView toSearchView(
-      SearchCriteria criteria, ResultPage page, List<ListingView> listings, boolean canPublish) {
+      SearchCriteria criteria, ResultPage page, List<ListingView> listings, CurrentUser viewer) {
+    boolean authenticated = viewer != null;
     return new ListingSearchView(
         searchOf(criteria, criteria.cursor()),
-        Representations.pageAlternate(canPublish).toString(),
+        Representations.pageAlternate(authenticated).toString(),
         MediaType.APPLICATION_ATOM_XML_VALUE,
         collection(),
         Objects.requireNonNullElse(criteria.text(), ""),
@@ -176,7 +181,11 @@ class ListingModelAssembler {
         String.join(" ", criteria.keywords()),
         listings,
         Pagination.of(previous(criteria, page), next(criteria, page)),
-        canPublish ? List.of(createForm()) : List.of());
+        authenticated ? List.of(createForm()) : List.of(),
+        authenticated
+            ? List.of(
+                searchLinks.toTheSaveForm(viewer.id(), SearchParameters.query(criteria, null)))
+            : List.of());
   }
 
   private static List<String> next(SearchCriteria criteria, ResultPage page) {

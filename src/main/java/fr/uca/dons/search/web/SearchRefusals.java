@@ -16,4 +16,11 @@ final class SearchRefusals {
       throw new ErrorResponseException(HttpStatus.NOT_FOUND);
     }
   }
+
+  static void lookUp(Runnable check) {
+    lookUp(() -> {
+      check.run();
+      return null;
+    });
+  }
 }

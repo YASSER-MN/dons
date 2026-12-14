@@ -147,6 +147,8 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.GET, "/users/*/searches/*")
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/users/*/searches/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/users/*/searches/form")
         .authenticated();
   }
 

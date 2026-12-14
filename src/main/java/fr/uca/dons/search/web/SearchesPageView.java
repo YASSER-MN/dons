@@ -4,7 +4,7 @@ import fr.uca.dons.shared.web.Pagination;
 import java.util.List;
 
 /** One page of the saved searches page of a user, newest first. Its text form feeds the tag. */
-record SearchesPageView(String self, Pagination pagination, List<Item> items) {
+record SearchesPageView(String self, String createForm, Pagination pagination, List<Item> items) {
 
   /**
    * One saved search: its filters as codes, which the template turns into labels, and the link to

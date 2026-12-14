@@ -550,10 +550,15 @@ class ContractConformanceTest extends FunctionalTest {
           new MalformedBody("invalid UTF-8", new byte[] {(byte) 0xC3, 0x28}),
           new MalformedBody("an array", "[]".getBytes(StandardCharsets.UTF_8)));
 
+  /**
+   * No form row: a form body binds no field from these bytes, so the owner's request could succeed
+   * and write a row; {@link #malformedFormBodies()} breaks the syntax of a form body.
+   */
   static Stream<Arguments> malformedBodies() {
     return new Contract("")
         .done().stream()
             .filter(resource -> resource.consumes().containsKey(HttpMethod.POST))
+            .filter(resource -> !postsForm(resource))
             .flatMap(resource ->
                 MALFORMED_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
   }
@@ -598,11 +603,14 @@ class ContractConformanceTest extends FunctionalTest {
   static Stream<Arguments> malformedFormBodies() {
     return new Contract("")
         .done().stream()
-            .filter(resource ->
-                MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(
-                    resource.consumes().get(HttpMethod.POST)))
+            .filter(ContractConformanceTest::postsForm)
             .flatMap(resource ->
                 MALFORMED_FORM_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
+  }
+
+  private static boolean postsForm(Resource resource) {
+    return MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(
+        resource.consumes().get(HttpMethod.POST));
   }
 
   private Http.Response sendMalformed(
