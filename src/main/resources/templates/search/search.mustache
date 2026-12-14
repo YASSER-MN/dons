@@ -1,0 +1,14 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}search.title{{/t}}</h1>
+{{#page.search}}
+<dl>
+{{>search/filters}}
+<dt>{{#t}}search.notify{{/t}}</dt><dd>{{#page.notifies}}{{#t}}search.notify.on{{/t}}{{/page.notifies}}{{^page.notifies}}{{#t}}search.notify.off{{/t}}{{/page.notifies}}</dd>
+</dl>
+<a href="{{results}}">{{#t}}searches.results{{/t}}</a>
+{{/page.search}}
+{{>layout/foot}}

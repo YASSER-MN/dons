@@ -4,7 +4,9 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.shared.web.ListingLinks;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -35,6 +37,27 @@ class ListingFeatureLinks implements ListingLinks {
                 TemplateVariable.requestParameter(SearchParameters.CONDITION),
                 TemplateVariable.requestParameter(SearchParameters.DELIVERY))),
         IanaLinkRelations.SEARCH);
+  }
+
+  /** A variable that the map leaves out is absent from the expanded link (RFC 6570, 3.2.1). */
+  @Override
+  public Link toTheResults(
+      String text, String zone, String condition, String delivery, List<String> keywords) {
+    Map<String, Object> values = new HashMap<>();
+    putPresent(values, SearchParameters.TEXT, text);
+    putPresent(values, SearchParameters.ZONE, zone);
+    putPresent(values, SearchParameters.CONDITION, condition);
+    putPresent(values, SearchParameters.DELIVERY, delivery);
+    if (!keywords.isEmpty()) {
+      values.put(SearchParameters.KEYWORD, keywords);
+    }
+    return toTheSearch().expand(values);
+  }
+
+  private static void putPresent(Map<String, Object> values, String name, String value) {
+    if (value != null) {
+      values.put(name, value);
+    }
   }
 
   @Override

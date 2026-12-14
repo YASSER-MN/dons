@@ -56,10 +56,13 @@ class RelationTest extends FunctionalTest {
             + " plus ancien. Seule cette personne peut le suivre.",
         "favorite|Favori|Ce lien mène au favori que forment la personne authentifiée et cette"
             + " annonce. Une requête PUT ajoute cette annonce aux favoris, une requête DELETE la"
-            + " retire. Seule cette personne peut le suivre."
+            + " retire. Seule cette personne peut le suivre.",
+        "searches|Recherches enregistrées|Ce lien mène aux recherches enregistrées de la personne"
+            + " authentifiée, de la plus récente à la plus ancienne. Seule cette personne peut le"
+            + " suivre."
       })
   @Req("T-09")
-  void documentsTheFavoriteRelationsInFrench(String rel, String title, String text) {
+  void documentsTheOwnerRelationsInFrench(String rel, String title, String text) {
     Http.Response french =
         http.get(contract.path("relation", rel), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
@@ -80,10 +83,12 @@ class RelationTest extends FunctionalTest {
             + " newest first. Only that person can follow it.",
         "favorite|Favourite|This link leads to the favourite that the authenticated person and"
             + " this listing make. A PUT request adds this listing to the favourites, a DELETE"
-            + " request removes it. Only that person can follow it."
+            + " request removes it. Only that person can follow it.",
+        "searches|Saved searches|This link leads to the saved searches of the authenticated"
+            + " person, newest first. Only that person can follow it."
       })
   @Req({"T-09", "T-10"})
-  void documentsTheFavoriteRelationsInEnglish(String rel, String title, String text) {
+  void documentsTheOwnerRelationsInEnglish(String rel, String title, String text) {
     Http.Response english =
         http.get(
             contract.path("relation", rel),

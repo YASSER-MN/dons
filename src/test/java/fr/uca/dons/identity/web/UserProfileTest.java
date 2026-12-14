@@ -290,10 +290,30 @@ class UserProfileTest extends FunctionalTest {
         .containsOnlyKeys("displayName", "registeredAt", "_links");
   }
 
+  @Test
+  @Req("F-06")
+  void linksSearchesForSelf() {
+    Http.Response response =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:searches'].href"))
+        .isEqualTo(http.url(contract.path("searches", TestUsers.CAMILLE_ID)));
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+        .containsOnlyKeys("displayName", "registeredAt", "_links");
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
-  @Req("F-10")
-  void linksNoFavoritesForAnyoneButTheOwner(boolean asAnotherUser) {
+  @Req({"F-06", "F-10"})
+  void linksNoFavoritesNorSearchesForAnyoneButTheOwner(boolean asAnotherUser) {
     Http.Response response =
         !asAnotherUser
             ? http.get(profile(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE)

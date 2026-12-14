@@ -130,7 +130,24 @@ class SecurityConfig {
         .authenticated();
     authorizeTheListings(requests);
     authorizeTheFavorites(requests);
+    authorizeTheSearches(requests);
     requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheSearches(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
+        .requestMatchers(HttpMethod.GET, "/users/*/searches")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/searches")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/users/*/searches")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/users/*/searches/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/searches/*")
+        .authenticated();
   }
 
   private static void authorizeTheFavorites(

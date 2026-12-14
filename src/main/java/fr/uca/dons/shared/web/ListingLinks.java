@@ -14,6 +14,13 @@ public interface ListingLinks {
   /** The templated relation `search`: a client fills in the filters, never a cursor. */
   Link toTheSearch();
 
+  /**
+   * The relation `search` filled in with these filters, as any client of it does. A null code and
+   * an empty keyword list stay out of the link.
+   */
+  Link toTheResults(
+      String text, String zone, String condition, String delivery, List<String> keywords);
+
   /** The relations `keywords`, `zones`, `conditions` and `deliveries`, in this order. */
   List<Link> toTheVocabularies();
 

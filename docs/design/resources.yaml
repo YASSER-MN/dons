@@ -301,7 +301,7 @@ resources:
   # Saved searches and notifications
 
   - name: searches
-    path: /users/{id}/searches
+    path: /users/{id}/searches{?after,before}
     methods: [GET, HEAD, POST]
     media: *page
     consumes: {POST: application/json}
@@ -309,8 +309,8 @@ resources:
     owner: the user in the path
     cache: *private
     etag: *collection
-    statuses: [200, 201, 304, 400, 401, 404, 406, 415, 422]
-    status: planned
+    statuses: [200, 201, 303, 304, 400, 401, 404, 406, 415, 422]
+    status: done
 
   - name: search-create-form
     path: /users/{id}/searches/form

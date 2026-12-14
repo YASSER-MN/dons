@@ -3,6 +3,7 @@ package fr.uca.dons.shared.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -80,9 +81,10 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     Locale locale = locale(request);
+    Class<?> input = exception.getBindingResult().getTarget().getClass();
     List<InvalidMember> errors =
         brokenRules.of(exception.getBindingResult(), locale).stream()
-            .map(rule -> new InvalidMember("#/" + rule.field(), rule.message()))
+            .map(rule -> new InvalidMember("#/" + member(input, rule.field()), rule.message()))
             .toList();
 
     ProblemDetail problem = ProblemDetail.forStatus(ErrorStatus.of(exception));
@@ -94,6 +96,19 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
     problem.setTitle(messages.getMessage("problem.validation.title", null, locale));
     problem.setProperty("errors", errors);
     return answer(problem, headers, request);
+  }
+
+  /**
+   * The JSON member of a field: the pointer names a place in the request document (RFC 6901), and a
+   * record component cannot take every member name, `notify` among them.
+   */
+  private static String member(Class<?> input, String field) {
+    try {
+      JsonProperty renamed = input.getDeclaredField(field).getAnnotation(JsonProperty.class);
+      return renamed == null ? field : renamed.value();
+    } catch (NoSuchFieldException notAField) {
+      return field;
+    }
   }
 
   @Override

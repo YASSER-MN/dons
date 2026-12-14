@@ -1,9 +1,11 @@
 package fr.uca.dons.support;
 
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
@@ -37,6 +39,12 @@ public final class TestUsers {
 
   /** The id of dominique in db/testdata. */
   public static final String DOMINIQUE_ID = "8d2e4b6a-1c3f-4e5d-9b7a-6f8e0d2c4a02";
+
+  /** The password of each user that {@link #register} creates. */
+  public static final String REGISTERED_PASSWORD = "registered-password";
+
+  /** A user that a test registered through the API, with the id of its profile URL. */
+  public record Registered(Account account, String id) {}
 
   /** The hidden field of a POST form; its first group is the token. */
   public static final Pattern CSRF_FIELD =
@@ -102,6 +110,30 @@ public final class TestUsers {
             "password",
             account.password()),
         headers.toArray(String[]::new));
+  }
+
+  /**
+   * Registers a new user whose name is the prefix and a random suffix, so that no other test reads
+   * the rows that this user owns. The prefix has at most 17 characters of the username rule.
+   */
+  public static Registered register(Http http, Contract contract, String prefix) {
+    String username = prefix + "-" + UUID.randomUUID().toString().substring(0, 12);
+    Http.Response created =
+        http.send(
+            HttpMethod.POST,
+            contract.path("users"),
+            """
+            {"username": "%s", "displayName": "%s", "password": "%s"}
+            """
+                .formatted(username, username, REGISTERED_PASSWORD),
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE);
+    if (created.code() != 201) {
+      throw new AssertionError("The registration of " + username + " gave " + created.code());
+    }
+    String profile = URI.create(created.header(HttpHeaders.LOCATION)).getPath();
+    return new Registered(
+        new Account(username, REGISTERED_PASSWORD), contract.variables("user", profile).get("id"));
   }
 
   /** The name and value pair of the authentication cookie that a login answer sets. */

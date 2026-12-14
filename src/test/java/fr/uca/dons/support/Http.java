@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.Socket;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
@@ -89,8 +90,20 @@ public final class Http {
     return send(HttpMethod.HEAD, path, null, headers);
   }
 
+  /**
+   * Sends a GET to a link as the server wrote it. The test client encodes a string as a URI
+   * template, {@code %} included, so a link with an escaped character goes as a {@link URI}.
+   */
+  public Response get(URI link, String... headers) {
+    return send(client.method(HttpMethod.GET).uri(link), link.toString(), null, headers);
+  }
+
   public Response send(HttpMethod method, String path, String body, String... headers) {
-    var request = client.method(method).uri(path);
+    return send(client.method(method).uri(path), path, body, headers);
+  }
+
+  private Response send(
+      RestTestClient.RequestBodySpec request, String path, String body, String... headers) {
     for (int i = 0; i < headers.length; i += 2) {
       request.header(headers[i], headers[i + 1]);
     }

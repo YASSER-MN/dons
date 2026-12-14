@@ -127,8 +127,7 @@ class CrawlTest extends FunctionalTest {
       URI page, Function<URI, List<URI>> submission, String[] credentials, Crawl crawl) {
     List<URI> links = new ArrayList<>();
     for (String accept : List.of(BROWSER_ACCEPT, API_ACCEPT)) {
-      Http.Response answer =
-          http.get(page.toString(), with(credentials, HttpHeaders.ACCEPT, accept));
+      Http.Response answer = http.get(page, with(credentials, HttpHeaders.ACCEPT, accept));
       if (answer.status().isError() && !LEADS_SOMEWHERE.contains(answer.status().value())) {
         crawl.failures().add(answer.status().value() + " " + accept + " " + page);
       }
