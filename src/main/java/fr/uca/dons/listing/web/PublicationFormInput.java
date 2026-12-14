@@ -9,7 +9,7 @@ record PublicationFormInput(
     @Size(max = KnownCode.MAX_LENGTH) String condition,
     @Size(max = KnownCode.MAX_LENGTH) String zone,
     @Size(max = KnownCode.MAX_LENGTH) String delivery,
-    @Size(max = ListingFormInput.KEYWORDS_TEXT_MAX_LENGTH) String keywords) {
+    @Size(max = KeywordText.MAX_LENGTH) String keywords) {
 
   /** The bounds of the title and the description count the stripped text, as the API does. */
   PublicationFormInput {
@@ -19,6 +19,6 @@ record PublicationFormInput(
 
   PublicationInput toInput() {
     return new PublicationInput(
-        title, description, condition, zone, delivery, ListingFormInput.keywordsOf(keywords));
+        title, description, condition, zone, delivery, KeywordText.slugsOf(keywords));
   }
 }

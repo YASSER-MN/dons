@@ -36,13 +36,13 @@ class ListingFormController {
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
-  private final ListingFormErrors formErrors;
+  private final FormErrors formErrors;
   private final MessageSource messages;
 
   ListingFormController(
       ListingService listings,
       ListingModelAssembler assembler,
-      ListingFormErrors formErrors,
+      FormErrors formErrors,
       MessageSource messages) {
     this.listings = listings;
     this.assembler = assembler;

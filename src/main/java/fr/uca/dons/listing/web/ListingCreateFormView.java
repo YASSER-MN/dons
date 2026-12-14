@@ -1,6 +1,6 @@
 package fr.uca.dons.listing.web;
 
-import fr.uca.dons.listing.web.ListingFormView.Choice;
+import fr.uca.dons.shared.web.Choice;
 import java.util.List;
 
 /**

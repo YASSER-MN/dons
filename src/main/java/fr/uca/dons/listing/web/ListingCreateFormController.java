@@ -25,10 +25,10 @@ class ListingCreateFormController {
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
-  private final ListingFormErrors formErrors;
+  private final FormErrors formErrors;
 
   ListingCreateFormController(
-      ListingService listings, ListingModelAssembler assembler, ListingFormErrors formErrors) {
+      ListingService listings, ListingModelAssembler assembler, FormErrors formErrors) {
     this.listings = listings;
     this.assembler = assembler;
     this.formErrors = formErrors;

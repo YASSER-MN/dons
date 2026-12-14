@@ -13,6 +13,7 @@ import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.AccountLinks;
+import fr.uca.dons.shared.web.Choice;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
@@ -28,7 +29,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.hateoas.EntityModel;
@@ -122,9 +122,9 @@ class ListingModelAssembler {
         ListingInput.TITLE_MAX_LENGTH,
         Objects.requireNonNullElse(values.description(), ""),
         ListingInput.DESCRIPTION_MAX_LENGTH,
-        choices(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
-        choices(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
-        choices(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
+        Choice.of(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
+        Choice.of(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
+        Choice.of(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
         Objects.requireNonNullElse(values.keywords(), ""),
         Boolean.TRUE.equals(values.given()),
         !errors.isEmpty(),
@@ -142,9 +142,9 @@ class ListingModelAssembler {
         ListingInput.TITLE_MAX_LENGTH,
         Objects.requireNonNullElse(values.description(), ""),
         ListingInput.DESCRIPTION_MAX_LENGTH,
-        choices(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
-        choices(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
-        choices(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
+        Choice.of(Arrays.stream(Condition.values()).map(Condition::code), values.condition()),
+        Choice.of(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
+        Choice.of(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
         Objects.requireNonNullElse(values.keywords(), ""),
         !errors.isEmpty(),
         errors);
@@ -164,13 +164,13 @@ class ListingModelAssembler {
         collection(),
         Objects.requireNonNullElse(criteria.text(), ""),
         SearchCriteria.TEXT_MAX_LENGTH,
-        choices(
+        Choice.of(
             Arrays.stream(Zone.values()).map(Zone::code),
             criteria.zone() == null ? null : criteria.zone().code()),
-        choices(
+        Choice.of(
             Arrays.stream(Condition.values()).map(Condition::code),
             criteria.condition() == null ? null : criteria.condition().code()),
-        choices(
+        Choice.of(
             Arrays.stream(Delivery.values()).map(Delivery::code),
             criteria.delivery() == null ? null : criteria.delivery().code()),
         String.join(" ", criteria.keywords()),
@@ -256,10 +256,6 @@ class ListingModelAssembler {
 
   private static String createForm() {
     return linkTo(methodOn(ListingCreateFormController.class).form(null, null)).toUri().toString();
-  }
-
-  private static List<ListingFormView.Choice> choices(Stream<String> codes, String selected) {
-    return codes.map(code -> new ListingFormView.Choice(code, code.equals(selected))).toList();
   }
 
   /**

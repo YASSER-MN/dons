@@ -39,7 +39,7 @@ final class SearchParameters {
     return criteria(
         query,
         values(query, KEYWORD).stream()
-            .flatMap(ListingFormInput.KEYWORD_SEPARATORS::splitAsStream)
+            .flatMap(keywords -> KeywordText.slugsOf(keywords).stream())
             .toList());
   }
 

@@ -1,5 +1,6 @@
 package fr.uca.dons.listing.web;
 
+import fr.uca.dons.shared.web.Choice;
 import java.util.List;
 
 /**
@@ -21,8 +22,4 @@ record ListingFormView(
     String keywords,
     boolean given,
     boolean hasErrors,
-    List<String> errors) {
-
-  /** One option of a select: the page takes the label of the code from the bundle. */
-  record Choice(String code, boolean selected) {}
-}
+    List<String> errors) {}
