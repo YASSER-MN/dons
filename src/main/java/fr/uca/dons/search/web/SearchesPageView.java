@@ -7,10 +7,11 @@ import java.util.List;
 record SearchesPageView(String self, String createForm, Pagination pagination, List<Item> items) {
 
   /**
-   * One saved search: its filters as codes, which the template turns into labels, and the link to
-   * the listing search with these filters.
+   * One saved search: its own page, its filters as codes, which the template turns into labels, and
+   * the link to the listing search with these filters.
    */
   record Item(
+      String self,
       String text,
       String zone,
       String condition,

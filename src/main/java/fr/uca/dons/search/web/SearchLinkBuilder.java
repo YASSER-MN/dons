@@ -29,6 +29,13 @@ class SearchLinkBuilder implements SearchLinks {
     return linkTo(SearchesController.class, ownerId).slash(searchId).toUri().toString();
   }
 
+  static String editFormOf(UUID ownerId, UUID searchId) {
+    return linkTo(
+            methodOn(SearchEditFormController.class).form(ownerId, searchId, null, null, null))
+        .toUri()
+        .toString();
+  }
+
   /** The empty form: no filter in its query. */
   static String createFormOf(UUID ownerId) {
     return createFormOf(ownerId, new LinkedMultiValueMap<>());

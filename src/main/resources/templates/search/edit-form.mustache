@@ -1,0 +1,33 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}search.edit.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+{{#page.search}}
+<dl>
+{{>search/filters}}
+</dl>
+{{/page.search}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="version" value="{{page.version}}">
+<p>
+<input type="checkbox" id="notifies" name="notifies" value="true"{{#page.notifies}} checked{{/page.notifies}}>
+<label for="notifies">{{#t}}search.notify{{/t}}</label>
+</p>
+<p><button type="submit">{{#t}}search.edit.submit{{/t}}</button></p>
+</form>
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="version" value="{{page.version}}">
+<input type="hidden" name="action" value="{{page.deleteAction}}">
+<p><button type="submit">{{#t}}search.delete.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

@@ -7,6 +7,7 @@ import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.search.domain.Filters;
 import fr.uca.dons.search.domain.SavedSearch;
 import fr.uca.dons.shared.web.Choice;
+import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.MergePatch;
@@ -55,6 +56,7 @@ class SearchModelAssembler {
   SearchesPageView.Item toPageItem(SavedSearch search) {
     Codes codes = Codes.of(search.filters());
     return new SearchesPageView.Item(
+        SearchLinkBuilder.searchOf(search.ownerId(), search.id()),
         codes.text(),
         codes.zone(),
         codes.condition(),
@@ -81,6 +83,21 @@ class SearchModelAssembler {
         Choice.of(Arrays.stream(Delivery.values()).map(Delivery::code), values.delivery()),
         Objects.requireNonNullElse(values.keywords(), ""),
         Boolean.TRUE.equals(values.notifies()),
+        !errors.isEmpty(),
+        errors);
+  }
+
+  /**
+   * The edit form of a saved search: the box shows this state, and the version is always the
+   * current one, so that a form shown again after a conflict can be sent again.
+   */
+  SearchEditFormView toEditForm(SavedSearch search, boolean notifies, List<String> errors) {
+    return new SearchEditFormView(
+        SearchLinkBuilder.editFormOf(search.ownerId(), search.id()),
+        FormActions.DELETE,
+        search.version(),
+        toPageItem(search),
+        notifies,
         !errors.isEmpty(),
         errors);
   }

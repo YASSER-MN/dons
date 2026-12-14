@@ -1,5 +1,5 @@
 {{>layout/head}}
-<link rel="alternate" type="application/prs.hal-forms+json" href="{{page.self}}">
+<link rel="alternate" type="application/prs.hal-forms+json" href="{{page.search.self}}">
 </head>
 <body>
 <main>
@@ -11,4 +11,5 @@
 </dl>
 <a href="{{results}}">{{#t}}searches.results{{/t}}</a>
 {{/page.search}}
+<p><a rel="edit-form" href="{{page.editForm}}">{{#t}}search.edit.title{{/t}}</a></p>
 {{>layout/foot}}

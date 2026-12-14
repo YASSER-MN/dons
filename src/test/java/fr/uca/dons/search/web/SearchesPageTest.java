@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -83,6 +84,37 @@ class SearchesPageTest extends FunctionalTest {
             "<p><a rel=\"create-form\" href=\""
                 + http.url(contract.path("search-create-form", TestUsers.CAMILLE_ID))
                 + "\">Enregistrer une recherche</a></p>");
+  }
+
+  /** Newest first: the fixture order of camille's searches. `item` is registered by RFC 6573. */
+  @Test
+  @Req("T-09")
+  void linksEachSearchToItsPage() {
+    String newest =
+        http.url(contract.path("search", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID));
+
+    Http.Response response =
+        http.get(
+            contract.path("searches", TestUsers.CAMILLE_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.body())
+        .containsSubsequence(
+            "<a rel=\"item\" href=\"" + newest + "\">Voir la recherche</a>",
+            "<a rel=\"item\" href=\""
+                + http.url(
+                    contract.path("search", TestUsers.CAMILLE_ID, TestSearches.TIE_HIGHER_ID))
+                + "\">Voir la recherche</a>",
+            "<a rel=\"item\" href=\""
+                + http.url(contract.path("search", TestUsers.CAMILLE_ID, TestSearches.TIE_LOWER_ID))
+                + "\">Voir la recherche</a>");
   }
 
   private String camille() {

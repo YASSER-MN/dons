@@ -7,8 +7,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 /**
- * The saved searches of db/testdata, which no test writes, and the API steps of a test that creates
- * its own search and deletes it after itself.
+ * The saved searches of db/testdata, which no test writes but the race test of {@link
+ * #RACED_SEARCH_ID}, and the API steps of a test that creates its own search and deletes it after
+ * itself.
  */
 public final class TestSearches {
 
@@ -22,6 +23,12 @@ public final class TestSearches {
   public static final String TIE_HIGHER_ID = "5a7c9e1b-3d5f-4a2c-8e4b-6c8d0f2a4b04";
 
   public static final String TIE_LOWER_ID = "5a7c9e1b-3d5f-4a2c-8e4b-6c8d0f2a4b03";
+
+  /**
+   * A search of dominique with the text {@code lampe} and notify off, which only the race test
+   * writes: each of its writes meets a concurrent write first.
+   */
+  public static final String RACED_SEARCH_ID = "5a7c9e1b-3d5f-4a2c-8e4b-6c8d0f2a4b05";
 
   private TestSearches() {}
 

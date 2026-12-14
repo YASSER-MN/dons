@@ -75,7 +75,11 @@ class SearchController {
       HttpServletResponse response) {
     SavedSearch search = SearchRefusals.lookUp(() -> searches.find(user, id, searchId));
     String self = SearchLinkBuilder.searchOf(id, searchId);
-    SearchPageView view = new SearchPageView(self, assembler.toPageItem(search), search.notifies());
+    SearchPageView view =
+        new SearchPageView(
+            assembler.toPageItem(search),
+            search.notifies(),
+            SearchLinkBuilder.editFormOf(id, searchId));
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_FORMS_JSON_VALUE);
     if (request.checkNotModified(

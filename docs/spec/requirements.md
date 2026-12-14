@@ -14,9 +14,9 @@ Status values: `planned`, `done`.
 | F-03 | Anyone can search the listings. | done |
 | F-04 | A search can filter by zone, keywords, condition, delivery mode and free text. The filters combine with AND. | done |
 | F-05 | Search results come in pages, newest first, in a stable order. | done |
-| F-06 | A registered person can save a search. | planned |
+| F-06 | A registered person can save a search. | done |
 | F-07 | When a new listing matches a saved search, the owner of the search gets a notification. | planned |
-| F-08 | The owner can turn the notifications of each saved search off and on. | planned |
+| F-08 | The owner can turn the notifications of each saved search off and on. | done |
 | F-09 | The operator can turn all notifications off with one configuration property. | planned |
 | F-10 | A registered person can add a listing to the favourites and remove it. | done |
 | F-11 | A registered person can group several listings of one donor into a lot for one grouped transaction. A lot never mixes donors. | planned |

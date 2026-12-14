@@ -83,6 +83,27 @@ class SearchPageTest extends FunctionalTest {
         .doesNotContain("Activées", "<dt>Texte</dt>", "<dt>Zone</dt>", "<dt>Mots-clés</dt>");
   }
 
+  @Test
+  @Req({"F-08", "T-09"})
+  void linksEditForm() {
+    String path = contract.path("search", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID);
+    String form =
+        http.url(
+            contract.path(
+                "search-edit-form", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID));
+
+    Http.Response response =
+        http.get(path, HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.body())
+        .containsOnlyOnce("rel=\"edit-form\"")
+        .contains("<a rel=\"edit-form\" href=\"" + form + "\">Modifier la recherche</a>");
+  }
+
   private String camille() {
     return TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE));
   }
