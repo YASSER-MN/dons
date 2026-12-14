@@ -22,12 +22,10 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,7 +37,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.ModelAndView;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -179,7 +176,7 @@ class ListingController {
   /** The patch applies to the input that the listing would send as a PUT (RFC 7396, section 1). */
   @PatchMapping(
       path = "/listings/{id:" + PathPatterns.UUID + "}",
-      consumes = "application/merge-patch+json",
+      consumes = MergePatch.MEDIA_TYPE,
       produces = {
         MediaTypes.HAL_FORMS_JSON_VALUE,
         MediaTypes.HAL_JSON_VALUE,
@@ -197,13 +194,11 @@ class ListingController {
     boolean isDonor = true;
     MediaType selected =
         representations.selectBeside(request, isDonor, List.of(MediaType.TEXT_HTML));
-    // RFC 7396, section 2: a patch that is not an object replaces the whole target, here a listing.
-    if (!mergePatch.isObject()) {
-      throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
-    }
+    MergePatch.requireObject(mergePatch);
     Listing listing = lookUp(() -> listings.findForEdit(id, user));
     Validators.requireMatch(requestHeaders, listing.version(), listing.updatedAt());
-    ListingInput input = patched(listing, mergePatch);
+    ListingInput input =
+        MergePatch.patched(mapper, ListingInput.of(listing), mergePatch, ListingInput.class);
     inputValidation.requireValid(input, request);
     Listing saved = listings.edit(listing, input.toChanges());
     EntityModel<ListingView> model = assembler.toModel(saved, isDonor, user);
@@ -218,15 +213,6 @@ class ListingController {
             RepresentationHeaders.alternate(view.self(), MediaType.TEXT_HTML_VALUE))
         .header(HttpHeaders.CONTENT_LOCATION, view.self())
         .body(model);
-  }
-
-  private ListingInput patched(Listing listing, JsonNode mergePatch) {
-    JsonNode patched = MergePatch.apply(mapper.valueToTree(ListingInput.of(listing)), mergePatch);
-    try {
-      return mapper.treeToValue(patched, ListingInput.class);
-    } catch (JacksonException unreadable) {
-      throw new ErrorResponseException(HttpStatus.BAD_REQUEST, unreadable);
-    }
   }
 
   /** No entity tag: the target has no representation left (RFC 9110, section 8.8.3). */

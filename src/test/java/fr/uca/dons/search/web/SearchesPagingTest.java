@@ -7,11 +7,14 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,9 +28,9 @@ import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * A user registered for each test saves 21 searches: one more than a page of 20. No other test
- * reads the searches of this user. The newest search comes first, so page 1 holds the last 20
- * saved, and page 2 holds only the first.
+ * A user registered for each test saves 21 searches: one more than a page of 20, deleted after the
+ * test. No other test reads the searches of this user. The newest search comes first, so page 1
+ * holds the last 20 saved, and page 2 holds only the first.
  */
 class SearchesPagingTest extends FunctionalTest {
 
@@ -43,6 +46,12 @@ class SearchesPagingTest extends FunctionalTest {
     for (int number = 1; number <= SEARCHES; number++) {
       searches.add(save(number));
     }
+  }
+
+  @AfterEach
+  void deleteSavedSearches() {
+    searches.forEach(
+        search -> TestSearches.delete(http, owner.account(), URI.create(search).getPath()));
   }
 
   @Test

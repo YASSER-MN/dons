@@ -6,10 +6,20 @@ import java.util.UUID;
 
 public interface SavedSearchRepository {
 
-  /** Stores a new search, whose version is null, and returns it with its first version. */
+  /**
+   * Stores a new search, whose version is null, or updates one whose version is current, and
+   * returns it with its next version; a version that is not current throws {@link
+   * org.springframework.dao.OptimisticLockingFailureException}.
+   */
   SavedSearch save(SavedSearch search);
 
   Optional<SavedSearch> find(UUID searchId);
+
+  /**
+   * Deletes the search and its keywords when its version is current; otherwise throws {@link
+   * org.springframework.dao.OptimisticLockingFailureException}.
+   */
+  void delete(SavedSearch search);
 
   /**
    * One page of the searches of the owner, newest first, after or before the cursor, or the first

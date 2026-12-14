@@ -7,12 +7,16 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +30,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 class SearchCreateFormTest extends FunctionalTest {
 
   private static final Pattern FORM = Pattern.compile("<form .*?</form>", Pattern.DOTALL);
+
+  /** A search that a test saved through the form, deleted after the test by its owner. */
+  private record Saved(TestUsers.Account owner, String location) {}
+
+  private final List<Saved> saved = new ArrayList<>();
+
+  @AfterEach
+  void deleteSavedSearches() {
+    saved.forEach(search ->
+        TestSearches.delete(http, search.owner(), URI.create(search.location()).getPath()));
+  }
 
   @Test
   @Req("F-06")
@@ -178,6 +193,7 @@ class SearchCreateFormTest extends FunctionalTest {
             "true");
 
     assertThat(answer.code()).isEqualTo(303);
+    saved.add(new Saved(owner.account(), answer.header(HttpHeaders.LOCATION)));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
 
@@ -269,6 +285,7 @@ class SearchCreateFormTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.headerValues(HttpHeaders.LOCATION)).hasSize(1);
+    saved.add(new Saved(owner.account(), answer.header(HttpHeaders.LOCATION)));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
     assertThat(textsOf(owner)).containsExactly("a".repeat(100));

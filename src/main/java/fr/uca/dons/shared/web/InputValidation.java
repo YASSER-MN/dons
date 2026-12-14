@@ -31,7 +31,15 @@ public class InputValidation {
   /** Throws the exception that {@code ApiErrorAdvice} renders as 422 when a rule is broken. */
   public void requireValid(Object input, NativeWebRequest request)
       throws MethodArgumentNotValidException {
-    BindingResult binding = validate(input);
+    requireNoErrors(validate(input), request);
+  }
+
+  /**
+   * Throws the exception that {@code ApiErrorAdvice} renders as 422 when the binding holds an
+   * error, so a handler can add the errors of its own rules to those of Bean Validation.
+   */
+  public void requireNoErrors(BindingResult binding, NativeWebRequest request)
+      throws MethodArgumentNotValidException {
     if (binding.hasErrors()) {
       throw new MethodArgumentNotValidException(bodyParameter(request), binding);
     }

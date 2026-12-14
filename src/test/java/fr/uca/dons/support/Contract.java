@@ -62,7 +62,8 @@ public final class Contract {
           Map.entry("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)),
           Map.entry("favorite-form", List.of(TestUsers.CAMILLE_ID, TestListings.PERCENT_ID)),
           Map.entry("searches", List.of(TestUsers.CAMILLE_ID)),
-          Map.entry("search-create-form", List.of(TestUsers.CAMILLE_ID)));
+          Map.entry("search-create-form", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("search", List.of(TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID)));
 
   /**
    * Values that name no stored item of a row, for a method whose success has no content: its

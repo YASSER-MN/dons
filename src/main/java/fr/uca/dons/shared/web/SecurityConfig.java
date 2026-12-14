@@ -149,6 +149,15 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.HEAD, "/users/*/searches/*")
         .authenticated()
         .requestMatchers(HttpMethod.POST, "/users/*/searches/form")
+        .authenticated()
+        // The create form takes no PATCH or DELETE: these reach Spring MVC and get 405, not 401.
+        .requestMatchers(HttpMethod.PATCH, "/users/*/searches/form")
+        .permitAll()
+        .requestMatchers(HttpMethod.DELETE, "/users/*/searches/form")
+        .permitAll()
+        .requestMatchers(HttpMethod.PATCH, "/users/*/searches/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.DELETE, "/users/*/searches/*")
         .authenticated();
   }
 

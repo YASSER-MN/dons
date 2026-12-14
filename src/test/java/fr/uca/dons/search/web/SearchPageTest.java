@@ -16,10 +16,10 @@ class SearchPageTest extends FunctionalTest {
 
   /**
    * JMustache writes {@code &} as {@code &amp;} and {@code =} as {@code &#x3D;} in an attribute
-   * value. The item has no template before its writes exist, so its JSON alternate is HAL.
+   * value.
    */
   @Test
-  @Req({"F-06", "H-10"})
+  @Req({"F-06", "H-10", "T-08"})
   void showsFiltersAndNotifyState() {
     String path = contract.path("search", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID);
 
@@ -39,7 +39,7 @@ class SearchPageTest extends FunctionalTest {
                 .contains(
                     "<" + http.url(path) + ">",
                     "rel=\"alternate\"",
-                    "type=\"application/hal+json\""));
+                    "type=\"application/prs.hal-forms+json\""));
     String results =
         UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
             .queryParam("q", "vélo")
@@ -51,7 +51,7 @@ class SearchPageTest extends FunctionalTest {
         .contains("<html lang=\"fr\">", "<h1>Recherche enregistrée</h1>")
         .containsOnlyOnce("<h1>")
         .contains(
-            "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
+            "<link rel=\"alternate\" type=\"application/prs.hal-forms+json\" href=\""
                 + http.url(path)
                 + "\">")
         .containsSubsequence(

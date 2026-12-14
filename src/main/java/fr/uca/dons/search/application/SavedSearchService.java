@@ -41,6 +41,28 @@ public class SavedSearchService {
         .orElseThrow(SearchNotFound::new);
   }
 
+  /**
+   * Saves with the version of the search that {@link #find} gave, as {@link #delete} does. The same
+   * value keeps the version, so a client that sends back what it read keeps a current tag.
+   */
+  @Transactional
+  public SavedSearch changeNotify(SavedSearch current, boolean notifies) {
+    if (current.notifies() == notifies) {
+      return current;
+    }
+    return searches.save(current.withNotifies(notifies));
+  }
+
+  /**
+   * Deletes with the version of the search that {@link #find} gave, so a write in between makes the
+   * delete fail; the transaction keeps the keyword rows that the failed delete removed before its
+   * check.
+   */
+  @Transactional
+  public void delete(SavedSearch current) {
+    searches.delete(current);
+  }
+
   /** Only the owner reaches a saved search; another user sees none, not even that it exists. */
   public void requireOwner(CurrentUser user, UUID ownerId) {
     if (!ownerId.equals(user.id())) {

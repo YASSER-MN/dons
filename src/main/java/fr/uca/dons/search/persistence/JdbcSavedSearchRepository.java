@@ -43,6 +43,11 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
   }
 
   @Override
+  public void delete(SavedSearch search) {
+    aggregates.delete(SavedSearchRow.of(search));
+  }
+
+  @Override
   public SearchPage list(UUID ownerId, SearchCursor cursor, int size) {
     PageDirection direction = cursor == null ? PageDirection.AFTER : cursor.direction();
     boolean backwards = direction == PageDirection.BEFORE;

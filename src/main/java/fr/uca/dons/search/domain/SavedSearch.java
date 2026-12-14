@@ -9,4 +9,9 @@ import java.util.UUID;
  * of {@code Object}.
  */
 public record SavedSearch(
-    UUID id, UUID ownerId, Filters filters, boolean notifies, Instant createdAt, Long version) {}
+    UUID id, UUID ownerId, Filters filters, boolean notifies, Instant createdAt, Long version) {
+
+  public SavedSearch withNotifies(boolean notifies) {
+    return new SavedSearch(id, ownerId, filters, notifies, createdAt, version);
+  }
+}

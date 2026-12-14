@@ -226,6 +226,42 @@ class ValidatorsTest {
     assertRefused(requestHeaders, 412);
   }
 
+  /** RFC 9110, section 13.1.4: with no modification date, If-Unmodified-Since is ignored. */
+  @Test
+  @Req("H-09")
+  void throws428ForTagOnlyResourceWhenOnlyIfUnmodifiedSinceIsSent() {
+    HttpHeaders requestHeaders = new HttpHeaders();
+    requestHeaders.set(HttpHeaders.IF_UNMODIFIED_SINCE, "Fri, 01 Jan 2100 00:00:00 GMT");
+
+    assertThatThrownBy(() -> Validators.requireTagMatch(requestHeaders, VERSION))
+        .isInstanceOfSatisfying(
+            ErrorResponseException.class,
+            refusal -> assertThat(refusal.getStatusCode().value()).isEqualTo(428));
+  }
+
+  @Test
+  @Req("H-09")
+  void passesForTagOnlyResourceWhenIfMatchIsCurrent() {
+    HttpHeaders requestHeaders = new HttpHeaders();
+    requestHeaders.set(HttpHeaders.IF_MATCH, CURRENT_TAG);
+
+    assertThatCode(() -> Validators.requireTagMatch(requestHeaders, VERSION))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  @Req("H-09")
+  void throws412ForTagOnlyResourceWhenIfNoneMatchHoldsTheCurrentTag() {
+    HttpHeaders requestHeaders = new HttpHeaders();
+    requestHeaders.set(HttpHeaders.IF_MATCH, CURRENT_TAG);
+    requestHeaders.set(HttpHeaders.IF_NONE_MATCH, CURRENT_TAG);
+
+    assertThatThrownBy(() -> Validators.requireTagMatch(requestHeaders, VERSION))
+        .isInstanceOfSatisfying(
+            ErrorResponseException.class,
+            refusal -> assertThat(refusal.getStatusCode().value()).isEqualTo(412));
+  }
+
   private static void assertPasses(HttpHeaders requestHeaders) {
     assertThatCode(() -> Validators.requireMatch(requestHeaders, VERSION, LAST_MODIFIED))
         .doesNotThrowAnyException();

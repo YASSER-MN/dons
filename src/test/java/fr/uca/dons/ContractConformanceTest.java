@@ -172,11 +172,18 @@ class ContractConformanceTest extends FunctionalTest {
     }
   }
 
+  /**
+   * Only a row that an anonymous client may read can refuse it HAL-FORMS by 406: a row with an
+   * owner read answers 401 first.
+   */
   @Test
   @Req({"H-05", "T-08"})
   void returns406ToAnAnonymousRequestForHalFormsWhenOnlyAnAuthenticatedUserHasTemplates() {
     List<Resource> authenticatedTemplates =
-        readable().stream().filter(Resource::authenticatedTemplates).toList();
+        readable().stream()
+            .filter(Resource::publicRead)
+            .filter(Resource::authenticatedTemplates)
+            .toList();
     assertThat(authenticatedTemplates).isNotEmpty();
     for (Resource resource : authenticatedTemplates) {
       for (HttpMethod method : READS) {

@@ -12,12 +12,16 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -41,6 +45,16 @@ class SearchesApiTest extends FunctionalTest {
       {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": true}
       """;
 
+  /** A search that a test saved, deleted after the test by its owner. */
+  private record Saved(TestUsers.Account owner, String path) {}
+
+  private final List<Saved> saved = new ArrayList<>();
+
+  @AfterEach
+  void deleteSavedSearches() {
+    saved.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+  }
+
   /** The search goes to a user registered for this test, so no other test reads it. */
   @Test
   @Req({"F-06", "H-02"})
@@ -52,6 +66,7 @@ class SearchesApiTest extends FunctionalTest {
 
     assertThat(created.code()).isEqualTo(201);
     String location = created.header(HttpHeaders.LOCATION);
+    saved.add(new Saved(owner.account(), URI.create(location).getPath()));
     assertThat(location).matches(SEARCH_URL);
     String searchId = SEARCH_URL.matcher(location).replaceAll("$1");
     assertThat(location).isEqualTo(http.url(contract.path("search", owner.id(), searchId)));

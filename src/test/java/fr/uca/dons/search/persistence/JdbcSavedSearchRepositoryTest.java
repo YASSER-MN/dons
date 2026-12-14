@@ -1,6 +1,7 @@
 package fr.uca.dons.search.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.uca.dons.listing.domain.Condition;
 import fr.uca.dons.listing.domain.Delivery;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJdbcTest
@@ -81,6 +83,33 @@ class JdbcSavedSearchRepositoryTest {
             UUID.fromString(TestSearches.CAMILLE_SEARCH_ID),
             UUID.fromString(TestSearches.TIE_HIGHER_ID),
             UUID.fromString(TestSearches.TIE_LOWER_ID));
+  }
+
+  /** The keyword rows reference the search, so the search row goes only after them. */
+  @Test
+  void deletesSearchAndItsKeywords() {
+    UUID id = UUID.randomUUID();
+    SavedSearch saved =
+        searches.save(new SavedSearch(id, CAMILLE, FILTERS, true, CREATED_AT, null));
+
+    searches.delete(saved);
+
+    assertThat(searches.find(id)).isEmpty();
+  }
+
+  /**
+   * The search changed after it was read. The keyword rows that the failed delete removed come back
+   * with the transaction of the caller, which this test does not end: it reads only the search row.
+   */
+  @Test
+  void refusesDeleteWhenVersionIsStale() {
+    UUID id = UUID.randomUUID();
+    SavedSearch read = searches.save(new SavedSearch(id, CAMILLE, FILTERS, true, CREATED_AT, null));
+    searches.save(new SavedSearch(id, CAMILLE, FILTERS, false, CREATED_AT, read.version()));
+
+    assertThatThrownBy(() -> searches.delete(read))
+        .isExactlyInstanceOf(OptimisticLockingFailureException.class);
+    assertThat(searches.find(id)).map(SavedSearch::version).contains(1L);
   }
 
   /** A page of one ends between the two searches that share an instant. */

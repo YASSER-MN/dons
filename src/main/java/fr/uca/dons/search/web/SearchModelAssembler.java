@@ -7,13 +7,18 @@ import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.search.domain.Filters;
 import fr.uca.dons.search.domain.SavedSearch;
 import fr.uca.dons.shared.web.Choice;
+import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.ListingLinks;
+import fr.uca.dons.shared.web.MergePatch;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.mediatype.Affordances;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -38,7 +43,13 @@ class SearchModelAssembler {
             codes.keywords(),
             search.notifies(),
             search.createdAt()),
-        Link.of(self));
+        Affordances.of(Link.of(self))
+            .afford(HttpMethod.PATCH)
+            .withInput(InputRecordMetadata.of(SearchChange.class))
+            .withInputMediaType(MediaType.parseMediaType(MergePatch.MEDIA_TYPE))
+            .andAfford(HttpMethod.DELETE)
+            .withName("delete")
+            .toLink());
   }
 
   SearchesPageView.Item toPageItem(SavedSearch search) {

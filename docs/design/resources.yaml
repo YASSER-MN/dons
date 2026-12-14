@@ -333,9 +333,10 @@ resources:
     owner: the user in the path
     cache: *private
     etag: *item
+    templates: owner
     preconditions: required
-    statuses: [200, 204, 304, 400, 401, 404, 405, 406, 412, 415, 422, 428]
-    status: planned
+    statuses: [200, 204, 303, 304, 400, 401, 404, 405, 406, 412, 415, 422, 428]
+    status: done
 
   - name: search-edit-form
     path: /users/{id}/searches/{searchId}/form

@@ -7,22 +7,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.AllowHeader;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -31,7 +37,188 @@ class SearchApiTest extends FunctionalTest {
   /** RFC 9110, section 8.8.3: a strong entity tag is a quoted string with no `W/` prefix. */
   private static final Pattern STRONG_TAG = Pattern.compile("\"[^\"]+\"");
 
-  /** A client that prefers HAL-FORMS gets HAL while the search carries no template for it. */
+  /** RFC 7396, section 4: the media type of a merge patch document. */
+  private static final String MERGE_PATCH = "application/merge-patch+json";
+
+  private static final String LAMP_SEARCH =
+      """
+      {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": %s}
+      """;
+
+  /** A search that a test created, deleted after the test by its owner. */
+  private record Created(TestUsers.Account owner, String path) {}
+
+  private final List<Created> created = new ArrayList<>();
+
+  @AfterEach
+  void deleteCreatedSearches() {
+    created.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+  }
+
+  /**
+   * The search starts with the other value of the switch. RFC 5789, section 2: the answer may carry
+   * the tag of the patched state, so the client can send it as the precondition of its next write.
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  @Req("F-08")
+  void changesNotifyWhenPatched(boolean notifies) {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "patcher");
+    String path = createSearch(owner, LAMP_SEARCH.formatted(!notifies));
+    String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
+
+    Http.Response patched =
+        http.send(
+            HttpMethod.PATCH,
+            path,
+            "{\"notify\": " + notifies + "}",
+            HttpHeaders.CONTENT_TYPE,
+            MERGE_PATCH,
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.IF_MATCH,
+            tagBefore,
+            HttpHeaders.AUTHORIZATION,
+            owner.account().basic());
+
+    assertThat(patched.code()).isEqualTo(200);
+    assertThat(patched.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(patched.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(path));
+    assertThat(patched.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(patched.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(patched.header(HttpHeaders.LINK))
+        .contains("<" + http.url(path) + ">", "rel=\"alternate\"", "type=\"text/html\"");
+    assertThat(JsonPath.<Boolean>read(patched.body(), "$.notify")).isEqualTo(notifies);
+    assertThat(JsonPath.<String>read(patched.body(), "$.text")).isEqualTo("Lampe");
+    assertThat(JsonPath.<List<String>>read(patched.body(), "$.keywords"))
+        .containsExactly("lampe", "bureau");
+    String tag = patched.header(HttpHeaders.ETAG);
+    assertThat(tag).matches(STRONG_TAG).isNotEqualTo(tagBefore);
+    Http.Response after = read(owner, path);
+    assertThat(after.header(HttpHeaders.ETAG)).isEqualTo(tag);
+    assertThat(JsonPath.<Boolean>read(after.body(), "$.notify")).isEqualTo(notifies);
+  }
+
+  /**
+   * A client may send back the representation that it read. Its filters are those of the search
+   * once the text is stripped as at the creation, so the search keeps its state and its tag.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"Lampe", "  Lampe  "})
+  void acceptsReadRepresentationAsPatch(String text) {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "sendback");
+    String path = createSearch(owner, LAMP_SEARCH.formatted(true));
+    Http.Response before = read(owner, path);
+    String tagBefore = before.header(HttpHeaders.ETAG);
+    String patch = before.body().replace("\"Lampe\"", "\"" + text + "\"");
+    assertThat(patch).contains("\"" + text + "\"");
+
+    Http.Response patched =
+        http.send(
+            HttpMethod.PATCH,
+            path,
+            patch,
+            HttpHeaders.CONTENT_TYPE,
+            MERGE_PATCH,
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.IF_MATCH,
+            tagBefore,
+            HttpHeaders.AUTHORIZATION,
+            owner.account().basic());
+
+    assertThat(patched.code()).isEqualTo(200);
+    assertThat(patched.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(patched.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(patched.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(path));
+    assertThat(patched.header(HttpHeaders.ETAG)).isEqualTo(tagBefore);
+    assertThat(JsonPath.<String>read(patched.body(), "$.text")).isEqualTo("Lampe");
+    assertThat(JsonPath.<Boolean>read(patched.body(), "$.notify")).isTrue();
+    assertThat(read(owner, path).header(HttpHeaders.ETAG)).isEqualTo(tagBefore);
+  }
+
+  /** RFC 9110, section 9.3.5: a 204 says that the delete succeeded and that no content follows. */
+  @Test
+  void returns204WhenDeleted() {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "deleter");
+    String path = TestSearches.create(http, contract, owner, LAMP_SEARCH.formatted(true));
+    String tag = read(owner, path).header(HttpHeaders.ETAG);
+
+    Http.Response deleted = delete(owner, path, tag, MediaType.APPLICATION_JSON_VALUE);
+
+    assertThat(deleted.code()).isEqualTo(204);
+    assertThat(deleted.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(deleted.headerValues(HttpHeaders.ETAG)).isEmpty();
+    assertThat(deleted.headerValues(HttpHeaders.CONTENT_TYPE)).isEmpty();
+    assertThat(deleted.body()).isEmpty();
+    Http.Response after = read(owner, path);
+    assertThat(after.code()).isEqualTo(404);
+    assertThat(after.contentType().equalsTypeAndSubtype(MediaType.APPLICATION_PROBLEM_JSON))
+        .isTrue();
+  }
+
+  /** The second delete finds no search, so the lookup answers before the precondition. */
+  @ParameterizedTest
+  @MethodSource("errorAccepts")
+  @Req({"H-01", "H-11"})
+  void returns404WhenDeletedSearchIsDeletedAgain(String accept) {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "deletetwice");
+    String path = TestSearches.create(http, contract, owner, LAMP_SEARCH.formatted(true));
+    String tag = read(owner, path).header(HttpHeaders.ETAG);
+    assertThat(delete(owner, path, tag, MediaType.APPLICATION_JSON_VALUE).code()).isEqualTo(204);
+
+    Http.Response again = delete(owner, path, tag, accept);
+
+    assertRefused(again, accept, 404, "Non trouvé");
+  }
+
+  static Stream<String> errorAccepts() {
+    return Stream.of(MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT);
+  }
+
+  /** RFC 5789, section 3.1: Accept-Patch names the patch formats that the resource takes. */
+  @Test
+  @Req("H-06")
+  void namesMergePatchInAcceptPatchOnOptions() {
+    String path = contract.path("search", TestUsers.CAMILLE_ID, CAMILLE_SEARCH_ID);
+
+    Http.Response options = http.send(HttpMethod.OPTIONS, path, null);
+
+    assertThat(options.code()).isEqualTo(200);
+    assertThat(options.headerValues(HttpHeaders.ACCEPT_PATCH)).containsExactly(MERGE_PATCH);
+    assertThat(AllowHeader.of(options))
+        .containsExactly("DELETE", "GET", "HEAD", "OPTIONS", "PATCH");
+    assertThat(options.body()).isEmpty();
+  }
+
+  private Http.Response delete(TestUsers.Registered owner, String path, String tag, String accept) {
+    return http.send(
+        HttpMethod.DELETE,
+        path,
+        null,
+        HttpHeaders.ACCEPT,
+        accept,
+        HttpHeaders.IF_MATCH,
+        tag,
+        HttpHeaders.AUTHORIZATION,
+        owner.account().basic());
+  }
+
+  private String createSearch(TestUsers.Registered owner, String body) {
+    String path = TestSearches.create(http, contract, owner, body);
+    created.add(new Created(owner.account(), path));
+    return path;
+  }
+
+  private Http.Response read(TestUsers.Registered owner, String path) {
+    return http.get(
+        path,
+        HttpHeaders.ACCEPT,
+        MediaTypes.HAL_JSON_VALUE,
+        HttpHeaders.AUTHORIZATION,
+        owner.account().basic());
+  }
+
   @Test
   @Req({"F-06", "H-07", "H-10"})
   void returnsSearchOfOwner() {
@@ -41,7 +228,7 @@ class SearchApiTest extends FunctionalTest {
         http.get(
             path,
             HttpHeaders.ACCEPT,
-            MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9",
+            MediaTypes.HAL_JSON_VALUE,
             HttpHeaders.AUTHORIZATION,
             TestUsers.CAMILLE.basic());
 
@@ -72,6 +259,46 @@ class SearchApiTest extends FunctionalTest {
     assertThat(JsonPath.<Boolean>read(response.body(), "$.notify")).isTrue();
     assertThat(JsonPath.<String>read(response.body(), "$.createdAt"))
         .isEqualTo("2026-05-02T08:00:00Z");
+  }
+
+  /**
+   * The filters of a saved search are fixed after its creation, so the edit template offers the
+   * notify switch alone. HAL-FORMS writes no target when it is the self link.
+   */
+  @Test
+  @Req({"F-08", "T-09"})
+  void returnsSearchWithTemplates() {
+    String path = contract.path("search", TestUsers.CAMILLE_ID, CAMILLE_SEARCH_ID);
+
+    Http.Response response =
+        http.get(
+            path,
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9",
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(JsonPath.<Boolean>read(response.body(), "$.notify")).isTrue();
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
+        .containsOnlyKeys("default", "delete");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.method"))
+        .isEqualTo("PATCH");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.default.contentType"))
+        .isEqualTo("application/merge-patch+json");
+    assertThat(
+            JsonPath.<List<String>>read(response.body(), "$._templates.default.properties[*].name"))
+        .containsExactly("notify");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates.default"))
+        .doesNotContainKey("target");
+    assertThat(JsonPath.<String>read(response.body(), "$._templates.delete.method"))
+        .isEqualTo("DELETE");
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates.delete"))
+        .doesNotContainKey("target");
   }
 
   /** RFC 9110, section 15.4.5: a 304 carries the headers that a 200 would have sent. */

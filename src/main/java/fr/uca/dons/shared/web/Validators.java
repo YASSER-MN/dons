@@ -49,22 +49,46 @@ public final class Validators {
     List<String> ifMatch = requestHeaders.get(HttpHeaders.IF_MATCH);
     long unmodifiedSince = requestHeaders.getIfUnmodifiedSince();
     if (ifMatch != null) {
-      if (tags(ifMatch)
-          .noneMatch(tag -> tag.isWildcard() || !tag.weak() && carries(tag, version))) {
-        throw new PreconditionFailedException();
-      }
+      requireIfMatch(ifMatch, version);
     } else if (unmodifiedSince != -1
         // The Last-Modified field holds whole seconds (RFC 9110, section 5.6.7).
         && unmodifiedSince < lastModified.truncatedTo(ChronoUnit.SECONDS).toEpochMilli()) {
       throw new PreconditionFailedException();
     }
+    requireIfNoneMatch(requestHeaders, version);
+    if (ifMatch == null && unmodifiedSince == -1) {
+      throw new PreconditionRequiredException();
+    }
+  }
+
+  /**
+   * Evaluates the preconditions of a write to a resource with no modification date. RFC 9110,
+   * section 13.1.4: the recipient then ignores If-Unmodified-Since, so only If-Match can prevent a
+   * lost update, and a request without it gets 428 (RFC 6585, section 3).
+   */
+  public static void requireTagMatch(HttpHeaders requestHeaders, long version) {
+    List<String> ifMatch = requestHeaders.get(HttpHeaders.IF_MATCH);
+    if (ifMatch != null) {
+      requireIfMatch(ifMatch, version);
+    }
+    requireIfNoneMatch(requestHeaders, version);
+    if (ifMatch == null) {
+      throw new PreconditionRequiredException();
+    }
+  }
+
+  /** RFC 9110, section 13.1.1: If-Match uses the strong comparison. */
+  private static void requireIfMatch(List<String> ifMatch, long version) {
+    if (tags(ifMatch).noneMatch(tag -> tag.isWildcard() || !tag.weak() && carries(tag, version))) {
+      throw new PreconditionFailedException();
+    }
+  }
+
+  private static void requireIfNoneMatch(HttpHeaders requestHeaders, long version) {
     List<String> ifNoneMatch = requestHeaders.get(HttpHeaders.IF_NONE_MATCH);
     if (ifNoneMatch != null
         && tags(ifNoneMatch).anyMatch(tag -> tag.isWildcard() || carries(tag, version))) {
       throw new PreconditionFailedException();
-    }
-    if (ifMatch == null && unmodifiedSince == -1) {
-      throw new PreconditionRequiredException();
     }
   }
 
