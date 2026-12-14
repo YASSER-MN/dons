@@ -13,9 +13,9 @@ record ListingFormInput(
     Long version,
     @Size(max = ListingInput.TITLE_MAX_LENGTH) String title,
     @Size(max = ListingInput.DESCRIPTION_MAX_LENGTH) String description,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String condition,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String zone,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String delivery,
+    @Size(max = KnownCode.MAX_LENGTH) String condition,
+    @Size(max = KnownCode.MAX_LENGTH) String zone,
+    @Size(max = KnownCode.MAX_LENGTH) String delivery,
     @Size(max = ListingFormInput.KEYWORDS_TEXT_MAX_LENGTH) String keywords,
     Boolean given) {
 

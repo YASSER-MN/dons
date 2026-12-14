@@ -6,9 +6,9 @@ import jakarta.validation.constraints.Size;
 record PublicationFormInput(
     @Size(max = ListingInput.TITLE_MAX_LENGTH) String title,
     @Size(max = ListingInput.DESCRIPTION_MAX_LENGTH) String description,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String condition,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String zone,
-    @Size(max = ListingInput.CODE_MAX_LENGTH) String delivery,
+    @Size(max = KnownCode.MAX_LENGTH) String condition,
+    @Size(max = KnownCode.MAX_LENGTH) String zone,
+    @Size(max = KnownCode.MAX_LENGTH) String delivery,
     @Size(max = ListingFormInput.KEYWORDS_TEXT_MAX_LENGTH) String keywords) {
 
   /** The bounds of the title and the description count the stripped text, as the API does. */

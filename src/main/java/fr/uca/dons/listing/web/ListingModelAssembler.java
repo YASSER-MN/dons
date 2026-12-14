@@ -163,7 +163,7 @@ class ListingModelAssembler {
         MediaType.APPLICATION_ATOM_XML_VALUE,
         collection(),
         Objects.requireNonNullElse(criteria.text(), ""),
-        SearchParameters.TEXT_MAX_LENGTH,
+        SearchCriteria.TEXT_MAX_LENGTH,
         choices(
             Arrays.stream(Zone.values()).map(Zone::code),
             criteria.zone() == null ? null : criteria.zone().code()),

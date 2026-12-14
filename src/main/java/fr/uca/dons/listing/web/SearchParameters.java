@@ -22,8 +22,6 @@ import org.springframework.web.ErrorResponseException;
  */
 final class SearchParameters {
 
-  static final int TEXT_MAX_LENGTH = 100;
-
   static final String TEXT = "q";
   static final String ZONE = "zone";
   static final String KEYWORD = "keyword";
@@ -80,7 +78,7 @@ final class SearchParameters {
   private static SearchCriteria criteria(
       MultiValueMap<String, String> query, List<String> keywords) {
     String text = single(query, TEXT);
-    if (text != null && text.length() > TEXT_MAX_LENGTH) {
+    if (text != null && text.length() > SearchCriteria.TEXT_MAX_LENGTH) {
       throw invalid();
     }
     String zone = single(query, ZONE);

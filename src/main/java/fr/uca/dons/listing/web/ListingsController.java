@@ -5,6 +5,7 @@ import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.Created;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.ListingLinks;
@@ -24,7 +25,6 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
-import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -186,10 +186,6 @@ class ListingsController {
     return ResponseEntity.ok().contentType(selected).body(CollectionModel.of(items, links));
   }
 
-  /**
-   * The tag describes the new representation (RFC 9110, sections 8.8 and 15.3.2), so the donor can
-   * edit it with If-Match and no read first. No Content-Location: the body is not the collection.
-   */
   @PostMapping(
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = {
@@ -211,11 +207,11 @@ class ListingsController {
     Listing published = listings.publish(donor, input.toPublication());
     EntityModel<ListingView> model = assembler.toModel(published, isDonor, donor);
     ListingView view = model.getContent();
-    return ResponseEntity.created(URI.create(view.self()))
-        .contentType(selected)
-        .cacheControl(CacheControl.noStore())
-        .eTag(validators.strong(published.version(), view, selected, locale))
-        .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
+    return Created.of(
+            URI.create(view.self()),
+            selected,
+            validators.strong(published.version(), view, selected, locale),
+            locale)
         .body(model);
   }
 

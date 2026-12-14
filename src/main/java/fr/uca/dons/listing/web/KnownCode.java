@@ -16,7 +16,10 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = KnownCode.Check.class)
-@interface KnownCode {
+public @interface KnownCode {
+
+  /** Above the longest code of the vocabularies, so that a longer value is refused by size. */
+  int MAX_LENGTH = 20;
 
   CodeList value();
 

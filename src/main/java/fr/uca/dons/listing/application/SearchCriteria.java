@@ -14,6 +14,9 @@ public record SearchCriteria(
     List<String> keywords,
     Cursor cursor) {
 
+  /** The longest search text, in UTF-16 units: the query and a saved search share it. */
+  public static final int TEXT_MAX_LENGTH = 100;
+
   public SearchCriteria {
     keywords = List.copyOf(keywords);
   }

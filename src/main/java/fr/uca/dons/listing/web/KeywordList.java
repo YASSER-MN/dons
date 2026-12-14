@@ -19,7 +19,7 @@ import java.util.Objects;
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = KeywordList.Check.class)
-@interface KeywordList {
+public @interface KeywordList {
 
   String message() default "{fr.uca.dons.listing.web.KeywordList.message}";
 

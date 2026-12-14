@@ -21,17 +21,14 @@ import java.util.List;
 record ListingInput(
     @NotBlank @Size(max = ListingInput.TITLE_MAX_LENGTH) @SingleLineText String title,
     @NotBlank @Size(max = ListingInput.DESCRIPTION_MAX_LENGTH) @MultiLineText String description,
-    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(CONDITION) String condition,
-    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(ZONE) String zone,
-    @NotNull @Size(max = ListingInput.CODE_MAX_LENGTH) @KnownCode(DELIVERY) String delivery,
+    @NotNull @Size(max = KnownCode.MAX_LENGTH) @KnownCode(CONDITION) String condition,
+    @NotNull @Size(max = KnownCode.MAX_LENGTH) @KnownCode(ZONE) String zone,
+    @NotNull @Size(max = KnownCode.MAX_LENGTH) @KnownCode(DELIVERY) String delivery,
     @NotNull @KeywordList List<String> keywords,
     @NotNull Boolean given) {
 
   static final int TITLE_MAX_LENGTH = 120;
   static final int DESCRIPTION_MAX_LENGTH = 4000;
-
-  /** Above the longest code of the vocabularies, so that a longer value is refused by size. */
-  static final int CODE_MAX_LENGTH = 20;
 
   ListingInput {
     title = title == null ? null : title.strip();
