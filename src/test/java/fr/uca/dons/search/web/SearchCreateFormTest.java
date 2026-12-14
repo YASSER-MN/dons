@@ -123,6 +123,32 @@ class SearchCreateFormTest extends FunctionalTest {
     }
   }
 
+  /** A saved search holds no page, so the form reads no cursor, malformed or not. */
+  @ParameterizedTest
+  @ValueSource(strings = {"after", "before"})
+  void ignoresCursorOfQuery(String cursor) {
+    String form = contract.path("search-create-form", TestUsers.CAMILLE_ID);
+    String withCursor =
+        UriComponentsBuilder.fromPath(form)
+            .queryParam("zone", "63")
+            .queryParam(cursor, "forged")
+            .build()
+            .toUriString();
+
+    Http.Response page =
+        http.get(withCursor, HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(page.body())
+        .contains(
+            "<h1>Enregistrer une recherche</h1>",
+            "<option value=\"63\" selected>Puy-de-Dôme (63)</option>")
+        .doesNotContain("forged");
+  }
+
   /** The search goes to a user registered for this test, so no other test reads it. */
   @Test
   @Req({"F-06", "H-02", "H-03"})

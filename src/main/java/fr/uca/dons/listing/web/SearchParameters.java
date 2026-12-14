@@ -36,16 +36,26 @@ public final class SearchParameters {
 
   /** The search form sends its keywords as one text, as the edit form does. */
   public static SearchCriteria ofPage(MultiValueMap<String, String> query) {
-    return criteria(
-        query,
-        values(query, KEYWORD).stream()
-            .flatMap(keywords -> KeywordText.slugsOf(keywords).stream())
-            .toList());
+    return criteria(query, formKeywords(query), cursor(query));
+  }
+
+  /**
+   * The filters of a search page, for a page that shows no results: its cursor is ignored, since a
+   * saved search holds no page.
+   */
+  public static SearchCriteria ofFilters(MultiValueMap<String, String> query) {
+    return criteria(query, formKeywords(query), null);
   }
 
   /** The search URI template expands the keywords as one parameter each (RFC 6570, `keyword*`). */
   static SearchCriteria ofApi(MultiValueMap<String, String> query) {
-    return criteria(query, values(query, KEYWORD));
+    return criteria(query, values(query, KEYWORD), cursor(query));
+  }
+
+  private static List<String> formKeywords(MultiValueMap<String, String> query) {
+    return values(query, KEYWORD).stream()
+        .flatMap(keywords -> KeywordText.slugsOf(keywords).stream())
+        .toList();
   }
 
   /**
@@ -76,7 +86,7 @@ public final class SearchParameters {
   }
 
   private static SearchCriteria criteria(
-      MultiValueMap<String, String> query, List<String> keywords) {
+      MultiValueMap<String, String> query, List<String> keywords, Cursor cursor) {
     String text = single(query, TEXT);
     if (text != null && text.length() > SearchCriteria.TEXT_MAX_LENGTH) {
       throw invalid();
@@ -84,7 +94,6 @@ public final class SearchParameters {
     String zone = single(query, ZONE);
     String condition = single(query, CONDITION);
     String delivery = single(query, DELIVERY);
-    Cursor cursor = cursor(query);
     List<String> givenKeywords = keywords.stream().filter(keyword -> !keyword.isEmpty()).toList();
     if (givenKeywords.size() > Keywords.MAX_COUNT) {
       throw invalid();

@@ -50,7 +50,7 @@ class SearchCreateFormController {
       Locale locale,
       HttpServletResponse response) {
     SearchRefusals.lookUp(() -> searches.requireOwner(user, id));
-    SearchCriteria criteria = SearchParameters.ofPage(query);
+    SearchCriteria criteria = SearchParameters.ofFilters(query);
     SearchFormInput values =
         new SearchFormInput(
             criteria.text(),
