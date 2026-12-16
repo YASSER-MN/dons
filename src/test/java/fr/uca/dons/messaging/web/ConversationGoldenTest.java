@@ -42,6 +42,7 @@ class ConversationGoldenTest extends FunctionalTest {
         "Dominique <b>Durand</b>",
         "Camille & Martin",
         "listing",
-        List.of("Table <basse> & chaises"));
+        List.of("Table <basse> & chaises"),
+        PATHS.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID));
   }
 }

@@ -2,7 +2,6 @@ package fr.uca.dons.messaging.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
@@ -96,9 +95,7 @@ class MessageWriteRefusalTest extends FunctionalTest {
 
   private void assertThatNothingWasSent(Http.Response refused) {
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
-    Http.Response page = conversation.read(http, messages, MediaTypes.HAL_JSON_VALUE);
-    assertThat(JsonPath.<List<String>>read(page.body(), "$._embedded.item[*].text"))
-        .containsExactly(StartedConversation.FIRST_TEXT);
+    conversation.assertThatOnlyTheFirstMessageExists(http, contract);
   }
 
   private Http.Response post(String body, String contentType, String accept) {

@@ -254,19 +254,9 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
     assertThat(ConversationForms.conversationsOf(http, contract, donor)).isEmpty();
   }
 
-  /** The token is valid, so only the missing credentials refuse the form. */
   private Http.Response submitAnonymously(String accept) {
-    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
-    return http.send(
-        HttpMethod.POST,
-        formAboutListing(publish("Assiettes")),
-        TestUsers.fields("_csrf", open.token(), "text", "Bonjour"),
-        HttpHeaders.CONTENT_TYPE,
-        MediaType.APPLICATION_FORM_URLENCODED_VALUE,
-        HttpHeaders.ACCEPT,
-        accept,
-        HttpHeaders.COOKIE,
-        open.cookie());
+    return ConversationForms.submitAnonymously(
+        http, contract, formAboutListing(publish("Assiettes")), accept);
   }
 
   private void assertThatItIsRefused(

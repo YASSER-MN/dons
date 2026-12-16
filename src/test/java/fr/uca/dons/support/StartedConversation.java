@@ -1,5 +1,10 @@
 package fr.uca.dons.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 
 /**
@@ -38,6 +43,12 @@ public record StartedConversation(
   public Http.Response read(Http http, String path, String accept) {
     return http.get(
         path, HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, taker.account().basic());
+  }
+
+  public void assertThatOnlyTheFirstMessageExists(Http http, Contract contract) {
+    Http.Response page = read(http, contract.path("messages", id), MediaTypes.HAL_JSON_VALUE);
+    assertThat(JsonPath.<List<String>>read(page.body(), "$._embedded.item[*].text"))
+        .containsExactly(FIRST_TEXT);
   }
 
   public void deleteTheListing(Http http) {

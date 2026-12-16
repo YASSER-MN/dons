@@ -9,21 +9,7 @@
 <dd><a href="{{subject}}">{{#listingTitle}}{{.}}{{/listingTitle}}{{^listingTitle}}{{#t}}conversation.subject.lot{{/t}}{{/listingTitle}}</a></dd>
 </dl>
 <p><a href="{{donor}}">{{#t}}lot.donor{{/t}}</a></p>
-<form method="post" action="{{action}}">
-<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
-{{#hasErrors}}
-<ul role="alert">
-{{#errors}}
-<li>{{.}}</li>
-{{/errors}}
-</ul>
-{{/hasErrors}}
-<p>
-<label for="text">{{#t}}conversation.form.text{{/t}}</label>
-<textarea id="text" name="text" maxlength="{{textMaxLength}}" required>{{text}}</textarea>
-</p>
-<p><button type="submit">{{#t}}conversation.form.submit{{/t}}</button></p>
-</form>
+{{>messaging/message-form}}
 {{#existingConversation}}
 <p><a href="{{.}}">{{#t}}conversations.show{{/t}}</a></p>
 {{/existingConversation}}

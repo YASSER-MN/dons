@@ -514,15 +514,15 @@ resources:
 
   - name: message-create-form
     path: /conversations/{conversationId}/messages/form
-    methods: [POST]
+    methods: [GET, HEAD, POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
     auth: owner
     owner: the two participants
     cache: *form
     etag: *none
-    statuses: [303, 404, 405, 422]
-    status: planned
+    statuses: [200, 303, 401, 404, 405, 406, 415, 422]
+    status: done
 
   # Documentation of link relations and problem types
 

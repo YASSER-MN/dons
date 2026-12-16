@@ -53,7 +53,8 @@ class ConversationModelAssembler {
         listed.donorName(),
         listed.takerName(),
         listed.conversation().subject() instanceof Subject.OfListing ? "listing" : "lot",
-        Stream.ofNullable(listed.listingTitle()).toList());
+        Stream.ofNullable(listed.listingTitle()).toList(),
+        MessageLinks.formOf(listed.conversation().id()));
   }
 
   ConversationFormView toPageWithNoForm() {

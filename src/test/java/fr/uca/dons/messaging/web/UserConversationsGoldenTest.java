@@ -64,7 +64,8 @@ class UserConversationsGoldenTest extends FunctionalTest {
         "Dominique <b>Durand</b>",
         "Camille & Martin",
         "listing",
-        List.of("Table <basse> & chaises"));
+        List.of("Table <basse> & chaises"),
+        PATHS.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID));
   }
 
   private static ConversationPageView aboutADeletedLot() {
@@ -81,6 +82,7 @@ class UserConversationsGoldenTest extends FunctionalTest {
         "Camille & Martin",
         "Dominique <b>Durand</b>",
         "lot",
-        List.of());
+        List.of(),
+        PATHS.path("message-create-form", TestConversations.ABOUT_A_REQUEST_ID));
   }
 }

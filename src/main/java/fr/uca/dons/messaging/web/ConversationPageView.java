@@ -11,4 +11,5 @@ record ConversationPageView(
     String donorName,
     String takerName,
     String subjectKind,
-    List<String> listingTitle) {}
+    List<String> listingTitle,
+    String replyForm) {}

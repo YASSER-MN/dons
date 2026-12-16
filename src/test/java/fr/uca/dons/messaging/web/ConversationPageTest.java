@@ -70,6 +70,21 @@ class ConversationPageTest extends FunctionalTest {
                 + "\">Un lot</a>");
   }
 
+  @Test
+  void linksToTheReplyForm() {
+    Http.Response page =
+        pageOf(
+            contract.path("conversation", TestConversations.ABOUT_A_LISTING_ID), TestUsers.CAMILLE);
+
+    assertThatItIsAPage(page);
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a href=\""
+                + http.url(
+                    contract.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID))
+                + "\">Écrire un message</a>");
+  }
+
   /** The page of the listing answers 410, so its title is no longer shown here either. */
   @Test
   void hidesTheTitleOfADeletedListing() {

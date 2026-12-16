@@ -34,6 +34,7 @@ class MessagesGoldenTest extends FunctionalTest {
         new MessagesPageView(
             SELF,
             PATHS.path("conversation", TestConversations.ABOUT_A_LISTING_ID),
+            PATHS.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID),
             Pagination.of(List.of(selfWith("before", "b")), List.of(selfWith("after", "a"))),
             List.of(theAnswer(), theFirstMessage())));
   }

@@ -88,6 +88,7 @@ class MessagesController {
         new MessagesPageView(
             self,
             ConversationFeatureLinks.conversationOf(conversationId),
+            MessageLinks.formOf(conversationId),
             pagination(conversationId, page),
             page.messages().stream().map(assembler::toPageView).toList());
     RepresentationHeaders.describe(

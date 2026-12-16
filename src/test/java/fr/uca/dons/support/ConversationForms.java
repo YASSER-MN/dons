@@ -11,7 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** The form that starts a conversation, as a user reads and sends it. */
+/** The form that starts a conversation and the form that answers it, as a user sends them. */
 public final class ConversationForms {
 
   private ConversationForms() {}
@@ -62,6 +62,22 @@ public final class ConversationForms {
         accept,
         HttpHeaders.COOKIE,
         authCookie + "; " + open.cookie());
+  }
+
+  /** The token is valid, so only the missing credentials refuse the form. */
+  public static Http.Response submitAnonymously(
+      Http http, Contract contract, String form, String accept) {
+    TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
+    return http.send(
+        HttpMethod.POST,
+        form,
+        TestUsers.fields("_csrf", open.token(), "text", "Bonjour"),
+        HttpHeaders.CONTENT_TYPE,
+        MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+        HttpHeaders.ACCEPT,
+        accept,
+        HttpHeaders.COOKIE,
+        open.cookie());
   }
 
   /** The URLs of the conversations of a user. HAL leaves out an empty {@code _embedded}. */

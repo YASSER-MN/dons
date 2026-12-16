@@ -27,4 +27,8 @@ final class MessageLinks {
   static String messageOf(UUID conversationId, UUID messageId) {
     return linkTo(MessageController.class, conversationId, messageId).toUri().toString();
   }
+
+  static String formOf(UUID conversationId) {
+    return linkTo(MessageCreateFormController.class, conversationId).toUri().toString();
+  }
 }

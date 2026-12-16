@@ -79,6 +79,7 @@ public final class Contract {
           Map.entry("user-conversations", List.of(TestUsers.CAMILLE_ID)),
           Map.entry("conversation", List.of(TestConversations.ABOUT_A_LISTING_ID)),
           Map.entry("messages", List.of(TestConversations.ABOUT_A_LISTING_ID)),
+          Map.entry("message-create-form", List.of(TestConversations.ABOUT_A_LISTING_ID)),
           Map.entry(
               "message",
               List.of(TestConversations.ABOUT_A_LISTING_ID, TestConversations.FIRST_MESSAGE_ID)));

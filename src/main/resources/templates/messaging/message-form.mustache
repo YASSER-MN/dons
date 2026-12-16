@@ -1,0 +1,15 @@
+<form method="post" action="{{action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+{{#hasErrors}}
+<ul role="alert">
+{{#errors}}
+<li>{{.}}</li>
+{{/errors}}
+</ul>
+{{/hasErrors}}
+<p>
+<label for="text">{{#t}}conversation.form.text{{/t}}</label>
+<textarea id="text" name="text" maxlength="{{textMaxLength}}" required>{{text}}</textarea>
+</p>
+<p><button type="submit">{{#t}}conversation.form.submit{{/t}}</button></p>
+</form>
