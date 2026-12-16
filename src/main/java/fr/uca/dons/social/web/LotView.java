@@ -9,8 +9,8 @@ import org.springframework.hateoas.server.core.Relation;
 /**
  * The members left out of the JSON become links and embedded items; they are here so that the
  * entity tag, which comes from this record, changes when a listing of the lot does. The collection
- * is empty for a reader whose own lots do not hold this one, and the template of the item URLs for
- * a reader who is not the creator.
+ * is empty for a reader whose own lots do not hold this one, and the template of the item URLs and
+ * the edit form for a reader who is not the creator.
  */
 @Relation(collectionRelation = IanaLinkRelations.ITEM_VALUE)
 record LotView(
@@ -21,6 +21,7 @@ record LotView(
     @JsonIgnore String donor,
     @JsonIgnore List<String> collection,
     @JsonIgnore List<String> itemTemplate,
+    @JsonIgnore List<String> editForm,
     @JsonIgnore List<LotItemView> items,
     @JsonIgnore boolean hasTemplates,
     @JsonIgnore String alternateType) {}

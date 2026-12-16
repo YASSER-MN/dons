@@ -41,6 +41,7 @@ class LotGoldenTest extends FunctionalTest {
             PATHS.path("user", TestUsers.CAMILLE_ID),
             List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
             List.of(PATHS.path("lot-item", TestLots.CAMILLE_OFFER_ID, "{listingId}")),
+            List.of(PATHS.path("lot-edit-form", TestLots.CAMILLE_OFFER_ID)),
             List.of(),
             true,
             MediaTypes.HAL_FORMS_JSON_VALUE);
@@ -55,6 +56,27 @@ class LotGoldenTest extends FunctionalTest {
             List.of(request(), emptyOffer)));
   }
 
+  @Test
+  void rendersTheEditFormWithAnErrorAsItsGoldenFile() {
+    pages.assertMatchesGoldenFile(
+        "lot-edit-form-with-errors",
+        "social/lot-edit-form",
+        new LotEditFormView(
+            PATHS.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID),
+            3,
+            "add",
+            "remove",
+            "delete",
+            List.of(
+                new LotEditFormItem(TestListings.OLD_NEWEST_ID, "Jeu de société", false),
+                new LotEditFormItem(TestListings.LAMP_ID, "Lampe de bureau", true)),
+            List.of(
+                new LotChoice(TestListings.BICYCLE_ID, "Vélo d'enfant", true),
+                new LotChoice(TestListings.OLD_SECOND_ID, "Verres <à pied>", false)),
+            true,
+            List.of("Une annonce cochée n'est plus disponible.")));
+  }
+
   private static LotView request() {
     return new LotView(
         PATHS.path("lot", TestLots.DOMINIQUE_REQUEST_ID),
@@ -63,6 +85,7 @@ class LotGoldenTest extends FunctionalTest {
         PATHS.path("user", TestUsers.DOMINIQUE_ID),
         PATHS.path("user", TestUsers.CAMILLE_ID),
         List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
+        List.of(),
         List.of(),
         List.of(
             item(TestListings.OLD_NEWEST_ID, "Jeu de société", false),

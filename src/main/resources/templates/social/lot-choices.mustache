@@ -1,0 +1,9 @@
+<fieldset>
+<legend>{{#t}}lot.available{{/t}}</legend>
+{{#page.choices}}
+<p>
+<input type="checkbox" id="listing-{{id}}" name="listings" value="{{id}}"{{#checked}} checked{{/checked}}>
+<label for="listing-{{id}}">{{title}}</label>
+</p>
+{{/page.choices}}
+</fieldset>

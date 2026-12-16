@@ -98,4 +98,38 @@ class LotPageTest extends FunctionalTest {
                 + http.url(path)
                 + "\">");
   }
+
+  @Test
+  void linksTheCreatorToTheEditForm() {
+    Http.Response page = pageOf(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.DOMINIQUE);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a rel=\"edit-form\" href=\""
+                + http.url(contract.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID))
+                + "\">Modifier le lot</a>");
+  }
+
+  /** The donor of a request reads the lot and cannot write it. */
+  @Test
+  void hidesTheEditFormFromAReaderWhoIsNotTheCreator() {
+    Http.Response page = pageOf(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.CAMILLE);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .contains("<h1>Lot</h1>")
+        .doesNotContain("edit-form", contract.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID));
+  }
+
+  private Http.Response pageOf(String lotId, TestUsers.Account reader) {
+    return http.get(
+        contract.path("lot", lotId),
+        HttpHeaders.ACCEPT,
+        BROWSER_ACCEPT,
+        HttpHeaders.COOKIE,
+        TestUsers.authCookie(TestUsers.login(http, contract, reader)));
+  }
 }

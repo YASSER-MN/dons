@@ -228,9 +228,9 @@ class ListingController {
   }
 
   /**
-   * A favourite added or removed changes what an authenticated viewer sees but not the date of the
-   * listing, so that viewer gets no Last-Modified: checkNotModified(String) checks no date and sets
-   * no Last-Modified.
+   * A favourite or an offer added or removed changes what an authenticated viewer sees but not the
+   * date of the listing, so that viewer gets no Last-Modified: checkNotModified(String) checks no
+   * date and sets no Last-Modified.
    */
   private static boolean isNotModified(
       NativeWebRequest request, String tag, Listing listing, CurrentUser user) {

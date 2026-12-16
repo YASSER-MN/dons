@@ -1,0 +1,37 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}lot.edit.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+<ul>
+{{#page.items}}
+<li>
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="action" value="{{page.removeAction}}">
+<input type="hidden" name="listing" value="{{id}}">
+<p><span id="item-{{id}}">{{title}}</span>{{#given}} ({{#t}}lot.item.given{{/t}}){{/given}} <button type="submit" aria-describedby="item-{{id}}">{{#t}}lot.edit.remove{{/t}}</button></p>
+</form>
+</li>
+{{/page.items}}
+</ul>
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="action" value="{{page.addAction}}">
+{{>social/lot-choices}}
+<p><button type="submit">{{#t}}lot.edit.add{{/t}}</button></p>
+</form>
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<input type="hidden" name="action" value="{{page.deleteAction}}">
+<input type="hidden" name="version" value="{{page.version}}">
+<p><button type="submit">{{#t}}lot.delete.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

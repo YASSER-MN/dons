@@ -49,6 +49,7 @@ class LotModelAssembler {
             ? List.of(LotFeatureLinks.lotsOf(viewer.id(), null))
             : List.of(),
         isCreator ? List.of(LotFeatureLinks.itemTemplateOf(lot.id())) : List.of(),
+        isCreator ? List.of(LotFeatureLinks.editFormOf(lot.id())) : List.of(),
         lot.items().stream().map(item -> toItemView(lot.id(), item)).toList(),
         isCreator,
         Representations.pageAlternate(isCreator).toString());

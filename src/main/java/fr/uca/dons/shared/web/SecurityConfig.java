@@ -132,11 +132,12 @@ class SecurityConfig {
     authorizeTheFavorites(requests);
     authorizeTheSearches(requests);
     authorizeTheNotifications(requests);
-    authorizeTheLots(requests);
+    authorizeTheLotCollections(requests);
+    authorizeEachLot(requests);
     requests.anyRequest().permitAll();
   }
 
-  private static void authorizeTheLots(
+  private static void authorizeTheLotCollections(
       AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
           requests) {
     requests
@@ -151,12 +152,24 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.HEAD, "/users/*/lots/form")
         .authenticated()
         .requestMatchers(HttpMethod.POST, "/users/*/lots/form")
-        .authenticated()
+        .authenticated();
+  }
+
+  private static void authorizeEachLot(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
         .requestMatchers(HttpMethod.GET, "/lots/*")
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/lots/*")
         .authenticated()
         .requestMatchers(HttpMethod.DELETE, "/lots/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/lots/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/lots/*/form")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/lots/*/form")
         .authenticated()
         .requestMatchers(HttpMethod.GET, "/lots/*/items/*")
         .authenticated()

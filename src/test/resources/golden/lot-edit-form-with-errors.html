@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dons</title>
+
+</head>
+<body>
+<main>
+<h1>Modifier le lot</h1>
+<ul role="alert">
+<li>Une annonce cochée n&#39;est plus disponible.</li>
+</ul>
+<ul>
+<li>
+<form method="post" action="/lots/9c3e5a7b-2d4f-4b6a-8c1e-5f7a9b1d3c02/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="action" value="remove">
+<input type="hidden" name="listing" value="6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1a">
+<p><span id="item-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1a">Jeu de société</span> <button type="submit" aria-describedby="item-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f1a">Retirer du lot</button></p>
+</form>
+</li>
+<li>
+<form method="post" action="/lots/9c3e5a7b-2d4f-4b6a-8c1e-5f7a9b1d3c02/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="action" value="remove">
+<input type="hidden" name="listing" value="6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f02">
+<p><span id="item-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f02">Lampe de bureau</span> (objet déjà donné) <button type="submit" aria-describedby="item-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f02">Retirer du lot</button></p>
+</form>
+</li>
+</ul>
+<form method="post" action="/lots/9c3e5a7b-2d4f-4b6a-8c1e-5f7a9b1d3c02/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="action" value="add">
+<fieldset>
+<legend>Annonces disponibles</legend>
+<p>
+<input type="checkbox" id="listing-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01" name="listings" value="6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01" checked>
+<label for="listing-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f01">Vélo d&#39;enfant</label>
+</p>
+<p>
+<input type="checkbox" id="listing-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19" name="listings" value="6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19">
+<label for="listing-6e1f3a9c-4d2b-4c7e-8a5f-3b9d0c1e2f19">Verres &lt;à pied&gt;</label>
+</p>
+</fieldset>
+<p><button type="submit">Ajouter au lot</button></p>
+</form>
+<form method="post" action="/lots/9c3e5a7b-2d4f-4b6a-8c1e-5f7a9b1d3c02/form">
+<input type="hidden" name="_csrf" value="golden-page-csrf-token">
+<input type="hidden" name="action" value="delete">
+<input type="hidden" name="version" value="3">
+<p><button type="submit">Supprimer le lot</button></p>
+</form>
+</main>
+</body>
+</html>

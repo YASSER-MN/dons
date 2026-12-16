@@ -7,6 +7,7 @@ import fr.uca.dons.shared.web.GoldenPages;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestLots;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,7 @@ class ListingGoldenTest extends FunctionalTest {
           .queryParam("listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08")
           .build()
           .toUriString();
+  private static final String OFFER = PATHS.path("lot", TestLots.CAMILLE_OFFER_ID);
 
   /** Characters that the page must escape. */
   private static final String TITLE = "Chaise de l'atelier";
@@ -113,6 +115,7 @@ class ListingGoldenTest extends FunctionalTest {
         List.of(),
         false,
         canEdit ? List.of(LOT_CREATE_FORM) : List.of(),
+        canEdit ? List.of(OFFER) : List.of(),
         UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
         TITLE,
         DESCRIPTION,

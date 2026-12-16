@@ -91,6 +91,7 @@ class ListingModelAssembler {
         favorite.map(mine -> mine.form().getHref()).stream().toList(),
         favorite.filter(Favorite::isKept).isPresent(),
         lotCreateFormFor(listing, viewer),
+        viewer == null ? List.of() : lotLinks.toTheOffersOf(listing.id()),
         listing.id(),
         listing.title(),
         listing.description(),
@@ -298,6 +299,7 @@ class ListingModelAssembler {
             Link.of(view.author(), IanaLinkRelations.AUTHOR),
             Link.of(view.collection(), IanaLinkRelations.COLLECTION));
     favorite.filter(Favorite::isKept).map(Favorite::link).ifPresent(model::add);
+    view.offers().forEach(offer -> model.add(Link.of(offer, LotLinks.LOT)));
     return model;
   }
 

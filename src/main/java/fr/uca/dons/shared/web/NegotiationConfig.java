@@ -10,7 +10,10 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.config.EnableHypermediaSupport;
 import org.springframework.hateoas.config.EnableHypermediaSupport.HypermediaType;
+import org.springframework.hateoas.mediatype.MediaTypeConfigurationCustomizer;
 import org.springframework.hateoas.mediatype.MessageResolver;
+import org.springframework.hateoas.mediatype.hal.HalConfiguration;
+import org.springframework.hateoas.mediatype.hal.HalConfiguration.RenderSingleLinks;
 import org.springframework.hateoas.mediatype.hal.forms.HalFormsConfiguration;
 import org.springframework.http.MediaType;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -39,11 +42,26 @@ class NegotiationConfig implements WebMvcConfigurer {
     return MessageResolver.of(messages);
   }
 
+  /**
+   * A relation should not change between an object and an array (draft-kelly-json-hal-11, section
+   * 4.1.1), so one that can have several links is always an array. A bean of the type
+   * `HalConfiguration` would replace the one of Spring Boot that makes HAL the answer to
+   * `application/json`.
+   */
+  @Bean
+  MediaTypeConfigurationCustomizer<HalConfiguration> multipleLinks() {
+    return configuration ->
+        configuration.withRenderSingleLinksFor(LotLinks.LOT, RenderSingleLinks.AS_ARRAY);
+  }
+
   /** The first template of a document gets the key `default`. A later one keeps its own name. */
   @Bean
-  HalFormsConfiguration formTemplates(List<TemplateOptions> options) {
+  HalFormsConfiguration formTemplates(
+      List<TemplateOptions> options,
+      MediaTypeConfigurationCustomizer<HalConfiguration> multipleLinks) {
     HalFormsConfiguration configuration =
-        new HalFormsConfiguration().withDefaultSingleTemplate(true);
+        new HalFormsConfiguration(multipleLinks.customize(new HalConfiguration()))
+            .withDefaultSingleTemplate(true);
     for (TemplateOptions each : options) {
       configuration = each.addTo(configuration);
     }

@@ -2,6 +2,7 @@ package fr.uca.dons.social.application;
 
 import fr.uca.dons.social.domain.Lot;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,9 @@ public interface LotRepository {
 
   /** A page of the lots that the user created or is the donor of. No cursor: the first page. */
   LotPage list(UUID userId, LotCursor cursor, int size);
+
+  /** The ids of the lots that hold the listing and that its donor created, newest first. */
+  List<UUID> findOffersOf(UUID listingId, int limit);
 
   /** Stores the lot and its items, each added at the instant of the lot. */
   void add(Lot lot);

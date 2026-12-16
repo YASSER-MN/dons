@@ -6,6 +6,8 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.social.application.LotCursor;
+import fr.uca.dons.social.application.LotService;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.TemplateVariable;
@@ -16,6 +18,12 @@ import org.springframework.stereotype.Component;
 @Component
 class LotFeatureLinks implements LotLinks {
 
+  private final LotService lots;
+
+  LotFeatureLinks(LotService lots) {
+    this.lots = lots;
+  }
+
   @Override
   public Link toTheLots(UUID userId) {
     return Link.of(lotsOf(userId, null), "lots");
@@ -24,6 +32,11 @@ class LotFeatureLinks implements LotLinks {
   @Override
   public String toTheCreateForm(UUID userId, UUID listingId) {
     return createFormOf(userId, listingId);
+  }
+
+  @Override
+  public List<String> toTheOffersOf(UUID listingId) {
+    return lots.findOffersOf(listingId).stream().map(LotFeatureLinks::lotOf).toList();
   }
 
   /** An absent cursor adds no query parameter, so the first page is the collection itself. */
@@ -50,6 +63,12 @@ class LotFeatureLinks implements LotLinks {
 
   static String lotOf(UUID lotId) {
     return linkTo(LotController.class, lotId).toUri().toString();
+  }
+
+  static String editFormOf(UUID lotId) {
+    return linkTo(methodOn(LotEditFormController.class).form(lotId, null, null, null))
+        .toUri()
+        .toString();
   }
 
   static String itemOf(UUID lotId, UUID listingId) {

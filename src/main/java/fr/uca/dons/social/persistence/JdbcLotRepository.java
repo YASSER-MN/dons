@@ -127,6 +127,21 @@ class JdbcLotRepository implements LotRepository {
   }
 
   @Override
+  public List<UUID> findOffersOf(UUID listingId, int limit) {
+    return jdbc.sql(
+            """
+            select lots.id from lots join lot_items on lot_items.lot_id = lots.id
+            where lot_items.listing_id = :listingId and lots.creator_id = lots.donor_id
+            order by lots.created_at desc, lots.id desc
+            limit :limit
+            """)
+        .param("listingId", listingId)
+        .param("limit", limit)
+        .query((result, row) -> result.getObject("id", UUID.class))
+        .list();
+  }
+
+  @Override
   public void add(Lot lot) {
     OffsetDateTime createdAt = lot.createdAt().atOffset(ZoneOffset.UTC);
     jdbc.sql(

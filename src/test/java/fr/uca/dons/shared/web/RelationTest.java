@@ -117,7 +117,13 @@ class RelationTest extends FunctionalTest {
             + " retire. Seule la personne qui a créé le lot reçoit ce lien.",
         "lot-item|en|Lot item|This link leads to one listing of this lot, given its id. A PUT"
             + " request adds this listing to the lot, a DELETE request removes it. Only the person"
-            + " who created the lot receives this link."
+            + " who created the lot receives this link.",
+        "lot|fr|Lot|Ce lien mène à un lot que le donateur de cette annonce propose et qui la"
+            + " contient. L&#39;annonce porte un lien vers chacun de ses dix lots les plus récents."
+            + " Seule une personne authentifiée reçoit ce lien.",
+        "lot|en|Lot|This link leads to a lot that the donor of this listing offers and that holds"
+            + " it. The listing carries one link to each of its ten newest lots. Only an"
+            + " authenticated person receives this link."
       })
   @Req({"T-09", "T-10"})
   void documentsTheRelationsOfALot(String rel, String language, String title, String text) {
