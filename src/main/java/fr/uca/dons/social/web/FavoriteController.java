@@ -1,9 +1,7 @@
 package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
-import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.social.application.FavoriteService;
 import java.net.URI;
@@ -32,9 +30,6 @@ import org.springframework.web.context.request.NativeWebRequest;
 @Controller
 @RequestMapping("/users/{id:" + PathPatterns.UUID + "}/favorites")
 class FavoriteController {
-
-  private static final List<MediaType> REPRESENTATIONS =
-      List.of(MediaTypes.HAL_FORMS_JSON, MediaTypes.HAL_JSON, MediaType.APPLICATION_JSON);
 
   private final FavoriteService favorites;
   private final FavoriteModelAssembler assembler;
@@ -67,11 +62,8 @@ class FavoriteController {
     MediaType selected = representations.selectBeside(request, true, List.of());
     EntityModel<FavoriteView> model =
         assembler.toModel(FavoriteRefusals.lookUp(() -> favorites.find(user, id, listingId)));
-    return ResponseEntity.ok()
-        .contentType(selected)
-        .header(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY)
-        .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
-        .header(HttpHeaders.LINK, alternatesBeside(model.getContent().self(), selected))
+    return Representations.describePrivateWithNoPage(
+            ResponseEntity.ok(), locale, model.getContent().self(), selected, true)
         .body(model);
   }
 
@@ -109,20 +101,9 @@ class FavoriteController {
         added.created()
             ? ResponseEntity.created(self)
             : ResponseEntity.ok().header(HttpHeaders.CONTENT_LOCATION, self.toString());
-    return answer
-        .contentType(selected)
-        .header(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY)
-        .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
-        .header(HttpHeaders.LINK, alternatesBeside(self.toString(), selected))
+    return Representations.describePrivateWithNoPage(
+            answer, locale, self.toString(), selected, true)
         .body(model);
-  }
-
-  /** Each representation names the others with the relation "alternate" (RFC 8288). */
-  private static String[] alternatesBeside(String self, MediaType selected) {
-    return REPRESENTATIONS.stream()
-        .filter(type -> !type.equalsTypeAndSubtype(selected))
-        .map(type -> RepresentationHeaders.alternate(self, type.toString()))
-        .toArray(String[]::new);
   }
 
   @DeleteMapping(path = "/{listingId:" + PathPatterns.UUID + "}")

@@ -13,6 +13,7 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
+import fr.uca.dons.support.Urls;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -147,7 +148,10 @@ class NotificationApiTest extends FunctionalTest {
     Http.Response refused =
         http.get(
             contract.path(
-                "notification", TestUsers.DOMINIQUE_ID, lastSegment(search), lastSegment(listing)),
+                "notification",
+                TestUsers.DOMINIQUE_ID,
+                Urls.lastSegment(search),
+                Urls.lastSegment(listing)),
             HttpHeaders.ACCEPT,
             accept,
             HttpHeaders.AUTHORIZATION,
@@ -203,9 +207,5 @@ class NotificationApiTest extends FunctionalTest {
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.body()).isEmpty();
-  }
-
-  private static String lastSegment(String url) {
-    return UriComponentsBuilder.fromUriString(url).build().getPathSegments().getLast();
   }
 }

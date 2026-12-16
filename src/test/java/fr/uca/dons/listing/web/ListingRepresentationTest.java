@@ -3,6 +3,7 @@ package fr.uca.dons.listing.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
@@ -583,8 +584,8 @@ class ListingRepresentationTest extends FunctionalTest {
 
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
-    assertTheAlternates(
-        listing, page.headerValues(HttpHeaders.LINK), List.of("application/hal+json"));
+    Alternates.assertTheAlternates(
+        http.url(listing), page.headerValues(HttpHeaders.LINK), List.of("application/hal+json"));
     assertThat(page.body())
         .containsOnlyOnce("<link rel=\"alternate\"")
         .contains(
@@ -671,18 +672,7 @@ class ListingRepresentationTest extends FunctionalTest {
   }
 
   private void assertTheAlternates(List<String> links, List<String> types) {
-    assertTheAlternates(bicycle(), links, types);
-  }
-
-  private void assertTheAlternates(String listing, List<String> links, List<String> types) {
-    assertThat(links).hasSize(types.size());
-    for (String type : types) {
-      assertThat(links)
-          .anySatisfy(link ->
-              assertThat(link)
-                  .contains(
-                      "<" + http.url(listing) + ">", "rel=\"alternate\"", "type=\"" + type + "\""));
-    }
+    Alternates.assertTheAlternates(http.url(bicycle()), links, types);
   }
 
   private static Map<String, String> option(String value, String prompt) {

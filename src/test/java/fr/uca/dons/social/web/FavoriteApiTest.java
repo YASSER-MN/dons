@@ -1,5 +1,6 @@
 package fr.uca.dons.social.web;
 
+import static fr.uca.dons.support.Alternates.assertTheAlternates;
 import static fr.uca.dons.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
@@ -155,7 +156,7 @@ class FavoriteApiTest extends FunctionalTest {
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
     assertThat(refused.body()).contains("<h1>Non acceptable</h1>");
     List<String> links = refused.headerValues(HttpHeaders.LINK);
-    assertTheAlternates(path, links, REPRESENTATIONS);
+    assertTheAlternates(http.url(path), links, REPRESENTATIONS);
     Http.Response read =
         http.send(
             HttpMethod.GET,
@@ -185,7 +186,7 @@ class FavoriteApiTest extends FunctionalTest {
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(response.headerValues(HttpHeaders.ETAG)).isEmpty();
     assertTheAlternates(
-        path,
+        http.url(path),
         response.headerValues(HttpHeaders.LINK),
         List.of("application/prs.hal-forms+json", "application/json"));
     assertThat(response.body()).isEqualTo(first.body());
@@ -209,7 +210,7 @@ class FavoriteApiTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.parseMediaType(accept)))
         .isTrue();
     assertTheAlternates(
-        path,
+        http.url(path),
         response.headerValues(HttpHeaders.LINK),
         REPRESENTATIONS.stream().filter(type -> !type.equals(accept)).toList());
     assertThat(Instant.parse(JsonPath.read(response.body(), "$.addedAt"))).isNotNull();
@@ -235,7 +236,7 @@ class FavoriteApiTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.parseMediaType(accept)))
         .isTrue();
     assertTheAlternates(
-        path,
+        http.url(path),
         response.headerValues(HttpHeaders.LINK),
         REPRESENTATIONS.stream().filter(type -> !type.equals(accept)).toList());
     assertThat(Instant.parse(JsonPath.read(response.body(), "$.addedAt"))).isNotNull();
@@ -575,17 +576,6 @@ class FavoriteApiTest extends FunctionalTest {
     added.add(new Added(path, TestUsers.DOMINIQUE));
     assertThat(put(path, MediaTypes.HAL_JSON_VALUE, TestUsers.DOMINIQUE).code()).isEqualTo(201);
     return path;
-  }
-
-  private void assertTheAlternates(String path, List<String> links, List<String> types) {
-    assertThat(links).hasSize(types.size());
-    for (String type : types) {
-      assertThat(links)
-          .anySatisfy(link ->
-              assertThat(link)
-                  .contains(
-                      "<" + http.url(path) + ">", "rel=\"alternate\"", "type=\"" + type + "\""));
-    }
   }
 
   private Http.Response put(String path, String accept) {

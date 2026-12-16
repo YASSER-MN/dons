@@ -2,9 +2,12 @@ package fr.uca.dons.shared.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -32,6 +35,29 @@ public class Representations {
   /** The API type that an HTML page names as its alternate: the first that exists for this user. */
   public static MediaType pageAlternate(boolean hasTemplates) {
     return (hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES).getFirst();
+  }
+
+  /**
+   * Describes a private representation of a resource with no HTML page: it names the others that
+   * exist for this user with the relation "alternate" (RFC 8288).
+   */
+  public static ResponseEntity.BodyBuilder describePrivateWithNoPage(
+      ResponseEntity.BodyBuilder answer,
+      Locale locale,
+      String self,
+      MediaType selected,
+      boolean hasTemplates) {
+    String[] alternates =
+        (hasTemplates ? WITH_TEMPLATES : WITHOUT_TEMPLATES)
+            .stream()
+                .filter(type -> !type.equalsTypeAndSubtype(selected))
+                .map(type -> RepresentationHeaders.alternate(self, type.toString()))
+                .toArray(String[]::new);
+    return answer
+        .contentType(selected)
+        .header(HttpHeaders.CACHE_CONTROL, Credentials.PRIVATE_POLICY)
+        .header(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag())
+        .header(HttpHeaders.LINK, alternates);
   }
 
   /**
