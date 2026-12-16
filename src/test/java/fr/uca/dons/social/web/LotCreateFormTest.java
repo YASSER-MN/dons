@@ -1,11 +1,13 @@
 package fr.uca.dons.social.web;
 
+import static fr.uca.dons.support.LotForms.choice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.LotForms;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
@@ -182,29 +184,44 @@ class LotCreateFormTest extends FunctionalTest {
 
   @Test
   @Req("F-11")
-  void returns409AndCreatesNothingWhenTheListingsHaveTwoDonors() {
+  void returns409WithTheChecksKeptWhenTheListingsHaveTwoDonors() {
     String plates = publish("Assiettes");
+    String glasses = publish("Verres");
 
-    Http.Response refused =
+    Http.Response answer =
         submit(donor, formOf(donor), Urls.lastSegment(plates), TestListings.BICYCLE_ID);
 
-    Refusals.assertRefused(refused, BROWSER_ACCEPT, 409, "Conflit");
-    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
+    assertFormWithError(
+        answer,
+        409,
+        "Toutes les annonces d&#39;un lot viennent du même donateur. La première annonce fixe ce"
+            + " donateur pour toute la vie du lot, et la requête nomme une annonce d&#39;une autre"
+            + " personne.",
+        http.url(formOf(donor)),
+        choice(plates, "Assiettes", true) + choice(glasses, "Verres", false));
     assertThat(lotsOf(donor)).isEmpty();
   }
 
+  /** The given listing is the one that the URL names, so the form still shows its donor's. */
   @Test
-  void returns409AndCreatesNothingWhenAListingIsGiven() {
+  void returns409WithTheChecksKeptWhenAListingWasGivenMeanwhile() {
+    TestUsers.Registered taker = TestUsers.register(http, contract, "formtaker");
     String plates = publish("Assiettes");
     String glasses = publish("Verres");
-    published.give(http, donor.account(), glasses);
+    String jug = publish("Carafe");
+    String form = formFor(taker, Urls.lastSegment(plates));
+    published.give(http, donor.account(), plates);
 
-    Http.Response refused =
-        submit(donor, formOf(donor), Urls.lastSegment(plates), Urls.lastSegment(glasses));
+    Http.Response answer = submit(taker, form, Urls.lastSegment(plates), Urls.lastSegment(glasses));
 
-    Refusals.assertRefused(refused, BROWSER_ACCEPT, 409, "Conflit");
-    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
-    assertThat(lotsOf(donor)).isEmpty();
+    assertFormWithError(
+        answer,
+        409,
+        "L&#39;objet de cette annonce est déjà donné. Une annonce donnée ne peut plus entrer dans"
+            + " un lot.",
+        actionFor(taker, Urls.lastSegment(plates)),
+        choice(glasses, "Verres", true) + choice(jug, "Carafe", false));
+    assertThat(lotsOf(taker)).isEmpty();
   }
 
   @Test
@@ -219,6 +236,7 @@ class LotCreateFormTest extends FunctionalTest {
 
     assertFormWithError(
         answer,
+        422,
         "Un lot se crée avec 1 à 50 annonces.",
         actionFor(taker, Urls.lastSegment(plates)),
         choice(plates, "Assiettes", false) + choice(glasses, "Verres", false));
@@ -240,6 +258,7 @@ class LotCreateFormTest extends FunctionalTest {
 
     assertFormWithError(
         answer,
+        422,
         "Une annonce cochée n&#39;est plus disponible.",
         actionFor(taker, Urls.lastSegment(plates)),
         choice(glasses, "Verres", true) + choice(jug, "Carafe", false));
@@ -258,6 +277,7 @@ class LotCreateFormTest extends FunctionalTest {
 
     assertFormWithError(
         answer,
+        422,
         "Une annonce cochée n&#39;est plus disponible.",
         http.url(formOf(donor)),
         choice(plates, "Assiettes", false));
@@ -273,6 +293,7 @@ class LotCreateFormTest extends FunctionalTest {
 
     assertFormWithError(
         answer,
+        422,
         "Une annonce cochée n&#39;est plus disponible.",
         http.url(formOf(donor)),
         choice(plates, "Assiettes", false));
@@ -378,14 +399,10 @@ class LotCreateFormTest extends FunctionalTest {
   }
 
   private static void assertFormWithError(
-      Http.Response answer, String message, String action, String choices) {
-    assertThat(answer.code()).isEqualTo(422);
-    assertThat(answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
-    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
-    assertThat(answer.headerValues(HttpHeaders.LOCATION)).isEmpty();
+      Http.Response answer, int status, String message, String action, String choices) {
+    LotForms.assertPageWithError(answer, status, message);
     assertThat(answer.body())
         .contains(
-            "<ul role=\"alert\">\n<li>" + message + "</li>\n</ul>",
             "<form method=\"post\" action=\"" + action + "\">",
             "<legend>Annonces disponibles</legend>\n" + choices + "</fieldset>");
   }
@@ -454,17 +471,6 @@ class LotCreateFormTest extends FunctionalTest {
             reader.account().basic());
     assertThat(read.code()).isEqualTo(200);
     return read;
-  }
-
-  private static String choice(String listing, String title, boolean checked) {
-    String id = Urls.lastSegment(listing);
-    return """
-    <p>
-    <input type="checkbox" id="listing-%s" name="listings" value="%s"%s>
-    <label for="listing-%s">%s</label>
-    </p>
-    """
-        .formatted(id, id, checked ? " checked" : "", id, title);
   }
 
   private String publish(String title) {

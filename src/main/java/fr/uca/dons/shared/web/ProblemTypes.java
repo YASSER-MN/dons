@@ -4,6 +4,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -28,7 +29,30 @@ public class ProblemTypes {
     ProblemDetail problem = ProblemDetail.forStatus(status);
     problem.setType(
         linkTo(methodOn(ProblemTypeController.class).page(code, null, null, null)).toUri());
-    problem.setTitle(messages.getMessage("problem." + code + ".title", null, locale));
+    problem.setTitle(messages.getMessage(titleKey(code), null, locale));
     return problem;
+  }
+
+  /** The text of the page of the type, for a form that shows itself again in place of the page. */
+  public String textOf(String code, Locale locale) {
+    return messages.getMessage(textKey(code), null, locale);
+  }
+
+  /** Empty for a code that no type has: the code comes from the URL of the page. */
+  Optional<ProblemTypeView> findPage(String code, Locale locale) {
+    String title = messages.getMessage(titleKey(code), null, null, locale);
+    String text = messages.getMessage(textKey(code), null, null, locale);
+    if (title == null || text == null) {
+      return Optional.empty();
+    }
+    return Optional.of(new ProblemTypeView(title, text));
+  }
+
+  private static String titleKey(String code) {
+    return "problem." + code + ".title";
+  }
+
+  private static String textKey(String code) {
+    return "problem." + code + ".text";
   }
 }

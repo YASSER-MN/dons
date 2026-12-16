@@ -2,18 +2,14 @@ package fr.uca.dons.social.web;
 
 import fr.uca.dons.listing.application.AvailableListing;
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.web.BrokenRules;
-import fr.uca.dons.shared.web.BrokenRules.BrokenRule;
-import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.PathPatterns;
-import fr.uca.dons.shared.web.SeeOther;
 import fr.uca.dons.social.application.LotService;
-import fr.uca.dons.social.application.UnknownListings;
-import fr.uca.dons.social.domain.Lot;
+import fr.uca.dons.social.web.LotFormSubmission.Refused;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.http.HttpHeaders;
@@ -21,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,18 +30,12 @@ class LotCreateFormController {
 
   private final LotService lots;
   private final LotRefusals refusals;
-  private final InputValidation inputValidation;
-  private final BrokenRules brokenRules;
+  private final LotFormSubmission submission;
 
-  LotCreateFormController(
-      LotService lots,
-      LotRefusals refusals,
-      InputValidation inputValidation,
-      BrokenRules brokenRules) {
+  LotCreateFormController(LotService lots, LotRefusals refusals, LotFormSubmission submission) {
     this.lots = lots;
     this.refusals = refusals;
-    this.inputValidation = inputValidation;
-    this.brokenRules = brokenRules;
+    this.submission = submission;
   }
 
   @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
@@ -58,7 +47,7 @@ class LotCreateFormController {
       HttpServletResponse response) {
     List<AvailableListing> available =
         refusals.translate(() -> lots.findChoices(user, id, listing), locale);
-    List<LotChoice> choices = choices(available, Stream.ofNullable(listing).toList());
+    List<LotChoice> choices = LotChoice.of(available, Stream.ofNullable(listing).toList());
     return page(HttpStatus.OK, id, listing, choices, List.of(), locale, response);
   }
 
@@ -76,36 +65,30 @@ class LotCreateFormController {
       @AuthenticationPrincipal CurrentUser user,
       Locale locale,
       HttpServletResponse response) {
-    BindingResult binding = inputValidation.validate(new LotInput(listings));
-    if (!binding.hasErrors()) {
-      try {
-        Lot lot = refusals.translate(() -> lots.create(user, id, listings), locale);
-        SeeOther.write(LotFeatureLinks.lotOf(lot.id()), response);
-        // No view: the redirect has no body.
-        return null;
-      } catch (UnknownListings unknown) {
-        binding.rejectValue("listings", "Unavailable");
-      }
-    }
-    List<AvailableListing> available =
-        refusals.translate(() -> lots.findChoicesAgain(user, id, listing, listings), locale);
-    List<String> errors =
-        brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
-    return page(
-        HttpStatus.UNPROCESSABLE_CONTENT,
-        id,
-        listing,
-        choices(available, listings),
-        errors,
-        locale,
-        response);
+    return refusals.translate(() -> create(id, listing, listings, user, locale, response), locale);
   }
 
-  private static List<LotChoice> choices(List<AvailableListing> available, List<UUID> checked) {
-    return available.stream()
-        .map(choice ->
-            new LotChoice(choice.id().toString(), choice.title(), checked.contains(choice.id())))
-        .toList();
+  private ModelAndView create(
+      UUID id,
+      UUID listing,
+      List<UUID> listings,
+      CurrentUser user,
+      Locale locale,
+      HttpServletResponse response) {
+    Optional<Refused> refused =
+        submission.save(
+            new LotInput(listings),
+            () -> LotFeatureLinks.lotOf(lots.create(user, id, listings).id()),
+            response,
+            locale);
+    if (refused.isEmpty()) {
+      // No view: the redirect has no body.
+      return null;
+    }
+    List<LotChoice> choices =
+        LotChoice.of(lots.findChoicesAgain(user, id, listing, listings), listings);
+    return page(
+        refused.get().status(), id, listing, choices, refused.get().messages(), locale, response);
   }
 
   private static ModelAndView page(
