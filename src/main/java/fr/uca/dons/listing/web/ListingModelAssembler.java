@@ -1,5 +1,6 @@
 package fr.uca.dons.listing.web;
 
+import static fr.uca.dons.shared.web.AtomFeeds.xmlText;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -13,6 +14,7 @@ import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.AccountLinks;
+import fr.uca.dons.shared.web.AtomFeeds;
 import fr.uca.dons.shared.web.Choice;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
@@ -21,7 +23,6 @@ import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.SearchLinks;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -29,9 +30,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.info.BuildProperties;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -44,34 +42,23 @@ import org.springframework.stereotype.Component;
 @Component
 class ListingModelAssembler {
 
-  /** The complement of the production Char of XML 1.0, section 2.2. */
-  private static final Pattern NOT_XML_CHARACTER =
-      Pattern.compile("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]");
-
   private final AccountLinks accountLinks;
   private final FavoriteLinks favoriteLinks;
   private final FavoriteState favoriteState;
   private final SearchLinks searchLinks;
-  private final Instant emptyFeedUpdated;
+  private final AtomFeeds atomFeeds;
 
-  /**
-   * An empty page has no listing to date it. It takes the build time, or the start of a run with no
-   * build information: a date that changes at each request would change the tag of the page.
-   */
   ListingModelAssembler(
       AccountLinks accountLinks,
       FavoriteLinks favoriteLinks,
       FavoriteState favoriteState,
       SearchLinks searchLinks,
-      ObjectProvider<BuildProperties> buildProperties,
-      Clock clock) {
+      AtomFeeds atomFeeds) {
     this.accountLinks = accountLinks;
     this.favoriteLinks = favoriteLinks;
     this.favoriteState = favoriteState;
     this.searchLinks = searchLinks;
-    BuildProperties build = buildProperties.getIfAvailable();
-    this.emptyFeedUpdated =
-        build == null || build.getTime() == null ? clock.instant() : build.getTime();
+    this.atomFeeds = atomFeeds;
   }
 
   String pageOf(UUID id) {
@@ -222,7 +209,7 @@ class ListingModelAssembler {
         page.listings().stream()
             .map(Listing::updatedAt)
             .max(Instant::compareTo)
-            .orElse(emptyFeedUpdated);
+            .orElse(atomFeeds.emptyFeedUpdated());
     return new ListingFeedView(
         MediaType.APPLICATION_ATOM_XML_VALUE,
         MediaType.TEXT_HTML_VALUE,
@@ -235,14 +222,6 @@ class ListingModelAssembler {
         next(criteria, page),
         previous(criteria, page),
         entries);
-  }
-
-  /**
-   * The HTML escaper of the templates leaves control characters as they are, and XML 1.0 (section
-   * 2.2) forbids them even as references, so the feed drops them.
-   */
-  private static String xmlText(String text) {
-    return NOT_XML_CHARACTER.matcher(text).replaceAll("");
   }
 
   static String searchOf(SearchCriteria criteria, Cursor cursor) {

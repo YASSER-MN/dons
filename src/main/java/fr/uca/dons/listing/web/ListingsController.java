@@ -5,6 +5,7 @@ import fr.uca.dons.listing.application.ResultPage;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.AtomFeeds;
 import fr.uca.dons.shared.web.Created;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
@@ -50,8 +51,6 @@ class ListingsController {
 
   /** The listings change with each publication; the keywords too, so they share this policy. */
   static final String CACHE_POLICY = "public, max-age=30, s-maxage=60, stale-while-revalidate=30";
-
-  private static final String ATOM_UTF_8 = MediaType.APPLICATION_ATOM_XML_VALUE + ";charset=UTF-8";
 
   private final ListingService listings;
   private final ListingModelAssembler assembler;
@@ -111,10 +110,7 @@ class ListingsController {
     return new ModelAndView("listing/search", Map.of("page", view));
   }
 
-  /**
-   * The same page as the search, as an Atom feed. A view sets its own content type only when the
-   * response has none, so the handler sets the charset of the feed.
-   */
+  /** The same page as the search, as an Atom feed. */
   @GetMapping(produces = MediaType.APPLICATION_ATOM_XML_VALUE)
   ModelAndView feed(
       @RequestParam MultiValueMap<String, String> query,
@@ -139,7 +135,7 @@ class ListingsController {
         validators.weak(0, feed, MediaType.APPLICATION_ATOM_XML, locale))) {
       return null;
     }
-    response.setContentType(ATOM_UTF_8);
+    response.setContentType(AtomFeeds.CONTENT_TYPE);
     return new ModelAndView("listing/feed", Map.of("feed", feed));
   }
 
