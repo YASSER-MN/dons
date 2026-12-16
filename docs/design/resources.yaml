@@ -474,8 +474,8 @@ resources:
     auth: user
     cache: *form
     etag: *none
-    statuses: [200, 303, 404, 422]
-    status: planned
+    statuses: [200, 303, 400, 401, 403, 404, 405, 406, 409, 410, 415, 422]
+    status: done
 
   - name: conversation
     path: /conversations/{conversationId}

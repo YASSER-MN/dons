@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
@@ -107,6 +108,26 @@ class ConversationCreationTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(201);
     assertThatItIsAbout(answer, request);
+  }
+
+  /** The same count as in the form, where a browser sends CRLF. */
+  @Test
+  void countsACarriageReturnAndLineFeedAsOneCharacter() {
+    String plates = Urls.lastSegment(publish("Assiettes"));
+    String text = "Bonjour,\\r\\n" + "m".repeat(3991);
+
+    Http.Response answer = create(reader, TestConversations.bodyAboutListing(plates, text));
+
+    assertThat(answer.code()).isEqualTo(201);
+    Http.Response messages =
+        http.get(
+            contract.path("messages", Urls.lastSegment(answer.header(HttpHeaders.LOCATION))),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            donor.account().basic());
+    assertThat(JsonPath.<List<String>>read(messages.body(), "$._embedded.item[*].text"))
+        .containsExactly("Bonjour,\n" + "m".repeat(3991));
   }
 
   @ParameterizedTest
@@ -273,15 +294,7 @@ class ConversationCreationTest extends FunctionalTest {
         "Conversation existante");
     assertThat(refused.headerValues(HttpHeaders.LINK))
         .containsExactly("<" + existing + ">;rel=\"related\"");
-    Http.Response list =
-        http.get(
-            contract.path("user-conversations", reader.id()),
-            HttpHeaders.ACCEPT,
-            MediaTypes.HAL_JSON_VALUE,
-            HttpHeaders.AUTHORIZATION,
-            reader.account().basic());
-    assertThat(JsonPath.<List<String>>read(list.body(), "$._embedded.item[*]._links.self.href"))
-        .containsExactly(existing);
+    assertThat(ConversationForms.conversationsOf(http, contract, reader)).containsExactly(existing);
   }
 
   private void assertThatItIsAbout(Http.Response answer, String lot) {

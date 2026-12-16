@@ -15,6 +15,7 @@ import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.AtomFeeds;
 import fr.uca.dons.shared.web.Choice;
+import fr.uca.dons.shared.web.ConversationLinks;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
@@ -48,6 +49,7 @@ class ListingModelAssembler {
   private final FavoriteState favoriteState;
   private final SearchLinks searchLinks;
   private final LotLinks lotLinks;
+  private final ConversationLinks conversationLinks;
   private final AtomFeeds atomFeeds;
 
   ListingModelAssembler(
@@ -56,12 +58,14 @@ class ListingModelAssembler {
       FavoriteState favoriteState,
       SearchLinks searchLinks,
       LotLinks lotLinks,
+      ConversationLinks conversationLinks,
       AtomFeeds atomFeeds) {
     this.accountLinks = accountLinks;
     this.favoriteLinks = favoriteLinks;
     this.favoriteState = favoriteState;
     this.searchLinks = searchLinks;
     this.lotLinks = lotLinks;
+    this.conversationLinks = conversationLinks;
     this.atomFeeds = atomFeeds;
   }
 
@@ -91,6 +95,7 @@ class ListingModelAssembler {
         favorite.map(mine -> mine.form().getHref()).stream().toList(),
         favorite.filter(Favorite::isKept).isPresent(),
         lotCreateFormFor(listing, viewer),
+        conversationFormFor(listing, isDonor, viewer),
         viewer == null ? List.of() : lotLinks.toTheOffersOf(listing.id()),
         listing.id(),
         listing.title(),
@@ -107,6 +112,12 @@ class ListingModelAssembler {
     return viewer == null || listing.given()
         ? List.of()
         : List.of(lotLinks.toTheCreateForm(viewer.id(), listing.id()));
+  }
+
+  private List<String> conversationFormFor(Listing listing, boolean isDonor, CurrentUser viewer) {
+    return viewer == null || isDonor || listing.given()
+        ? List.of()
+        : List.of(conversationLinks.toTheFormAboutListing(listing.id()));
   }
 
   ListingFormView toForm(Listing listing) {

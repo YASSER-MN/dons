@@ -26,6 +26,7 @@ record ListingView(
     @JsonIgnore List<String> favoriteForm,
     @JsonIgnore boolean isFavorite,
     @JsonIgnore List<String> lotCreateForm,
+    @JsonIgnore List<String> conversationForm,
     @JsonIgnore List<String> offers,
     UUID id,
     String title,

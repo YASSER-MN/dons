@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
@@ -191,24 +192,18 @@ class MessageCreationTest extends FunctionalTest {
   }
 
   private List<String> conversationsOf(TestUsers.Registered participant) {
-    return JsonPath.read(
-        read(participant, contract.path("user-conversations", participant.id())).body(),
-        "$._embedded.item[*]._links.self.href");
+    return ConversationForms.conversationsOf(http, contract, participant);
   }
 
   private List<String> textsReadBy(TestUsers.Registered participant) {
-    return JsonPath.read(
-        read(participant, contract.path("messages", conversation)).body(),
-        "$._embedded.item[*].text");
-  }
-
-  private Http.Response read(TestUsers.Registered participant, String path) {
-    return http.get(
-        path,
-        HttpHeaders.ACCEPT,
-        MediaTypes.HAL_JSON_VALUE,
-        HttpHeaders.AUTHORIZATION,
-        participant.account().basic());
+    Http.Response messages =
+        http.get(
+            contract.path("messages", conversation),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            participant.account().basic());
+    return JsonPath.read(messages.body(), "$._embedded.item[*].text");
   }
 
   private Http.Response send(TestUsers.Registered writer, String text, String accept) {

@@ -2,6 +2,7 @@ package fr.uca.dons.listing.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
@@ -223,6 +224,61 @@ class ListingPageTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
     assertThat(page.body()).doesNotContain("/lots/", "Créer un lot");
+  }
+
+  @Test
+  @Req("F-12")
+  void linksToTheConversationFormForAReader() {
+    Http.Response page =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, dominique());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<p><a href=\""
+                + ConversationForms.hrefOf(
+                    http, ConversationForms.formAbout(contract, "listing", TestListings.BICYCLE_ID))
+                + "\">Commencer une conversation</a></p>");
+  }
+
+  @Test
+  void showsNoConversationFormLinkToAnAnonymousVisitor() {
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("public, max-age=60, s-maxage=60");
+    assertThatItHasNoConversationFormLink(page);
+  }
+
+  @Test
+  void showsNoConversationFormLinkToTheDonor() {
+    Http.Response page =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThatItHasNoConversationFormLink(page);
+  }
+
+  @Test
+  void showsNoConversationFormLinkWhenTheListingIsGiven() {
+    Http.Response page =
+        http.get(
+            contract.path("listing", TestListings.LAMP_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            dominique());
+
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThatItHasNoConversationFormLink(page);
+  }
+
+  private void assertThatItHasNoConversationFormLink(Http.Response page) {
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .doesNotContain(contract.path("conversation-create-form"), "Commencer une conversation");
   }
 
   @Test

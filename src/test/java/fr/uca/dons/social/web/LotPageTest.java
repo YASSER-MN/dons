@@ -3,6 +3,7 @@ package fr.uca.dons.social.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.Alternates;
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
@@ -11,6 +12,8 @@ import fr.uca.dons.support.TestLots;
 import fr.uca.dons.support.TestUsers;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -122,6 +125,49 @@ class LotPageTest extends FunctionalTest {
     assertThat(page.body())
         .contains("<h1>Lot</h1>")
         .doesNotContain("edit-form", contract.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID));
+  }
+
+  enum Starter {
+    READER_OF_AN_OFFER(TestLots.CAMILLE_OFFER_ID, TestUsers.DOMINIQUE),
+    CREATOR_OF_A_REQUEST(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.DOMINIQUE),
+    DONOR_OF_A_REQUEST(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.CAMILLE);
+
+    private final String lotId;
+    private final TestUsers.Account account;
+
+    Starter(String lotId, TestUsers.Account account) {
+      this.lotId = lotId;
+      this.account = account;
+    }
+  }
+
+  @ParameterizedTest
+  @EnumSource(Starter.class)
+  @Req("F-12")
+  void linksToTheConversationForm(Starter starter) {
+    Http.Response page = pageOf(starter.lotId, starter.account);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<p><a href=\""
+                + ConversationForms.hrefOf(
+                    http, ConversationForms.formAbout(contract, "lot", starter.lotId))
+                + "\">Commencer une conversation</a></p>");
+  }
+
+  @Test
+  void showsNoConversationFormLinkToTheDonorOfAnOffer() {
+    Http.Response page = pageOf(TestLots.CAMILLE_OFFER_ID, TestUsers.CAMILLE);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(page.body())
+        .contains("<h1>Lot</h1>")
+        .doesNotContain(contract.path("conversation-create-form"), "Commencer une conversation");
   }
 
   private Http.Response pageOf(String lotId, TestUsers.Account reader) {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import fr.uca.dons.shared.web.Choice;
 import fr.uca.dons.shared.web.GoldenPages;
 import fr.uca.dons.support.Contract;
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestLots;
@@ -36,6 +37,8 @@ class ListingGoldenTest extends FunctionalTest {
           .queryParam("listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08")
           .build()
           .toUriString();
+  private static final String CONVERSATION_FORM =
+      ConversationForms.formAbout(PATHS, "listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
   private static final String OFFER = PATHS.path("lot", TestLots.CAMILLE_OFFER_ID);
 
   /** Characters that the page must escape. */
@@ -57,10 +60,19 @@ class ListingGoldenTest extends FunctionalTest {
         arguments(
             "listing-for-the-donor",
             "listing/show",
-            listing("application/prs.hal-forms+json", true, false)),
+            listing("application/prs.hal-forms+json", true, List.of(), false)),
         arguments(
-            "listing-for-others", "listing/show", listing("application/hal+json", false, false)),
-        arguments("listing-given", "listing/show", listing("application/hal+json", false, true)),
+            "listing-for-others",
+            "listing/show",
+            listing("application/hal+json", false, List.of(), false)),
+        arguments(
+            "listing-for-a-reader",
+            "listing/show",
+            listing("application/hal+json", false, List.of(CONVERSATION_FORM), false)),
+        arguments(
+            "listing-given",
+            "listing/show",
+            listing("application/hal+json", false, List.of(), true)),
         arguments(
             "listing-edit-form",
             "listing/edit",
@@ -102,7 +114,8 @@ class ListingGoldenTest extends FunctionalTest {
     pages.assertMatchesGoldenFile(name, template, view);
   }
 
-  private static ListingView listing(String alternateType, boolean canEdit, boolean given) {
+  private static ListingView listing(
+      String alternateType, boolean canEdit, List<String> conversationForm, boolean given) {
     return new ListingView(
         PAGE,
         alternateType,
@@ -115,6 +128,7 @@ class ListingGoldenTest extends FunctionalTest {
         List.of(),
         false,
         canEdit ? List.of(LOT_CREATE_FORM) : List.of(),
+        conversationForm,
         canEdit ? List.of(OFFER) : List.of(),
         UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
         TITLE,

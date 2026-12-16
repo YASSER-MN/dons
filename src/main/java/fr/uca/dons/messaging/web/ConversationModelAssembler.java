@@ -1,5 +1,6 @@
 package fr.uca.dons.messaging.web;
 
+import fr.uca.dons.messaging.application.ConversationStart;
 import fr.uca.dons.messaging.application.ListedConversation;
 import fr.uca.dons.messaging.domain.Conversation;
 import fr.uca.dons.messaging.domain.Subject;
@@ -8,6 +9,7 @@ import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.LotLinks;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
@@ -54,6 +56,30 @@ class ConversationModelAssembler {
         Stream.ofNullable(listed.listingTitle()).toList());
   }
 
+  ConversationFormView toPageWithNoForm() {
+    return new ConversationFormView(listingLinks.toTheListings().getHref(), List.of());
+  }
+
+  ConversationFormView toForm(
+      Subject subject,
+      ConversationStart start,
+      String text,
+      Optional<String> existingConversation,
+      List<String> errors) {
+    ConversationFormView.Form form =
+        new ConversationFormView.Form(
+            ConversationFeatureLinks.formAbout(subject),
+            urlOf(subject),
+            Stream.ofNullable(start.listingTitle()).toList(),
+            accountLinks.ofTheProfile(start.donorId()).toString(),
+            text,
+            ConversationInput.TEXT_MAX_LENGTH,
+            existingConversation.stream().toList(),
+            !errors.isEmpty(),
+            errors);
+    return new ConversationFormView(listingLinks.toTheListings().getHref(), List.of(form));
+  }
+
   EntityModel<ConversationView> toModel(ConversationView view) {
     EntityModel<ConversationView> model =
         EntityModel.of(
@@ -72,10 +98,16 @@ class ConversationModelAssembler {
     return switch (listed.conversation().subject()) {
       case null -> List.of();
       case Subject.OfListing about when listed.listingTitle() == null -> List.of();
+      case Subject subject -> List.of(urlOf(subject));
+    };
+  }
+
+  private String urlOf(Subject subject) {
+    return switch (subject) {
       case Subject.OfListing about ->
-          List.of(listingLinks.toTheListing(about.listingId(), IanaLinkRelations.ABOUT).getHref());
+          listingLinks.toTheListing(about.listingId(), IanaLinkRelations.ABOUT).getHref();
       case Subject.OfLot about ->
-          List.of(lotLinks.toTheLot(about.lotId(), IanaLinkRelations.ABOUT).getHref());
+          lotLinks.toTheLot(about.lotId(), IanaLinkRelations.ABOUT).getHref();
     };
   }
 }

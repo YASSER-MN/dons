@@ -3,6 +3,7 @@ package fr.uca.dons.social.web;
 import fr.uca.dons.shared.web.GoldenPages;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.support.Contract;
+import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
@@ -42,6 +43,7 @@ class LotGoldenTest extends FunctionalTest {
             List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
             List.of(PATHS.path("lot-item", TestLots.CAMILLE_OFFER_ID, "{listingId}")),
             List.of(PATHS.path("lot-edit-form", TestLots.CAMILLE_OFFER_ID)),
+            List.of(),
             List.of(),
             true,
             MediaTypes.HAL_FORMS_JSON_VALUE);
@@ -87,6 +89,7 @@ class LotGoldenTest extends FunctionalTest {
         List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
         List.of(),
         List.of(),
+        List.of(ConversationForms.formAbout(PATHS, "lot", TestLots.DOMINIQUE_REQUEST_ID)),
         List.of(
             item(TestListings.OLD_NEWEST_ID, "Jeu de société", false),
             item(TestListings.LAMP_ID, "Lampe de bureau", true)),

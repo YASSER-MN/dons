@@ -3,8 +3,14 @@ package fr.uca.dons.messaging.application;
 /** A reason why a user cannot start or read a conversation. No message: the web layer answers. */
 public abstract sealed class ConversationRefusal extends RuntimeException {
 
-  /** The starter can read no such subject: it is unknown, deleted, or a request of others. */
+  /**
+   * The user can read no such conversation or subject: it is unknown, it belongs to others, or it
+   * is a deleted lot.
+   */
   public static final class NotFound extends ConversationRefusal {}
+
+  /** The donor deleted the listing. Its id stays known, unlike that of a deleted lot. */
+  public static final class DeletedListing extends ConversationRefusal {}
 
   /** The starter is the donor of the listing or of the offer, so nobody else is to be reached. */
   public static final class OwnSubject extends ConversationRefusal {}

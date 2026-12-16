@@ -1,6 +1,5 @@
 package fr.uca.dons.messaging.web;
 
-import fr.uca.dons.messaging.domain.Subject;
 import fr.uca.dons.shared.web.MultiLineText;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -15,14 +14,14 @@ record ConversationInput(
   static final int TEXT_MAX_LENGTH = 4000;
 
   ConversationInput {
-    text = text == null ? null : text.strip();
+    text = normalized(text);
   }
 
-  boolean namesOneSubject() {
-    return (listing == null) != (lot == null);
-  }
-
-  Subject subject() {
-    return listing == null ? new Subject.OfLot(lot) : new Subject.OfListing(listing);
+  /**
+   * A browser submits each line break of a {@code textarea} as CRLF, but its {@code maxlength}
+   * counts one character: the size rule must count the same.
+   */
+  static String normalized(String text) {
+    return text == null ? null : text.strip().replace("\r\n", "\n");
   }
 }

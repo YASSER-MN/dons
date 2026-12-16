@@ -1,0 +1,35 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}conversation.create.title{{/t}}</h1>
+{{#page.form}}
+<dl>
+<dt>{{#t}}conversation.subject{{/t}}</dt>
+<dd><a href="{{subject}}">{{#listingTitle}}{{.}}{{/listingTitle}}{{^listingTitle}}{{#t}}conversation.subject.lot{{/t}}{{/listingTitle}}</a></dd>
+</dl>
+<p><a href="{{donor}}">{{#t}}lot.donor{{/t}}</a></p>
+<form method="post" action="{{action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+{{#hasErrors}}
+<ul role="alert">
+{{#errors}}
+<li>{{.}}</li>
+{{/errors}}
+</ul>
+{{/hasErrors}}
+<p>
+<label for="text">{{#t}}conversation.form.text{{/t}}</label>
+<textarea id="text" name="text" maxlength="{{textMaxLength}}" required>{{text}}</textarea>
+</p>
+<p><button type="submit">{{#t}}conversation.form.submit{{/t}}</button></p>
+</form>
+{{#existingConversation}}
+<p><a href="{{.}}">{{#t}}conversations.show{{/t}}</a></p>
+{{/existingConversation}}
+{{/page.form}}
+{{^page.form}}
+<p>{{#t}}conversation.form.noSubject{{/t}}</p>
+<p><a href="{{page.listings}}">{{#t}}listing.collection{{/t}}</a></p>
+{{/page.form}}
+{{>layout/foot}}

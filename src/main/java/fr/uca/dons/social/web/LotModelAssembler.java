@@ -2,6 +2,7 @@ package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.AccountLinks;
+import fr.uca.dons.shared.web.ConversationLinks;
 import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.social.domain.Lot;
@@ -25,10 +26,13 @@ class LotModelAssembler {
 
   private final ListingLinks listingLinks;
   private final AccountLinks accountLinks;
+  private final ConversationLinks conversationLinks;
 
-  LotModelAssembler(ListingLinks listingLinks, AccountLinks accountLinks) {
+  LotModelAssembler(
+      ListingLinks listingLinks, AccountLinks accountLinks, ConversationLinks conversationLinks) {
     this.listingLinks = listingLinks;
     this.accountLinks = accountLinks;
+    this.conversationLinks = conversationLinks;
   }
 
   LotView toView(Lot lot, CurrentUser viewer) {
@@ -44,6 +48,9 @@ class LotModelAssembler {
             : List.of(),
         isCreator ? List.of(LotFeatureLinks.itemTemplateOf(lot.id())) : List.of(),
         isCreator ? List.of(LotFeatureLinks.editFormOf(lot.id())) : List.of(),
+        lot.isOffer() && isCreator
+            ? List.of()
+            : List.of(conversationLinks.toTheFormAboutLot(lot.id())),
         lot.items().stream().map(item -> toItemView(lot.id(), item)).toList(),
         isCreator,
         Representations.pageAlternate(isCreator).toString());

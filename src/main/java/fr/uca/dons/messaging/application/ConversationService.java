@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ConversationService {
 
   /** What the subject fixes for a new conversation. Only a listing is given, never a lot. */
-  private record Opening(UUID donorId, UUID takerId, boolean given) {}
+  private record Opening(UUID donorId, UUID takerId, boolean given, String listingTitle) {}
 
   private final ConversationRepository conversations;
   private final MessageRepository messages;
@@ -46,16 +47,8 @@ public class ConversationService {
    */
   @Transactional
   public ListedConversation create(CurrentUser starter, Subject subject, String text) {
-    Opening opening = openingOf(starter, subject);
-    if (opening.donorId().equals(opening.takerId())) {
-      throw new ConversationRefusal.OwnSubject();
-    }
-    if (conversations.findIdOf(subject, opening.takerId()).isPresent()) {
-      throw new ConversationRefusal.AlreadyExists();
-    }
-    if (opening.given()) {
-      throw new ConversationRefusal.GivenListing();
-    }
+    Opening opening = openingOf(starter, subject, lots::lockReadable);
+    requireNoConflict(subject, opening);
     Instant now = clock.instant();
     Conversation conversation =
         new Conversation(
@@ -69,6 +62,24 @@ public class ConversationService {
       throw new ConversationRefusal.AlreadyExists();
     }
     return conversations.find(conversation.id()).orElseThrow();
+  }
+
+  /** The start of a conversation that {@link #create} would not refuse now. */
+  @Transactional(readOnly = true)
+  public ConversationStart findNewStart(CurrentUser starter, Subject subject) {
+    Opening opening = openingOf(starter, subject, lots::findReadable);
+    requireNoConflict(subject, opening);
+    return new ConversationStart(opening.donorId(), opening.listingTitle());
+  }
+
+  /**
+   * The start also when a {@link ConversationRefusal.Conflict} forbids it: the user who sent a
+   * refused text gets it back beside its subject.
+   */
+  @Transactional(readOnly = true)
+  public ConversationStart findStart(CurrentUser starter, Subject subject) {
+    Opening opening = openingOf(starter, subject, lots::findReadable);
+    return new ConversationStart(opening.donorId(), opening.listingTitle());
   }
 
   /**
@@ -126,20 +137,45 @@ public class ConversationService {
     return messages.find(conversationId, message.id()).orElseThrow();
   }
 
-  private Opening openingOf(CurrentUser starter, Subject subject) {
-    return switch (subject) {
-      case Subject.OfListing about -> {
-        Listing listing =
-            listings.findLive(about.listingId()).orElseThrow(ConversationRefusal.NotFound::new);
-        yield new Opening(listing.donorId(), starter.id(), listing.given());
-      }
-      case Subject.OfLot about -> {
-        Lot lot =
-            lots.lockReadable(starter, about.lotId())
-                .orElseThrow(ConversationRefusal.NotFound::new);
-        yield new Opening(lot.donorId(), takerOf(lot, starter), false);
-      }
-    };
+  private Opening openingOf(
+      CurrentUser starter, Subject subject, BiFunction<CurrentUser, UUID, Optional<Lot>> readLot) {
+    Opening opening =
+        switch (subject) {
+          case Subject.OfListing about -> {
+            Listing listing =
+                listings
+                    .findLive(about.listingId())
+                    .orElseThrow(() -> refusalOfTheMissing(about.listingId()));
+            yield new Opening(listing.donorId(), starter.id(), listing.given(), listing.title());
+          }
+          case Subject.OfLot about -> {
+            Lot lot =
+                readLot
+                    .apply(starter, about.lotId())
+                    .orElseThrow(ConversationRefusal.NotFound::new);
+            yield new Opening(lot.donorId(), takerOf(lot, starter), false, null);
+          }
+        };
+    if (opening.donorId().equals(opening.takerId())) {
+      throw new ConversationRefusal.OwnSubject();
+    }
+    return opening;
+  }
+
+  private ConversationRefusal refusalOfTheMissing(UUID listingId) {
+    return listings.findDonorOf(listingId).isPresent()
+        ? new ConversationRefusal.DeletedListing()
+        : new ConversationRefusal.NotFound();
+  }
+
+  /** The existing conversation comes first: it stays open when its listing is given. */
+  private void requireNoConflict(Subject subject, Opening opening) {
+    if (conversations.findIdOf(subject, opening.takerId()).isPresent()) {
+      throw new ConversationRefusal.AlreadyExists();
+    }
+    if (opening.given()) {
+      throw new ConversationRefusal.GivenListing();
+    }
   }
 
   private static UUID takerOf(Lot lot, CurrentUser starter) {

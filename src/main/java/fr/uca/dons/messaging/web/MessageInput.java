@@ -9,6 +9,6 @@ record MessageInput(
     @NotBlank @Size(max = ConversationInput.TEXT_MAX_LENGTH) @MultiLineText String text) {
 
   MessageInput {
-    text = text == null ? null : text.strip();
+    text = ConversationInput.normalized(text);
   }
 }

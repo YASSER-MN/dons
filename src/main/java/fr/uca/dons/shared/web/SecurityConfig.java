@@ -142,7 +142,7 @@ class SecurityConfig {
       AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
           requests) {
     requests
-        .requestMatchers(HttpMethod.POST, "/conversations")
+        .requestMatchers(HttpMethod.POST, "/conversations", "/conversations/form")
         .authenticated()
         .requestMatchers(HttpMethod.GET, "/conversations/*")
         .authenticated()

@@ -60,17 +60,18 @@ class ConversationsController {
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
     MediaType selected = representations.selectBeside(request, false, List.of());
     BindingResult binding = inputValidation.validate(input);
-    if (!input.namesOneSubject()) {
+    NamedSubject named = new NamedSubject(input.listing(), input.lot());
+    if (!named.isOne()) {
       binding.rejectValue("listing", "OneSubject");
     }
     inputValidation.requireNoErrors(binding, request);
-    Subject subject = input.subject();
+    Subject subject = named.toSubject();
     ListedConversation started;
     try {
       started =
           refusals.translateStart(
               () -> conversations.create(user, subject, input.text()), user, subject, locale);
-    } catch (ConversationRefusal.NotFound unknown) {
+    } catch (ConversationRefusal.NotFound | ConversationRefusal.DeletedListing unknown) {
       binding.rejectValue(fieldOf(subject), "Unknown");
       throw inputValidation.refusal(binding, request);
     } catch (ConversationRefusal.OwnSubject own) {
