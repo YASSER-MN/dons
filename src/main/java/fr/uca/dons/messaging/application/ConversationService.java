@@ -41,7 +41,9 @@ public class ConversationService {
     this.clock = clock;
   }
 
-  /** The conversation is read back: the database rounds its instants. */
+  /**
+   * The conversation is read back: the names and the title that a page shows are in other tables.
+   */
   @Transactional
   public ListedConversation create(CurrentUser starter, Subject subject, String text) {
     Opening opening = openingOf(starter, subject);
@@ -114,16 +116,14 @@ public class ConversationService {
     return messages.find(conversationId, messageId).orElseThrow(ConversationRefusal.NotFound::new);
   }
 
-  /**
-   * The caller found the conversation with {@link #find}, which refuses a third user. One whose
-   * subject is given or deleted stays open.
-   */
+  /** A conversation whose subject is given or deleted stays open. */
   @Transactional
-  public ListedMessage send(CurrentUser author, Conversation conversation, String text) {
+  public ListedMessage send(CurrentUser author, UUID conversationId, String text) {
+    find(author, conversationId);
     Message message =
-        new Message(UUID.randomUUID(), conversation.id(), author.id(), text, clock.instant());
+        new Message(UUID.randomUUID(), conversationId, author.id(), text, clock.instant());
     messages.add(message);
-    return messages.find(conversation.id(), message.id()).orElseThrow();
+    return messages.find(conversationId, message.id()).orElseThrow();
   }
 
   private Opening openingOf(CurrentUser starter, Subject subject) {

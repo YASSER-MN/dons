@@ -4,7 +4,6 @@ import fr.uca.dons.messaging.application.ConversationService;
 import fr.uca.dons.messaging.application.ListedMessage;
 import fr.uca.dons.messaging.application.MessageCursor;
 import fr.uca.dons.messaging.application.MessagePage;
-import fr.uca.dons.messaging.domain.Conversation;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.Created;
@@ -153,10 +152,11 @@ class MessagesController {
       NativeWebRequest request)
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
     MediaType selected = representations.selectBeside(request, false, List.of(MediaType.TEXT_HTML));
-    Conversation conversation =
-        refusals.translateRead(() -> conversations.find(user, conversationId)).conversation();
+    refusals.translateRead(() -> conversations.find(user, conversationId));
     inputValidation.requireValid(input, request);
-    MessageView view = assembler.toView(conversations.send(user, conversation, input.text()));
+    MessageView view =
+        assembler.toView(
+            refusals.translateRead(() -> conversations.send(user, conversationId, input.text())));
     return Created.of(
             URI.create(view.self()), selected, validators.strong(0, view, selected, locale), locale)
         .body(assembler.toModel(view));

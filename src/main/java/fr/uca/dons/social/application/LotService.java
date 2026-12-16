@@ -45,7 +45,7 @@ public class LotService {
     this.clock = clock;
   }
 
-  /** The lot is read back: the database orders its items and rounds its instant. */
+  /** The lot is read back: the database orders its items. */
   @Transactional
   public Lot create(CurrentUser creator, UUID ownerId, List<UUID> listingIds) {
     requireOwner(creator, ownerId);
