@@ -4,6 +4,7 @@ import fr.uca.dons.search.application.SavedSearchRepository;
 import fr.uca.dons.search.application.SearchCursor;
 import fr.uca.dons.search.application.SearchPage;
 import fr.uca.dons.search.domain.SavedSearch;
+import fr.uca.dons.shared.CreatedAtKeyset;
 import fr.uca.dons.shared.KeysetPage;
 import fr.uca.dons.shared.PageDirection;
 import java.sql.ResultSet;
@@ -68,7 +69,7 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
    */
   private List<KeywordOfSearch> rows(
       UUID ownerId, SearchCursor cursor, boolean backwards, int size) {
-    String edge = cursor == null ? "" : " and " + keyset(backwards ? ">" : "<");
+    String edge = cursor == null ? "" : " and " + CreatedAtKeyset.predicate(backwards ? ">" : "<");
     JdbcClient.StatementSpec statement =
         jdbc.sql(pageQuery(edge, backwards ? " asc" : " desc"))
             .param("ownerId", ownerId)
@@ -135,22 +136,13 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
     SavedSearch edge = backwards ? page.getLast() : page.getFirst();
     return jdbc.sql(
             "select exists (select 1 from saved_searches where owner_id = :ownerId and "
-                + keyset(backwards ? "<" : ">")
+                + CreatedAtKeyset.predicate(backwards ? "<" : ">")
                 + ")")
         .param("ownerId", ownerId)
         .param("createdAt", edge.createdAt().atOffset(ZoneOffset.UTC))
         .param("id", edge.id())
         .query(Boolean.class)
         .single();
-  }
-
-  /** It compares with the values of the cursor, so a deleted edge search is still a position. */
-  private static String keyset(String comparison) {
-    return "(created_at "
-        + comparison
-        + " :createdAt or (created_at = :createdAt and id "
-        + comparison
-        + " :id))";
   }
 
   /** One row of the page: the columns of a search and one of its keywords, or none. */
