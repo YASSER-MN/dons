@@ -31,4 +31,7 @@
 {{#page.favoriteForm}}
 <p><a href="{{.}}">{{#page.isFavorite}}{{#t}}favorite.form.remove{{/t}}{{/page.isFavorite}}{{^page.isFavorite}}{{#t}}favorite.form.add{{/t}}{{/page.isFavorite}}</a></p>
 {{/page.favoriteForm}}
+{{#page.lotCreateForm}}
+<p><a href="{{.}}">{{#t}}listing.createLot{{/t}}</a></p>
+{{/page.lotCreateForm}}
 {{>layout/foot}}

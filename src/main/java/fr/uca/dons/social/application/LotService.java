@@ -1,9 +1,8 @@
 package fr.uca.dons.social.application;
 
+import fr.uca.dons.listing.application.AvailableListing;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
-import fr.uca.dons.listing.domain.ListingDeleted;
-import fr.uca.dons.listing.domain.ListingNotFound;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.social.domain.Lot;
 import fr.uca.dons.social.domain.LotItem;
@@ -12,11 +11,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LotService {
+
+  /** The most listings that a new lot takes, so also the most that its form shows. */
+  public static final int MAX_LISTINGS = 50;
 
   /** The item that the lot now holds, and whether this call added it. */
   public record AddedItem(LotItem item, boolean created) {}
@@ -51,6 +54,42 @@ public class LotService {
             chosen.stream().map(LotService::toItem).toList());
     lots.add(lot);
     return lots.find(lot.id()).orElseThrow();
+  }
+
+  /**
+   * The available listings to choose from for a new lot: those of the donor of the named listing,
+   * which comes first, or those of the user when no listing is named.
+   */
+  @Transactional(readOnly = true)
+  public List<AvailableListing> findChoices(CurrentUser user, UUID ownerId, UUID namedId) {
+    requireOwner(user, ownerId);
+    if (namedId == null) {
+      return listings.findAvailable(user.id(), MAX_LISTINGS);
+    }
+    Listing named = findLive(namedId).orElseThrow(LotRefusal.NotFound::new);
+    requireAllowed(named, named.donorId());
+    return startingWith(List.of(named), named.donorId());
+  }
+
+  /**
+   * The named listing and the checked ones come first while they are available. The named one still
+   * gives the donor when it was deleted or given meanwhile.
+   */
+  @Transactional(readOnly = true)
+  public List<AvailableListing> findChoicesAgain(
+      CurrentUser user, UUID ownerId, UUID namedId, List<UUID> checkedIds) {
+    requireOwner(user, ownerId);
+    UUID donorId =
+        namedId == null
+            ? user.id()
+            : listings.findDonorOf(namedId).orElseThrow(LotRefusal.NotFound::new);
+    List<Listing> first =
+        Stream.concat(Stream.ofNullable(namedId), checkedIds.stream())
+            .limit(MAX_LISTINGS)
+            .flatMap(id -> findLive(id).stream())
+            .filter(listing -> refusalOf(listing, donorId).isEmpty())
+            .toList();
+    return startingWith(first, donorId);
   }
 
   @Transactional(readOnly = true)
@@ -103,6 +142,15 @@ public class LotService {
     return lots.list(ownerId, cursor, size);
   }
 
+  private List<AvailableListing> startingWith(List<Listing> first, UUID donorId) {
+    return Stream.concat(
+            first.stream().map(listing -> new AvailableListing(listing.id(), listing.title())),
+            listings.findAvailable(donorId, MAX_LISTINGS).stream())
+        .distinct()
+        .limit(MAX_LISTINGS)
+        .toList();
+  }
+
   private static LotItem toItem(Listing listing) {
     return new LotItem(listing.id(), listing.title(), listing.given());
   }
@@ -139,22 +187,23 @@ public class LotService {
   }
 
   private Optional<Listing> findLive(UUID listingId) {
-    if (listingId == null) {
-      return Optional.empty();
-    }
-    try {
-      return Optional.of(listings.find(listingId));
-    } catch (ListingNotFound | ListingDeleted absent) {
-      return Optional.empty();
-    }
+    return Optional.ofNullable(listingId).flatMap(listings::findLive);
   }
 
   private static void requireAllowed(Listing listing, UUID donorId) {
+    refusalOf(listing, donorId)
+        .ifPresent(refusal -> {
+          throw refusal;
+        });
+  }
+
+  private static Optional<LotRefusal> refusalOf(Listing listing, UUID donorId) {
     if (listing.given()) {
-      throw new LotRefusal.GivenListing();
+      return Optional.of(new LotRefusal.GivenListing());
     }
     if (!listing.donorId().equals(donorId)) {
-      throw new LotRefusal.OtherDonor();
+      return Optional.of(new LotRefusal.OtherDonor());
     }
+    return Optional.empty();
   }
 }

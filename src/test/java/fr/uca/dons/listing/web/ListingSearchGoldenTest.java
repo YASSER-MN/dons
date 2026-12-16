@@ -113,6 +113,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
         List.of(),
         List.of(),
         false,
+        List.of(),
         UUID.fromString(id),
         title,
         "Une chaise.",

@@ -59,29 +59,32 @@ public final class PublishedListings {
     assertThat(given.code()).as(location).isEqualTo(200);
   }
 
-  /** Deletes each recorded listing through the API, as its donor, with the tag of a fresh read. */
+  /** Deletes each recorded listing, as its donor. */
   public void deleteAll(Http http, TestUsers.Account donor) {
-    for (String location : locations) {
-      Http.Response read =
-          http.get(
-              location,
-              HttpHeaders.ACCEPT,
-              MediaType.APPLICATION_JSON_VALUE,
-              HttpHeaders.AUTHORIZATION,
-              donor.basic());
-      Http.Response deleted =
-          http.send(
-              HttpMethod.DELETE,
-              location,
-              null,
-              HttpHeaders.ACCEPT,
-              MediaType.APPLICATION_JSON_VALUE,
-              HttpHeaders.AUTHORIZATION,
-              donor.basic(),
-              HttpHeaders.IF_MATCH,
-              read.header(HttpHeaders.ETAG));
-      assertThat(deleted.code()).as(location).isEqualTo(204);
-    }
-    locations.clear();
+    List.copyOf(locations).forEach(location -> delete(http, donor, location));
+  }
+
+  /** Deletes a listing through the API with the tag of a fresh read, and drops its record. */
+  public void delete(Http http, TestUsers.Account donor, String location) {
+    Http.Response read =
+        http.get(
+            location,
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            donor.basic());
+    Http.Response deleted =
+        http.send(
+            HttpMethod.DELETE,
+            location,
+            null,
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            donor.basic(),
+            HttpHeaders.IF_MATCH,
+            read.header(HttpHeaders.ETAG));
+    assertThat(deleted.code()).as(location).isEqualTo(204);
+    locations.remove(location);
   }
 }

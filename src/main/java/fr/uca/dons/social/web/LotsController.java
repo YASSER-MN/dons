@@ -88,7 +88,9 @@ class LotsController {
     LotPage page =
         refusals.translate(() -> lots.list(user, id, cursor, Pagination.PAGE_SIZE), locale);
     String self = LotFeatureLinks.lotsOf(id, cursor);
-    LotsView view = new LotsView(self, pagination(id, page), views(page, user));
+    LotsPageView view =
+        new LotsPageView(
+            self, LotFeatureLinks.createFormOf(id, null), pagination(id, page), views(page, user));
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_FORMS_JSON_VALUE);
     if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {

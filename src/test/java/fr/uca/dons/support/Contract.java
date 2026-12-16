@@ -72,6 +72,7 @@ public final class Contract {
                   TestNotifications.OF_DOMINIQUE.get(0).searchId(),
                   TestNotifications.OF_DOMINIQUE.get(0).listingId())),
           Map.entry("lots", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("lot-create-form", List.of(TestUsers.CAMILLE_ID)),
           Map.entry("lot", List.of(TestLots.CAMILLE_OFFER_ID)),
           Map.entry("lot-item", List.of(TestLots.CAMILLE_OFFER_ID, TestListings.OLD_NEWEST_ID)));
 

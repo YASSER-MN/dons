@@ -10,6 +10,7 @@ import fr.uca.dons.listing.domain.Publication;
 import fr.uca.dons.shared.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -98,6 +99,26 @@ public class ListingService {
       throw new ListingDeleted();
     }
     return listing;
+  }
+
+  /**
+   * Empty when the id names no listing or a deleted one. A caller that goes on without the listing
+   * needs this: an exception of {@link #find} marks the transaction that they share for rollback.
+   */
+  @Transactional(readOnly = true)
+  public Optional<Listing> findLive(UUID id) {
+    return listings.findById(id).filter(listing -> listing.deletedAt() == null);
+  }
+
+  /** Empty when the id names no listing. A deleted listing keeps its donor. */
+  @Transactional(readOnly = true)
+  public Optional<UUID> findDonorOf(UUID id) {
+    return listings.findById(id).map(Listing::donorId);
+  }
+
+  @Transactional(readOnly = true)
+  public List<AvailableListing> findAvailable(UUID donorId, int limit) {
+    return listings.findAvailable(donorId, limit);
   }
 
   /** A given listing is final: only a delete is left (F-13). */

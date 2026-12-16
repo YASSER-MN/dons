@@ -8,4 +8,7 @@ public interface LotLinks {
 
   /** The lots of one user: the relation `lots`. Only that user can follow it. */
   Link toTheLots(UUID userId);
+
+  /** The form that creates a lot of one user, with this listing checked. */
+  String toTheCreateForm(UUID userId, UUID listingId);
 }

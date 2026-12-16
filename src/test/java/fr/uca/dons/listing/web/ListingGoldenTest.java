@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
+import org.springframework.web.util.UriComponentsBuilder;
 
 class ListingGoldenTest extends FunctionalTest {
 
@@ -28,6 +29,12 @@ class ListingGoldenTest extends FunctionalTest {
   private static final String CREATE_FORM = PATHS.path("listing-create-form");
   private static final String AUTHOR = PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74");
   private static final String COLLECTION = PATHS.path("listings");
+  private static final String LOT_CREATE_FORM =
+      UriComponentsBuilder.fromPath(
+              PATHS.path("lot-create-form", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74"))
+          .queryParam("listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08")
+          .build()
+          .toUriString();
 
   /** Characters that the page must escape. */
   private static final String TITLE = "Chaise de l'atelier";
@@ -105,6 +112,7 @@ class ListingGoldenTest extends FunctionalTest {
         List.of(),
         List.of(),
         false,
+        canEdit ? List.of(LOT_CREATE_FORM) : List.of(),
         UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
         TITLE,
         DESCRIPTION,

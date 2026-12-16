@@ -21,6 +21,11 @@ class LotFeatureLinks implements LotLinks {
     return Link.of(lotsOf(userId, null), "lots");
   }
 
+  @Override
+  public String toTheCreateForm(UUID userId, UUID listingId) {
+    return createFormOf(userId, listingId);
+  }
+
   /** An absent cursor adds no query parameter, so the first page is the collection itself. */
   static String lotsOf(UUID userId, LotCursor cursor) {
     String after = null;
@@ -32,6 +37,13 @@ class LotFeatureLinks implements LotLinks {
     }
     return linkTo(
             methodOn(LotsController.class).page(userId, after, before, null, null, null, null))
+        .toUri()
+        .toString();
+  }
+
+  /** An absent listing adds no query parameter: the form then shows the listings of the user. */
+  static String createFormOf(UUID userId, UUID listingId) {
+    return linkTo(methodOn(LotCreateFormController.class).form(userId, listingId, null, null, null))
         .toUri()
         .toString();
   }

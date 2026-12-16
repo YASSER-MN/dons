@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.web.util.UriComponentsBuilder;
 
 class ListingPageTest extends FunctionalTest {
 
@@ -154,6 +155,74 @@ class ListingPageTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("public, max-age=60, s-maxage=60");
     assertThat(page.body()).doesNotContain("/favorites/", "Ajouter aux favoris");
+  }
+
+  /** An authenticated reader: a lot of the own listings is an offer, any other one a request. */
+  enum LotCreator {
+    DONOR(TestUsers.CAMILLE, TestUsers.CAMILLE_ID),
+    OTHER_USER(TestUsers.DOMINIQUE, TestUsers.DOMINIQUE_ID);
+
+    private final TestUsers.Account account;
+    private final String id;
+
+    LotCreator(TestUsers.Account account, String id) {
+      this.account = account;
+      this.id = id;
+    }
+  }
+
+  /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */
+  @ParameterizedTest
+  @EnumSource(LotCreator.class)
+  void linksTheLotCreateFormForAnAuthenticatedUser(LotCreator reader) {
+    String form =
+        UriComponentsBuilder.fromUriString(http.url(contract.path("lot-create-form", reader.id)))
+            .queryParam("listing", TestListings.BICYCLE_ID)
+            .build()
+            .toUriString();
+
+    Http.Response page =
+        http.get(
+            bicycle(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            TestUsers.authCookie(TestUsers.login(http, contract, reader.account)));
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<p><a href=\""
+                + form.replace("=", "&#x3D;")
+                + "\">Créer un lot avec cette annonce</a></p>");
+  }
+
+  @Test
+  void showsNoLotCreateFormLinkToAnAnonymousVisitor() {
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("public, max-age=60, s-maxage=60");
+    assertThat(page.body()).doesNotContain("/lots/", "Créer un lot");
+  }
+
+  @Test
+  void showsNoLotCreateFormLinkWhenTheListingIsGiven() {
+    Http.Response page =
+        http.get(
+            contract.path("listing", TestListings.LAMP_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(page.body()).doesNotContain("/lots/", "Créer un lot");
   }
 
   @Test

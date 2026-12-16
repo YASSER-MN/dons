@@ -48,8 +48,9 @@ class LotGoldenTest extends FunctionalTest {
     pages.assertMatchesGoldenFile(
         "lots",
         "social/lots",
-        new LotsView(
+        new LotsPageView(
             PATHS.path("lots", TestUsers.CAMILLE_ID),
+            PATHS.path("lot-create-form", TestUsers.CAMILLE_ID),
             Pagination.of(List.of(), List.of()),
             List.of(request(), emptyOffer)));
   }

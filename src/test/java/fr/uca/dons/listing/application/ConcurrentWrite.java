@@ -2,6 +2,7 @@ package fr.uca.dons.listing.application;
 
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.support.TestListings;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
@@ -50,6 +51,11 @@ public class ConcurrentWrite implements BeanPostProcessor {
     @Override
     public Optional<Listing> findById(UUID id) {
       return stored.findById(id);
+    }
+
+    @Override
+    public List<AvailableListing> findAvailable(UUID donorId, int limit) {
+      return stored.findAvailable(donorId, limit);
     }
   }
 }

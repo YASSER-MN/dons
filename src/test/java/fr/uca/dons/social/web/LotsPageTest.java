@@ -60,6 +60,27 @@ class LotsPageTest extends FunctionalTest {
   }
 
   @Test
+  void linksToTheCreateForm() {
+    Http.Response response =
+        http.get(
+            contract.path("lots", TestUsers.CAMILLE_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.body())
+        .containsOnlyOnce(
+            "<p><a rel=\"create-form\" href=\""
+                + http.url(contract.path("lot-create-form", TestUsers.CAMILLE_ID))
+                + "\">Créer un lot</a></p>");
+  }
+
+  @Test
   @Req("H-08")
   void returns304WithTheHeadersOfTheOkWhenTagIsCurrent() {
     String path = contract.path("lots", TestUsers.CAMILLE_ID);

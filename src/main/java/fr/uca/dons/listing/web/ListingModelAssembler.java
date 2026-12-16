@@ -20,6 +20,7 @@ import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
+import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.SearchLinks;
@@ -46,6 +47,7 @@ class ListingModelAssembler {
   private final FavoriteLinks favoriteLinks;
   private final FavoriteState favoriteState;
   private final SearchLinks searchLinks;
+  private final LotLinks lotLinks;
   private final AtomFeeds atomFeeds;
 
   ListingModelAssembler(
@@ -53,11 +55,13 @@ class ListingModelAssembler {
       FavoriteLinks favoriteLinks,
       FavoriteState favoriteState,
       SearchLinks searchLinks,
+      LotLinks lotLinks,
       AtomFeeds atomFeeds) {
     this.accountLinks = accountLinks;
     this.favoriteLinks = favoriteLinks;
     this.favoriteState = favoriteState;
     this.searchLinks = searchLinks;
+    this.lotLinks = lotLinks;
     this.atomFeeds = atomFeeds;
   }
 
@@ -68,11 +72,12 @@ class ListingModelAssembler {
   }
 
   ListingView toView(Listing listing, boolean isDonor, CurrentUser viewer) {
-    return toView(listing, isDonor, favoriteOf(listing, viewer));
+    return toView(listing, isDonor, viewer, favoriteOf(listing, viewer));
   }
 
   /** A viewer who does not keep the listing gets the template that adds it. */
-  private ListingView toView(Listing listing, boolean isDonor, Optional<Favorite> favorite) {
+  private ListingView toView(
+      Listing listing, boolean isDonor, CurrentUser viewer, Optional<Favorite> favorite) {
     boolean hasTemplates = isDonor || favorite.filter(Favorite::isOffered).isPresent();
     return new ListingView(
         pageOf(listing.id()),
@@ -85,6 +90,7 @@ class ListingModelAssembler {
         favorite.map(mine -> mine.link().getHref()).stream().toList(),
         favorite.map(mine -> mine.form().getHref()).stream().toList(),
         favorite.filter(Favorite::isKept).isPresent(),
+        lotCreateFormFor(listing, viewer),
         listing.id(),
         listing.title(),
         listing.description(),
@@ -94,6 +100,12 @@ class ListingModelAssembler {
         listing.keywords().slugs(),
         listing.publishedAt(),
         listing.given());
+  }
+
+  private List<String> lotCreateFormFor(Listing listing, CurrentUser viewer) {
+    return viewer == null || listing.given()
+        ? List.of()
+        : List.of(lotLinks.toTheCreateForm(viewer.id(), listing.id()));
   }
 
   ListingFormView toForm(Listing listing) {
@@ -267,7 +279,7 @@ class ListingModelAssembler {
    */
   EntityModel<ListingView> toModel(Listing listing, boolean isDonor, CurrentUser viewer) {
     Optional<Favorite> favorite = favoriteOf(listing, viewer);
-    ListingView view = toView(listing, isDonor, favorite);
+    ListingView view = toView(listing, isDonor, viewer, favorite);
     Link self =
         withTheEditTemplates(Link.of(view.self(), IanaLinkRelations.SELF), listing, isDonor);
     Optional<Link> offered = favorite.filter(Favorite::isOffered).map(Favorite::link);

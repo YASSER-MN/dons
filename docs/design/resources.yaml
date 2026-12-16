@@ -388,7 +388,7 @@ resources:
     status: done
 
   - name: lot-create-form
-    path: /users/{id}/lots/form
+    path: /users/{id}/lots/form{?listing}
     methods: [GET, HEAD, POST]
     media: *html
     consumes: {POST: application/x-www-form-urlencoded}
@@ -396,8 +396,8 @@ resources:
     owner: the user in the path
     cache: *form
     etag: *none
-    statuses: [200, 303, 404, 409, 422]
-    status: planned
+    statuses: [200, 303, 400, 401, 404, 405, 406, 409, 415, 422]
+    status: done
 
   - name: lot
     path: /lots/{lotId}

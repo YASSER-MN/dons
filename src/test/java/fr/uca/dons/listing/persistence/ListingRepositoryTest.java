@@ -3,6 +3,7 @@ package fr.uca.dons.listing.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import fr.uca.dons.listing.application.AvailableListing;
 import fr.uca.dons.listing.application.ListingRepository;
 import fr.uca.dons.listing.domain.Condition;
 import fr.uca.dons.listing.domain.Delivery;
@@ -37,6 +38,10 @@ class ListingRepositoryTest {
   private static final Instant PUBLISHED_AT = Instant.parse("2026-11-02T09:15:00.123456Z");
   private static final Instant EDITED_AT = Instant.parse("2026-12-11T08:00:00.654321Z");
   private static final Instant DELETED_AT = Instant.parse("2026-12-11T09:30:00.000001Z");
+
+  private static final UUID LOWER = UUID.fromString("0a6d3c1e-52f7-4b98-8e04-7d1b9f3a6c20");
+  private static final UUID HIGHER = UUID.fromString("f3b81d57-9c26-4ea0-b7d5-18c4e06a92fb");
+  private static final Instant AFTER_THE_FIXTURES = Instant.parse("2099-01-01T08:00:00Z");
 
   private static final ListingChanges CHANGES =
       new ListingChanges(
@@ -116,6 +121,61 @@ class ListingRepositoryTest {
     listings.save(listing(0L, DELETED_AT));
 
     assertThat(listings.findById(ID)).contains(listing(1L, DELETED_AT));
+  }
+
+  /** Each refused listing is the latest, so it would come first. */
+  @Test
+  void listsOnlyTheAvailableListingsOfTheDonor() {
+    Instant latest = Instant.parse("2099-01-03T08:00:00Z");
+    UUID dominique = UUID.fromString(TestUsers.DOMINIQUE_ID);
+    listings.save(listing(LOWER, DONOR, "Vase bas", AFTER_THE_FIXTURES, false, null));
+    listings.save(listing(UUID.randomUUID(), DONOR, "Vase donné", latest, true, null));
+    listings.save(listing(UUID.randomUUID(), DONOR, "Vase retiré", latest, false, latest));
+    listings.save(listing(UUID.randomUUID(), dominique, "Vase voisin", latest, false, null));
+
+    assertThat(listings.findAvailable(DONOR, 1))
+        .containsExactly(new AvailableListing(LOWER, "Vase bas"));
+  }
+
+  @Test
+  void ordersTheAvailableListingsFromTheNewestThenByDescendingId() {
+    UUID newest = UUID.fromString("5d20f9b4-e871-4c3a-96bd-c05a7e14f638");
+    Instant later = Instant.parse("2099-01-02T08:00:00Z");
+    listings.save(listing(LOWER, DONOR, "Vase bas", AFTER_THE_FIXTURES, false, null));
+    listings.save(listing(HIGHER, DONOR, "Vase haut", AFTER_THE_FIXTURES, false, null));
+    listings.save(listing(newest, DONOR, "Vase neuf", later, false, null));
+
+    assertThat(listings.findAvailable(DONOR, 3))
+        .containsExactly(
+            new AvailableListing(newest, "Vase neuf"),
+            new AvailableListing(HIGHER, "Vase haut"),
+            new AvailableListing(LOWER, "Vase bas"));
+  }
+
+  @Test
+  void listsNoMoreAvailableListingsThanTheLimit() {
+    listings.save(listing(LOWER, DONOR, "Vase bas", AFTER_THE_FIXTURES, false, null));
+    listings.save(listing(HIGHER, DONOR, "Vase haut", AFTER_THE_FIXTURES, false, null));
+
+    assertThat(listings.findAvailable(DONOR, 1)).hasSize(1);
+  }
+
+  private static Listing listing(
+      UUID id, UUID donorId, String title, Instant publishedAt, boolean given, Instant deletedAt) {
+    return new Listing(
+        id,
+        donorId,
+        title,
+        "Un vase en verre.",
+        Condition.GOOD,
+        Zone.PUY_DE_DOME,
+        Delivery.HAND,
+        new Keywords(List.of("vase")),
+        publishedAt,
+        publishedAt,
+        given,
+        deletedAt,
+        null);
   }
 
   private static Listing listing(Long version, Instant deletedAt) {

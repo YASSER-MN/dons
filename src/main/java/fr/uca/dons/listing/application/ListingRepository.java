@@ -1,6 +1,7 @@
 package fr.uca.dons.listing.application;
 
 import fr.uca.dons.listing.domain.Listing;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,4 +14,7 @@ public interface ListingRepository {
 
   /** Finds a deleted listing too: its tombstone answers 410. */
   Optional<Listing> findById(UUID id);
+
+  /** The newest first. */
+  List<AvailableListing> findAvailable(UUID donorId, int limit);
 }

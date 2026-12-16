@@ -1,0 +1,26 @@
+{{>layout/head}}
+</head>
+<body>
+<main>
+<h1>{{#t}}lot.create.title{{/t}}</h1>
+{{#page.hasErrors}}
+<ul role="alert">
+{{#page.errors}}
+<li>{{.}}</li>
+{{/page.errors}}
+</ul>
+{{/page.hasErrors}}
+<form method="post" action="{{page.action}}">
+<input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+<fieldset>
+<legend>{{#t}}lot.create.listings{{/t}}</legend>
+{{#page.choices}}
+<p>
+<input type="checkbox" id="listing-{{id}}" name="listings" value="{{id}}"{{#checked}} checked{{/checked}}>
+<label for="listing-{{id}}">{{title}}</label>
+</p>
+{{/page.choices}}
+</fieldset>
+<p><button type="submit">{{#t}}lot.create.submit{{/t}}</button></p>
+</form>
+{{>layout/foot}}

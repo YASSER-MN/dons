@@ -111,5 +111,10 @@ class ListingServiceTest {
     public Optional<Listing> findById(UUID id) {
       return Optional.empty();
     }
+
+    @Override
+    public List<AvailableListing> findAvailable(UUID donorId, int limit) {
+      throw new AssertionError("A publication lists no available listing.");
+    }
   }
 }
