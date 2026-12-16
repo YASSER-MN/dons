@@ -1,7 +1,6 @@
 package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.web.BrokenRules;
-import fr.uca.dons.shared.web.BrokenRules.BrokenRule;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.SeeOther;
 import fr.uca.dons.social.application.LotRefusal;
@@ -52,8 +51,7 @@ class LotFormSubmission {
             new Refused(HttpStatus.CONFLICT, List.of(refusals.textOf(conflict, locale))));
       }
     }
-    List<String> messages =
-        brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
-    return Optional.of(new Refused(HttpStatus.UNPROCESSABLE_CONTENT, messages));
+    return Optional.of(
+        new Refused(HttpStatus.UNPROCESSABLE_CONTENT, brokenRules.messagesOf(binding, locale)));
   }
 }

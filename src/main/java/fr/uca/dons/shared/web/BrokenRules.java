@@ -32,6 +32,10 @@ public class BrokenRules {
     return of(binding.getFieldErrors(), binding.getTarget(), locale);
   }
 
+  public List<String> messagesOf(BindingResult binding, Locale locale) {
+    return of(binding, locale).stream().map(BrokenRule::message).toList();
+  }
+
   /**
    * The broken rules of a form record and of its twin, in the order of the form fields. A field
    * that breaks a rule of the form record shows only those, so one value gets one message per

@@ -8,7 +8,6 @@ import fr.uca.dons.identity.application.UserService;
 import fr.uca.dons.identity.domain.User;
 import fr.uca.dons.identity.domain.UsernameTakenException;
 import fr.uca.dons.shared.web.BrokenRules;
-import fr.uca.dons.shared.web.BrokenRules.BrokenRule;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -62,8 +61,7 @@ class UserFormController {
       Locale locale,
       HttpServletResponse response) {
     if (binding.hasErrors()) {
-      List<String> broken =
-          brokenRules.of(binding, locale).stream().map(BrokenRule::message).toList();
+      List<String> broken = brokenRules.messagesOf(binding, locale);
       return page(HttpStatus.UNPROCESSABLE_CONTENT, input, broken, locale, response);
     }
     User user;
