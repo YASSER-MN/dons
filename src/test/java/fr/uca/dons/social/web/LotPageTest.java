@@ -1,0 +1,69 @@
+package fr.uca.dons.social.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestListings;
+import fr.uca.dons.support.TestLots;
+import fr.uca.dons.support.TestUsers;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class LotPageTest extends FunctionalTest {
+
+  @Test
+  @Req("H-10")
+  void showsTheListingsAndMarksTheGivenOne() {
+    String path = contract.path("lot", TestLots.DOMINIQUE_REQUEST_ID);
+
+    Http.Response response =
+        http.get(
+            path,
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE)));
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("private, no-cache");
+    assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
+    assertThat(response.header(HttpHeaders.ETAG)).startsWith("W/\"2-");
+    assertThat(response.headerValues(HttpHeaders.LINK))
+        .singleElement()
+        .satisfies(link ->
+            assertThat(link)
+                .contains(
+                    "<" + http.url(path) + ">",
+                    "rel=\"alternate\"",
+                    "type=\"application/hal+json\""));
+    assertThat(response.body())
+        .contains("<html lang=\"fr\">", "<h1>Lot</h1>")
+        .containsOnlyOnce("<h1>")
+        .contains(
+            "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
+                + http.url(path)
+                + "\">")
+        .containsSubsequence(
+            "<dd>Demande</dd>",
+            "<time datetime=\"2026-06-11T08:00:00Z\">11 juin 2026</time>",
+            "<li><a rel=\"item\" href=\""
+                + http.url(contract.path("listing", TestListings.OLD_NEWEST_ID))
+                + "\">Jeu de société</a></li>",
+            "<li><a rel=\"item\" href=\""
+                + http.url(contract.path("listing", TestListings.LAMP_ID))
+                + "\">Lampe de bureau</a> (objet déjà donné)</li>",
+            "<a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Profil du donateur</a>",
+            "<a rel=\"collection\" href=\""
+                + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
+                + "\">Mes lots</a>")
+        .doesNotContain(
+            http.url(contract.path("listing", TestListings.DELETED_ID)), "<form", "_csrf");
+  }
+}

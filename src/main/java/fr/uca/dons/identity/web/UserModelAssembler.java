@@ -6,6 +6,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import fr.uca.dons.identity.domain.User;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.FavoriteLinks;
+import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.shared.web.SearchLinks;
 import java.util.List;
 import org.springframework.hateoas.EntityModel;
@@ -18,44 +19,53 @@ class UserModelAssembler {
 
   private final FavoriteLinks favoriteLinks;
   private final SearchLinks searchLinks;
+  private final LotLinks lotLinks;
 
-  UserModelAssembler(FavoriteLinks favoriteLinks, SearchLinks searchLinks) {
+  UserModelAssembler(FavoriteLinks favoriteLinks, SearchLinks searchLinks, LotLinks lotLinks) {
     this.favoriteLinks = favoriteLinks;
     this.searchLinks = searchLinks;
+    this.lotLinks = lotLinks;
   }
 
-  UserView toView(User user) {
-    return toView(user, List.of());
-  }
-
-  private static UserView toView(User user, List<String> ownerLinks) {
+  UserView toView(User user, CurrentUser viewer) {
     String self =
         linkTo(methodOn(UserController.class).show(user.id(), null, null, null, null, null))
             .toUri()
             .toString();
-    return new UserView(self, ownerLinks, user.displayName(), user.registeredAt());
+    return new UserView(
+        self,
+        ownerLinks(user, viewer).stream().map(Link::getHref).toList(),
+        isTheOwner(user, viewer) ? List.of(lotLinks.toTheLots(user.id()).getHref()) : List.of(),
+        user.displayName(),
+        user.registeredAt());
   }
 
   EntityModel<UserView> toModel(User user) {
     return toModel(user, null);
   }
 
-  /**
-   * Only the owner can follow the links to the favourites, the searches and the notifications, so
-   * only the owner gets them.
-   */
   EntityModel<UserView> toModel(User user, CurrentUser viewer) {
-    boolean isTheOwner = viewer != null && viewer.id().equals(user.id());
-    List<Link> ownerLinks =
-        isTheOwner
-            ? List.of(
-                favoriteLinks.toTheFavorites(user.id()),
-                searchLinks.toTheSearches(user.id()),
-                searchLinks.toTheNotifications(user.id()))
-            : List.of();
-    UserView view = toView(user, ownerLinks.stream().map(Link::getHref).toList());
+    UserView view = toView(user, viewer);
     EntityModel<UserView> model =
         EntityModel.of(view, Link.of(view.self(), IanaLinkRelations.SELF));
-    return model.add(ownerLinks);
+    return model.add(ownerLinks(user, viewer));
+  }
+
+  /**
+   * Only the owner can follow the links to the favourites, the searches, the notifications and the
+   * lots, so only the owner gets them.
+   */
+  private List<Link> ownerLinks(User user, CurrentUser viewer) {
+    return isTheOwner(user, viewer)
+        ? List.of(
+            favoriteLinks.toTheFavorites(user.id()),
+            searchLinks.toTheSearches(user.id()),
+            searchLinks.toTheNotifications(user.id()),
+            lotLinks.toTheLots(user.id()))
+        : List.of();
+  }
+
+  private static boolean isTheOwner(User user, CurrentUser viewer) {
+    return viewer != null && viewer.id().equals(user.id());
   }
 }

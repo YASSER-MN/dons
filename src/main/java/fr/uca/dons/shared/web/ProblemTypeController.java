@@ -16,8 +16,6 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 class ProblemTypeController {
 
-  static final String VALIDATION = "validation";
-
   private final MessageSource messages;
 
   ProblemTypeController(MessageSource messages) {

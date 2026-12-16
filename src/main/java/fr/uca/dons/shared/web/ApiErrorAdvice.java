@@ -1,13 +1,9 @@
 package fr.uca.dons.shared.web;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -34,12 +30,12 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 class ApiErrorAdvice extends ResponseEntityExceptionHandler {
 
   private final ErrorTitles titles;
-  private final MessageSource messages;
+  private final ProblemTypes problemTypes;
   private final BrokenRules brokenRules;
 
-  ApiErrorAdvice(ErrorTitles titles, MessageSource messages, BrokenRules brokenRules) {
+  ApiErrorAdvice(ErrorTitles titles, ProblemTypes problemTypes, BrokenRules brokenRules) {
     this.titles = titles;
-    this.messages = messages;
+    this.problemTypes = problemTypes;
     this.brokenRules = brokenRules;
   }
 
@@ -84,24 +80,26 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
     Class<?> input = exception.getBindingResult().getTarget().getClass();
     List<InvalidMember> errors =
         brokenRules.of(exception.getBindingResult(), locale).stream()
-            .map(rule -> new InvalidMember("#/" + member(input, rule.field()), rule.message()))
+            .map(rule -> new InvalidMember(pointer(input, rule.field()), rule.message()))
             .toList();
 
-    ProblemDetail problem = ProblemDetail.forStatus(ErrorStatus.of(exception));
-    problem.setType(
-        linkTo(
-                methodOn(ProblemTypeController.class)
-                    .page(ProblemTypeController.VALIDATION, null, null, null))
-            .toUri());
-    problem.setTitle(messages.getMessage("problem.validation.title", null, locale));
+    ProblemDetail problem =
+        problemTypes.of(ErrorStatus.of(exception), ProblemTypes.VALIDATION, locale);
     problem.setProperty("errors", errors);
     return answer(problem, headers, request);
   }
 
   /**
-   * The JSON member of a field: the pointer names a place in the request document (RFC 6901), and a
-   * record component cannot take every member name, `notify` among them.
+   * The place of a field in the request document (RFC 6901). Spring names an entry of a list {@code
+   * field[1]}, and a pointer names it {@code /field/1}.
    */
+  private static String pointer(Class<?> input, String field) {
+    String[] steps = field.split("[\\[\\]]");
+    steps[0] = member(input, steps[0]);
+    return "#/" + String.join("/", steps);
+  }
+
+  /** A record component cannot take every member name, `notify` among them. */
   private static String member(Class<?> input, String field) {
     try {
       JsonProperty renamed = input.getDeclaredField(field).getAnnotation(JsonProperty.class);
@@ -111,9 +109,13 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
     }
   }
 
+  /** A problem document with a type comes from {@link ProblemTypes} and goes out as it is. */
   @Override
   protected ResponseEntity<Object> createResponseEntity(
       Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    if (body instanceof ProblemDetail typed && typed.getType() != null) {
+      return answer(typed, headers, request);
+    }
     ProblemDetail problem = ProblemDetail.forStatus(status);
     problem.setTitle(titles.of(status, locale(request)));
     return answer(problem, headers, request);

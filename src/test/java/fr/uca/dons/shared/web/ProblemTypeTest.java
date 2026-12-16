@@ -7,6 +7,8 @@ import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -96,6 +98,28 @@ class ProblemTypeTest extends FunctionalTest {
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "other-donor, fr, Annonce d&#39;un autre donateur",
+    "other-donor, en, Listing of another donor",
+    "given-listing, fr, Annonce donnée",
+    "given-listing, en, Given listing"
+  })
+  void returns200ForEachLotProblemType(String code, String language, String title) {
+    Http.Response page =
+        http.get(
+            contract.path("problem", code),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            language);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo(language);
+    assertThat(page.body()).contains("<h1>" + title + "</h1>");
   }
 
   private String validation() {

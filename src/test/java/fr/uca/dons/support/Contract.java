@@ -70,7 +70,9 @@ public final class Contract {
               List.of(
                   TestUsers.DOMINIQUE_ID,
                   TestNotifications.OF_DOMINIQUE.get(0).searchId(),
-                  TestNotifications.OF_DOMINIQUE.get(0).listingId())));
+                  TestNotifications.OF_DOMINIQUE.get(0).listingId())),
+          Map.entry("lots", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("lot", List.of(TestLots.CAMILLE_OFFER_ID)));
 
   /** The rows whose example values belong to another user than camille. */
   private static final Map<String, TestUsers.Account> EXAMPLE_OWNERS =

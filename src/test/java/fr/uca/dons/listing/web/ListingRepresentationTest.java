@@ -48,6 +48,7 @@ class ListingRepresentationTest extends FunctionalTest {
         .contains("<" + http.url(bicycle()) + ">", "rel=\"alternate\"", "type=\"text/html\"");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
         .containsOnlyKeys(
+            "id",
             "title",
             "description",
             "condition",
@@ -104,6 +105,7 @@ class ListingRepresentationTest extends FunctionalTest {
         .contains("<" + http.url(bicycle()) + ">", "rel=\"alternate\"", "type=\"text/html\"");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
         .containsOnlyKeys(
+            "id",
             "title",
             "description",
             "condition",
@@ -130,6 +132,17 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(JsonPath.<String>read(response.body(), "$.publishedAt"))
         .isEqualTo("2026-03-02T09:15:00Z");
     assertThat(JsonPath.<Boolean>read(response.body(), "$.given")).isFalse();
+  }
+
+  /** The body that creates a lot names each listing by this id. */
+  @Test
+  void carriesTheIdOfTheListing() {
+    Http.Response response = http.get(bicycle(), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+        .containsEntry("id", TestListings.BICYCLE_ID);
   }
 
   @Test

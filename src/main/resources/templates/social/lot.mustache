@@ -1,0 +1,20 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}lot.title{{/t}}</h1>
+<dl>
+<dt>{{#t}}lot.kind{{/t}}</dt><dd>{{#t}}lot.kind.{{page.kind}}{{/t}}</dd>
+<dt>{{#t}}lot.createdOn{{/t}}</dt><dd><time datetime="{{page.createdAt}}">{{#date}}{{page.createdAt}}{{/date}}</time></dd>
+</dl>
+<ul>
+{{#page.items}}
+<li><a rel="item" href="{{self}}">{{title}}</a>{{#given}} ({{#t}}lot.item.given{{/t}}){{/given}}</li>
+{{/page.items}}
+</ul>
+<p><a rel="author" href="{{page.author}}">{{#t}}listing.author{{/t}}</a></p>
+{{#page.collection}}
+<p><a rel="collection" href="{{.}}">{{#t}}lot.collection{{/t}}</a></p>
+{{/page.collection}}
+{{>layout/foot}}

@@ -11,6 +11,17 @@ public final class Refusals {
 
   private Refusals() {}
 
+  /** A 409 whose problem document has its own type. The page for a browser names the status. */
+  public static void assertConflictOfType(
+      Http.Response refused, String accept, String type, String title) {
+    if (FunctionalTest.BROWSER_ACCEPT.equals(accept)) {
+      assertRefused(refused, accept, 409, "Conflit");
+    } else {
+      assertRefused(refused, accept, 409, title);
+      assertThat(JsonPath.<String>read(refused.body(), "$.type")).isEqualTo(type);
+    }
+  }
+
   public static void assertRefused(Http.Response refused, String accept, int status, String title) {
     assertThat(refused.code()).isEqualTo(status);
     assertThat(refused.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");

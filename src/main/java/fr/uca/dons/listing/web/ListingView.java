@@ -3,6 +3,7 @@ package fr.uca.dons.listing.web;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.server.core.Relation;
 
@@ -24,6 +25,7 @@ record ListingView(
     @JsonIgnore List<String> favorite,
     @JsonIgnore List<String> favoriteForm,
     @JsonIgnore boolean isFavorite,
+    UUID id,
     String title,
     String description,
     String condition,

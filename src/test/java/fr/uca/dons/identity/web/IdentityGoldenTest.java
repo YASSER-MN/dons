@@ -60,6 +60,7 @@ class IdentityGoldenTest extends FunctionalTest {
             new UserView(
                 PATHS.path("user", "0b6f8e2a-4c1d-4e7f-9a3b-5d2c1e0f8a74"),
                 List.of(),
+                List.of(),
                 DISPLAY_NAME,
                 REGISTERED_AT)));
   }

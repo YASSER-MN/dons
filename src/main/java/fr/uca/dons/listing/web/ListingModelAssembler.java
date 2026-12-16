@@ -85,6 +85,7 @@ class ListingModelAssembler {
         favorite.map(mine -> mine.link().getHref()).stream().toList(),
         favorite.map(mine -> mine.form().getHref()).stream().toList(),
         favorite.filter(Favorite::isKept).isPresent(),
+        listing.id(),
         listing.title(),
         listing.description(),
         listing.condition().code(),

@@ -41,8 +41,13 @@ public class InputValidation {
   public void requireNoErrors(BindingResult binding, NativeWebRequest request)
       throws MethodArgumentNotValidException {
     if (binding.hasErrors()) {
-      throw new MethodArgumentNotValidException(bodyParameter(request), binding);
+      throw refusal(binding, request);
     }
+  }
+
+  /** The exception that {@code ApiErrorAdvice} renders as 422, for a binding with an error. */
+  public MethodArgumentNotValidException refusal(BindingResult binding, NativeWebRequest request) {
+    return new MethodArgumentNotValidException(bodyParameter(request), binding);
   }
 
   /**

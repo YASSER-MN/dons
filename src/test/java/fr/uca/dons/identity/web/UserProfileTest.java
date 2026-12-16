@@ -330,6 +330,64 @@ class UserProfileTest extends FunctionalTest {
         .containsOnlyKeys("displayName", "registeredAt", "_links");
   }
 
+  /** The test of the other users, below, refuses every link but self. */
+  @Test
+  void linksToTheLotsOfTheUser() {
+    Http.Response response =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(response.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
+    assertThat(JsonPath.<String>read(response.body(), "$._links['dons:lots'].href"))
+        .isEqualTo(http.url(contract.path("lots", TestUsers.CAMILLE_ID)));
+    assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$"))
+        .containsOnlyKeys("displayName", "registeredAt", "_links");
+  }
+
+  @Test
+  void showsTheLinkToTheLotsInThePageOfTheUser() {
+    Http.Response page =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(page.body())
+        .contains(
+            "<a href=\""
+                + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
+                + "\">Mes lots</a>");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void showsNoLinkToTheLotsInThePageToAnyoneButTheUser(boolean asAnotherUser) {
+    Http.Response page =
+        !asAnotherUser
+            ? http.get(profile(), HttpHeaders.ACCEPT, BROWSER_ACCEPT)
+            : http.get(
+                profile(),
+                HttpHeaders.ACCEPT,
+                BROWSER_ACCEPT,
+                HttpHeaders.AUTHORIZATION,
+                TestUsers.DOMINIQUE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .doesNotContain(http.url(contract.path("lots", TestUsers.CAMILLE_ID)), "Mes lots");
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   @Req({"F-06", "F-10"})

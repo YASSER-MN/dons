@@ -10,6 +10,7 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -112,6 +113,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
         List.of(),
         List.of(),
         false,
+        UUID.fromString(id),
         title,
         "Une chaise.",
         condition,

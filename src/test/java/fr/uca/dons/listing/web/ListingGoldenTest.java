@@ -9,6 +9,7 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Req;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -104,6 +105,7 @@ class ListingGoldenTest extends FunctionalTest {
         List.of(),
         List.of(),
         false,
+        UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
         TITLE,
         DESCRIPTION,
         "very-good",

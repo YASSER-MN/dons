@@ -132,7 +132,24 @@ class SecurityConfig {
     authorizeTheFavorites(requests);
     authorizeTheSearches(requests);
     authorizeTheNotifications(requests);
+    authorizeTheLots(requests);
     requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheLots(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
+        .requestMatchers(HttpMethod.GET, "/users/*/lots")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/lots")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/users/*/lots")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/lots/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/lots/*")
+        .authenticated();
   }
 
   private static void authorizeTheNotifications(

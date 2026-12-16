@@ -375,16 +375,17 @@ resources:
   # Lots
 
   - name: lots
-    path: /users/{id}/lots
+    path: /users/{id}/lots{?after,before}
     methods: [GET, HEAD, POST]
     media: *page
     consumes: {POST: application/json}
     auth: owner
-    owner: the user in the path
+    owner: the user in the path; the list holds the lots that this user created or is the donor of
     cache: *private
     etag: *collection
-    statuses: [200, 201, 304, 400, 401, 404, 406, 409, 415, 422]
-    status: planned
+    templates: owner
+    statuses: [200, 201, 303, 304, 400, 401, 404, 406, 409, 415, 422]
+    status: done
 
   - name: lot-create-form
     path: /users/{id}/lots/form
@@ -400,16 +401,14 @@ resources:
 
   - name: lot
     path: /lots/{lotId}
-    methods: [GET, HEAD, DELETE]
-    media: *page
-    consumes: {DELETE: none}
-    auth: {read: owner, write: owner}
-    owner: the creator of the lot; the donor of its listings can read it
+    methods: [GET, HEAD]
+    media: *hal-page
+    auth: user
+    owner: an offer is read by each authenticated user; a request by its creator and by the donor, 404 for others
     cache: *private
     etag: *item
-    preconditions: required
-    statuses: [200, 204, 304, 401, 404, 405, 406, 412, 428]
-    status: planned
+    statuses: [200, 303, 304, 401, 404, 406]
+    status: done
 
   - name: lot-item
     path: /lots/{lotId}/items/{listingId}

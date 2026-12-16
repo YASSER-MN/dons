@@ -5,4 +5,7 @@
 <main>
 <h1>{{page.displayName}}</h1>
 <p>{{#t}}user.registeredOn{{/t}} <time datetime="{{page.registeredAt}}">{{#date}}{{page.registeredAt}}{{/date}}</time></p>
+{{#page.lots}}
+<p><a href="{{.}}">{{#t}}lot.collection{{/t}}</a></p>
+{{/page.lots}}
 {{>layout/foot}}
