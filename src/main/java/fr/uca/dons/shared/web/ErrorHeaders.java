@@ -39,6 +39,11 @@ final class ErrorHeaders {
     }
   }
 
+  /** The links that the error itself carries, not those of the failed handler. */
+  static void copyLinks(HttpHeaders ofTheError, BiConsumer<String, String> target) {
+    ofTheError.getOrEmpty(HttpHeaders.LINK).forEach(link -> target.accept(HttpHeaders.LINK, link));
+  }
+
   /**
    * Set on the servlet response: a response entity can replace a header of the failed handler but
    * not remove it, and the HTML error has no entity. Tomcat removes a header that is set to null

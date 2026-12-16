@@ -21,12 +21,6 @@ import org.springframework.stereotype.Component;
 @Component
 class LotModelAssembler {
 
-  /**
-   * In the IANA registry of link relations (RFC 8288), {@code author} names the author of the lot
-   * itself, who is its creator. No registered relation names the person who gives its listings.
-   */
-  private static final LinkRelation DONOR = LinkRelation.of("donor");
-
   private static final LinkRelation LOT_ITEM = LinkRelation.of("lot-item");
 
   private final ListingLinks listingLinks;
@@ -103,7 +97,7 @@ class LotModelAssembler {
             List.of(
                 self,
                 Link.of(view.author(), IanaLinkRelations.AUTHOR),
-                Link.of(view.donor(), DONOR)))
+                Link.of(view.donor(), AccountLinks.DONOR)))
         .links(
             view.collection().stream()
                 .map(url -> Link.of(url, IanaLinkRelations.COLLECTION))

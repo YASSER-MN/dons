@@ -6,9 +6,11 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.context.MessageSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
+import org.springframework.web.ErrorResponseException;
 
 /**
  * Problem documents with a type of this application. The type is the URL of the page that explains
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProblemTypes {
 
+  public static final String GIVEN_LISTING = "given-listing";
   static final String VALIDATION = "validation";
 
   private final MessageSource messages;
@@ -25,7 +28,12 @@ public class ProblemTypes {
     this.messages = messages;
   }
 
-  public ProblemDetail of(HttpStatusCode status, String code, Locale locale) {
+  public ErrorResponseException conflict(String code, Locale locale) {
+    return new ErrorResponseException(
+        HttpStatus.CONFLICT, of(HttpStatus.CONFLICT, code, locale), null);
+  }
+
+  ProblemDetail of(HttpStatusCode status, String code, Locale locale) {
     ProblemDetail problem = ProblemDetail.forStatus(status);
     problem.setType(
         linkTo(methodOn(ProblemTypeController.class).page(code, null, null, null)).toUri());

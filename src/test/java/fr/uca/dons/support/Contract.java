@@ -75,7 +75,9 @@ public final class Contract {
           Map.entry("lot-create-form", List.of(TestUsers.CAMILLE_ID)),
           Map.entry("lot", List.of(TestLots.CAMILLE_OFFER_ID)),
           Map.entry("lot-item", List.of(TestLots.CAMILLE_OFFER_ID, TestListings.OLD_NEWEST_ID)),
-          Map.entry("lot-edit-form", List.of(TestLots.CAMILLE_OFFER_ID)));
+          Map.entry("lot-edit-form", List.of(TestLots.CAMILLE_OFFER_ID)),
+          Map.entry("user-conversations", List.of(TestUsers.CAMILLE_ID)),
+          Map.entry("conversation", List.of(TestConversations.ABOUT_A_LISTING_ID)));
 
   /** The rows whose example values belong to another user than camille. */
   private static final Map<String, TestUsers.Account> EXAMPLE_OWNERS =

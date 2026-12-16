@@ -108,10 +108,12 @@ class RelationTest extends FunctionalTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "donor|fr|Donateur|Ce lien mène au profil de la personne qui donne les annonces de ce lot."
-            + " Le lien author mène au profil de la personne qui a créé le lot.",
+        "donor|fr|Donateur|Ce lien mène au profil de la personne qui donne les annonces de ce lot,"
+            + " ou l&#39;annonce de cette conversation. Le lien author mène au profil de la"
+            + " personne qui a créé le lot.",
         "donor|en|Donor|This link leads to the profile of the person who gives the listings of this"
-            + " lot. The author link leads to the profile of the person who created the lot.",
+            + " lot, or the listing of this conversation. The author link leads to the profile of"
+            + " the person who created the lot.",
         "lot-item|fr|Annonce du lot|Ce lien mène à une annonce de ce lot, à partir de son"
             + " identifiant. Une requête PUT ajoute cette annonce au lot, une requête DELETE la"
             + " retire. Seule la personne qui a créé le lot reçoit ce lien.",
@@ -123,10 +125,26 @@ class RelationTest extends FunctionalTest {
             + " Seule une personne authentifiée reçoit ce lien.",
         "lot|en|Lot|This link leads to a lot that the donor of this listing offers and that holds"
             + " it. The listing carries one link to each of its ten newest lots. Only an"
-            + " authenticated person receives this link."
+            + " authenticated person receives this link.",
+        "conversations|fr|Conversations|Ce lien mène aux conversations de la personne authentifiée,"
+            + " celle dont le dernier message est le plus récent en premier. Seule cette personne"
+            + " peut le suivre.",
+        "conversations|en|Conversations|This link leads to the conversations of the authenticated"
+            + " person, the one with the latest message first. Only that person can follow it.",
+        "start-conversation|fr|Commencer une conversation|Une requête POST vers ce lien crée une"
+            + " conversation à propos d&#39;une annonce ou d&#39;un lot, avec son premier message."
+            + " Seule une personne authentifiée peut l&#39;envoyer.",
+        "start-conversation|en|Start a conversation|A POST request to this link creates a"
+            + " conversation about a listing or a lot, with its first message. Only an"
+            + " authenticated person can send it.",
+        "taker|fr|Preneur|Ce lien mène au profil de la personne qui échange avec le donateur dans"
+            + " cette conversation.",
+        "taker|en|Taker|This link leads to the profile of the person who talks with the donor in"
+            + " this conversation."
       })
   @Req({"T-09", "T-10"})
-  void documentsTheRelationsOfALot(String rel, String language, String title, String text) {
+  void documentsTheRelationsOfLotsAndConversations(
+      String rel, String language, String title, String text) {
     Http.Response page =
         http.get(
             contract.path("relation", rel),

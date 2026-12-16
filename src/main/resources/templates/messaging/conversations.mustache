@@ -1,0 +1,24 @@
+{{>layout/head}}
+<link rel="alternate" type="application/prs.hal-forms+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}conversation.collection{{/t}}</h1>
+{{^page.items}}
+<p>{{#t}}conversations.none{{/t}}</p>
+{{/page.items}}
+<ul>
+{{#page.items}}
+<li>
+<dl>
+{{>messaging/subject-and-participants}}
+<dt>{{#t}}conversation.lastMessageOn{{/t}}</dt><dd><time datetime="{{conversation.lastMessageAt}}">{{#date}}{{conversation.lastMessageAt}}{{/date}}</time></dd>
+</dl>
+<a rel="item" href="{{conversation.self}}">{{#t}}conversations.show{{/t}}</a>
+</li>
+{{/page.items}}
+</ul>
+{{#page.pagination}}
+{{>layout/pager}}
+{{/page.pagination}}
+{{>layout/foot}}

@@ -443,26 +443,28 @@ resources:
   # Messaging
 
   - name: user-conversations
-    path: /users/{id}/conversations
+    path: /users/{id}/conversations{?after,before}
     methods: [GET, HEAD]
     media: *page
     auth: owner
     owner: the user in the path
     cache: *private
     etag: *collection
-    statuses: [200, 304, 401, 404, 406]
-    status: planned
+    templates: owner
+    statuses: [200, 303, 304, 400, 401, 404, 406]
+    status: done
 
+  # The 409 of a second conversation carries a Link with the relation related to the existing one.
   - name: conversations
     path: /conversations
     methods: [POST]
-    media: *api
+    media: *hal-api
     consumes: {POST: application/json}
     auth: user
     cache: *form
     etag: *none
-    statuses: [201, 400, 401, 405, 415, 422]
-    status: planned
+    statuses: [201, 303, 400, 401, 405, 406, 409, 415, 422]
+    status: done
 
   - name: conversation-create-form
     path: /conversations/form{?listing,lot}
@@ -478,13 +480,13 @@ resources:
   - name: conversation
     path: /conversations/{conversationId}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: owner
     owner: the two participants
     cache: *private
     etag: *item
-    statuses: [200, 304, 401, 404, 406]
-    status: planned
+    statuses: [200, 303, 304, 401, 404, 406]
+    status: done
 
   - name: messages
     path: /conversations/{conversationId}/messages

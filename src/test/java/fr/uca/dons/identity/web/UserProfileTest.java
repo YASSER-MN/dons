@@ -388,6 +388,35 @@ class UserProfileTest extends FunctionalTest {
         .doesNotContain(http.url(contract.path("lots", TestUsers.CAMILLE_ID)), "Mes lots");
   }
 
+  @Test
+  void linksToTheConversationsForTheOwnerOnly() {
+    Http.Response owner = profileAs(TestUsers.CAMILLE, MediaTypes.HAL_JSON_VALUE);
+    Http.Response other = profileAs(TestUsers.DOMINIQUE, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(owner.code()).isEqualTo(200);
+    assertThat(owner.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(JsonPath.<String>read(owner.body(), "$._links['dons:conversations'].href"))
+        .isEqualTo(http.url(contract.path("user-conversations", TestUsers.CAMILLE_ID)));
+    assertThat(other.code()).isEqualTo(200);
+    assertThat(JsonPath.<Map<String, Object>>read(other.body(), "$._links"))
+        .containsOnlyKeys("self");
+  }
+
+  @Test
+  void showsTheLinkToTheConversationsInThePageForTheOwnerOnly() {
+    Http.Response owner = profileAs(TestUsers.CAMILLE, BROWSER_ACCEPT);
+    Http.Response other = profileAs(TestUsers.DOMINIQUE, BROWSER_ACCEPT);
+
+    String conversations = http.url(contract.path("user-conversations", TestUsers.CAMILLE_ID));
+    assertThat(owner.code()).isEqualTo(200);
+    assertThat(owner.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(owner.body())
+        .containsOnlyOnce("<a href=\"" + conversations + "\">Mes conversations</a>");
+    assertThat(other.code()).isEqualTo(200);
+    assertThat(other.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(other.body()).doesNotContain(conversations, "Mes conversations");
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   @Req({"F-06", "F-10"})
@@ -502,6 +531,11 @@ class UserProfileTest extends FunctionalTest {
                       "rel=\"alternate\"",
                       "type=\"" + type + "\""));
     }
+  }
+
+  private Http.Response profileAs(TestUsers.Account viewer, String accept) {
+    return http.get(
+        profile(), HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, viewer.basic());
   }
 
   private String profile() {

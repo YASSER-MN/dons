@@ -160,7 +160,7 @@ class LotsApiTest extends FunctionalTest {
   void returns422WhenTheNumberOfListingsIsOutOfBounds(String accept, String body, String detail) {
     Http.Response refused = postThatCreatesNothing(TestUsers.CAMILLE, accept, body);
 
-    assertInvalid(refused, accept, "#/listings", detail);
+    Refusals.assertInvalid(refused, accept, "#/listings", detail);
   }
 
   static Stream<Arguments> entriesThatNameNoListing() {
@@ -179,21 +179,7 @@ class LotsApiTest extends FunctionalTest {
 
     Http.Response refused = postThatCreatesNothing(TestUsers.CAMILLE, accept, body);
 
-    assertInvalid(refused, accept, "#/listings/1", "Aucune annonce n'a cet identifiant.");
-  }
-
-  private static void assertInvalid(
-      Http.Response refused, String accept, String pointer, String detail) {
-    assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
-    if (BROWSER_ACCEPT.equals(accept)) {
-      Refusals.assertRefused(refused, accept, 422, "Contenu non traitable");
-    } else {
-      Refusals.assertRefused(refused, accept, 422, "Requête invalide");
-      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].pointer"))
-          .containsExactly(pointer);
-      assertThat(JsonPath.<List<String>>read(refused.body(), "$.errors[*].detail"))
-          .containsExactly(detail);
-    }
+    Refusals.assertInvalid(refused, accept, "#/listings/1", "Aucune annonce n'a cet identifiant.");
   }
 
   @Test

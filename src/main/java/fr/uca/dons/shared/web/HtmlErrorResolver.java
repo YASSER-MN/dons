@@ -108,6 +108,7 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
       AlternateLinks.of(request, known.getHeaders())
           .forEach(link -> response.addHeader(HttpHeaders.LINK, link));
     }
+    ErrorHeaders.copyLinks(known.getHeaders(), response::addHeader);
     ErrorHeaders.copyUnsupportedTypeHeaders(status, known.getHeaders(), response::addHeader);
   }
 }

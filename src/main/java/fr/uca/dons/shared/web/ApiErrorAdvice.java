@@ -139,6 +139,7 @@ class ApiErrorAdvice extends ResponseEntityExceptionHandler {
     if (status.value() == HttpStatus.NOT_ACCEPTABLE.value()) {
       added.addAll(HttpHeaders.LINK, AlternateLinks.of(servlet.getRequest(), headers));
     }
+    ErrorHeaders.copyLinks(headers, added::add);
     ErrorHeaders.copyUnsupportedTypeHeaders(status, headers, added::add);
     return ResponseEntity.status(status)
         .headers(added)

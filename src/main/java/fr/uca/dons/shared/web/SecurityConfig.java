@@ -134,7 +134,24 @@ class SecurityConfig {
     authorizeTheNotifications(requests);
     authorizeTheLotCollections(requests);
     authorizeEachLot(requests);
+    authorizeTheConversations(requests);
     requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheConversations(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
+        .requestMatchers(HttpMethod.POST, "/conversations")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/conversations/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/conversations/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/users/*/conversations")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/conversations")
+        .authenticated();
   }
 
   private static void authorizeTheLotCollections(

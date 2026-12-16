@@ -105,9 +105,11 @@ class ProblemTypeTest extends FunctionalTest {
     "other-donor, fr, Annonce d&#39;un autre donateur",
     "other-donor, en, Listing of another donor",
     "given-listing, fr, Annonce donnée",
-    "given-listing, en, Given listing"
+    "given-listing, en, Given listing",
+    "conversation-exists, fr, Conversation existante",
+    "conversation-exists, en, Existing conversation"
   })
-  void returns200ForEachLotProblemType(String code, String language, String title) {
+  void returns200ForEachConflictType(String code, String language, String title) {
     Http.Response page =
         http.get(
             contract.path("problem", code),

@@ -1,0 +1,9 @@
+<dt>{{#t}}conversation.subject{{/t}}</dt>
+{{#conversation.about}}
+<dd><a rel="about" href="{{.}}">{{#listingTitle}}{{.}}{{/listingTitle}}{{^listingTitle}}{{#t}}conversation.subject.lot{{/t}}{{/listingTitle}}</a></dd>
+{{/conversation.about}}
+{{^conversation.about}}
+<dd>{{#t}}conversation.deleted.{{subjectKind}}{{/t}}</dd>
+{{/conversation.about}}
+<dt>{{#t}}conversation.donor{{/t}}</dt><dd><a href="{{conversation.donor}}">{{donorName}}</a></dd>
+<dt>{{#t}}conversation.taker{{/t}}</dt><dd><a href="{{conversation.taker}}">{{takerName}}</a></dd>

@@ -1,0 +1,15 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.conversation.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}conversation.title{{/t}}</h1>
+<dl>
+{{#page}}
+{{>messaging/subject-and-participants}}
+{{/page}}
+<dt>{{#t}}conversation.startedOn{{/t}}</dt><dd><time datetime="{{page.conversation.createdAt}}">{{#date}}{{page.conversation.createdAt}}{{/date}}</time></dd>
+<dt>{{#t}}conversation.lastMessageOn{{/t}}</dt><dd><time datetime="{{page.conversation.lastMessageAt}}">{{#date}}{{page.conversation.lastMessageAt}}{{/date}}</time></dd>
+</dl>
+<p><a rel="collection" href="{{page.conversation.collection}}">{{#t}}conversation.collection{{/t}}</a></p>
+{{>layout/foot}}

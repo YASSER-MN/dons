@@ -10,6 +10,7 @@ import fr.uca.dons.social.application.LotService;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.TemplateVariable;
 import org.springframework.hateoas.TemplateVariables;
 import org.springframework.hateoas.UriTemplate;
@@ -27,6 +28,11 @@ class LotFeatureLinks implements LotLinks {
   @Override
   public Link toTheLots(UUID userId) {
     return Link.of(lotsOf(userId, null), "lots");
+  }
+
+  @Override
+  public Link toTheLot(UUID lotId, LinkRelation relation) {
+    return Link.of(lotOf(lotId), relation);
   }
 
   @Override

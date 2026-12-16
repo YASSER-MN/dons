@@ -101,6 +101,24 @@ public class LotService {
     return requireReadable(reader, lots.find(lotId));
   }
 
+  /**
+   * The lot, when the reader can read it. A caller with its own transaction needs this: an
+   * exception of {@link #find} marks the transaction that they share for rollback.
+   */
+  @Transactional(readOnly = true)
+  public Optional<Lot> findReadable(CurrentUser reader, UUID lotId) {
+    return readable(reader, lots.find(lotId));
+  }
+
+  /**
+   * The lot, when the reader can read it. No other transaction changes or deletes it before the
+   * transaction of the caller ends.
+   */
+  @Transactional
+  public Optional<Lot> lockReadable(CurrentUser reader, UUID lotId) {
+    return readable(reader, lots.lock(lotId));
+  }
+
   @Transactional(readOnly = true)
   public FoundItem findItem(CurrentUser reader, UUID lotId, UUID listingId) {
     Lot lot = requireReadable(reader, lots.find(lotId));
@@ -213,7 +231,11 @@ public class LotService {
   }
 
   private static Lot requireReadable(CurrentUser reader, Optional<Lot> found) {
-    return found.filter(lot -> lot.isReadableBy(reader.id())).orElseThrow(LotRefusal.NotFound::new);
+    return readable(reader, found).orElseThrow(LotRefusal.NotFound::new);
+  }
+
+  private static Optional<Lot> readable(CurrentUser reader, Optional<Lot> found) {
+    return found.filter(lot -> lot.isReadableBy(reader.id()));
   }
 
   private static Lot requireCreator(CurrentUser user, Optional<Lot> found) {

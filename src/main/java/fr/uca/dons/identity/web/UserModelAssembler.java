@@ -5,6 +5,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.identity.domain.User;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.ConversationLinks;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.shared.web.SearchLinks;
@@ -20,11 +21,17 @@ class UserModelAssembler {
   private final FavoriteLinks favoriteLinks;
   private final SearchLinks searchLinks;
   private final LotLinks lotLinks;
+  private final ConversationLinks conversationLinks;
 
-  UserModelAssembler(FavoriteLinks favoriteLinks, SearchLinks searchLinks, LotLinks lotLinks) {
+  UserModelAssembler(
+      FavoriteLinks favoriteLinks,
+      SearchLinks searchLinks,
+      LotLinks lotLinks,
+      ConversationLinks conversationLinks) {
     this.favoriteLinks = favoriteLinks;
     this.searchLinks = searchLinks;
     this.lotLinks = lotLinks;
+    this.conversationLinks = conversationLinks;
   }
 
   UserView toView(User user, CurrentUser viewer) {
@@ -36,6 +43,9 @@ class UserModelAssembler {
         self,
         ownerLinks(user, viewer).stream().map(Link::getHref).toList(),
         isTheOwner(user, viewer) ? List.of(lotLinks.toTheLots(user.id()).getHref()) : List.of(),
+        isTheOwner(user, viewer)
+            ? List.of(conversationLinks.toTheConversations(user.id()).getHref())
+            : List.of(),
         user.displayName(),
         user.registeredAt());
   }
@@ -52,8 +62,8 @@ class UserModelAssembler {
   }
 
   /**
-   * Only the owner can follow the links to the favourites, the searches, the notifications and the
-   * lots, so only the owner gets them.
+   * Only the owner can follow the links to the favourites, the searches, the notifications, the
+   * lots and the conversations, so only the owner gets them.
    */
   private List<Link> ownerLinks(User user, CurrentUser viewer) {
     return isTheOwner(user, viewer)
@@ -61,7 +71,8 @@ class UserModelAssembler {
             favoriteLinks.toTheFavorites(user.id()),
             searchLinks.toTheSearches(user.id()),
             searchLinks.toTheNotifications(user.id()),
-            lotLinks.toTheLots(user.id()))
+            lotLinks.toTheLots(user.id()),
+            conversationLinks.toTheConversations(user.id()))
         : List.of();
   }
 
