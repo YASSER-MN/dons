@@ -11,5 +11,6 @@
 <dt>{{#t}}conversation.startedOn{{/t}}</dt><dd><time datetime="{{page.conversation.createdAt}}">{{#date}}{{page.conversation.createdAt}}{{/date}}</time></dd>
 <dt>{{#t}}conversation.lastMessageOn{{/t}}</dt><dd><time datetime="{{page.conversation.lastMessageAt}}">{{#date}}{{page.conversation.lastMessageAt}}{{/date}}</time></dd>
 </dl>
+<p><a href="{{page.conversation.messages}}">{{#t}}message.collection{{/t}}</a></p>
 <p><a rel="collection" href="{{page.conversation.collection}}">{{#t}}conversation.collection{{/t}}</a></p>
 {{>layout/foot}}

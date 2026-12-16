@@ -489,7 +489,7 @@ resources:
     status: done
 
   - name: messages
-    path: /conversations/{conversationId}/messages
+    path: /conversations/{conversationId}/messages{?after,before}
     methods: [GET, HEAD, POST]
     media: *page
     consumes: {POST: application/json}
@@ -497,19 +497,20 @@ resources:
     owner: the two participants
     cache: *private
     etag: *collection
-    statuses: [200, 201, 304, 400, 401, 404, 406, 415, 422]
-    status: planned
+    templates: owner
+    statuses: [200, 201, 303, 304, 400, 401, 404, 406, 415, 422]
+    status: done
 
   - name: message
     path: /conversations/{conversationId}/messages/{messageId}
     methods: [GET, HEAD]
-    media: *page
+    media: *hal-page
     auth: owner
     owner: the two participants
     cache: *private
     etag: *item
-    statuses: [200, 304, 401, 404, 406]
-    status: planned
+    statuses: [200, 303, 304, 401, 404, 405, 406]
+    status: done
 
   - name: message-create-form
     path: /conversations/{conversationId}/messages/form

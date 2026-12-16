@@ -66,6 +66,24 @@ class ConversationApiTest extends FunctionalTest {
         .isEqualTo(http.url(contract.path("user-conversations", participantId)));
   }
 
+  @Test
+  void linksToTheMessages() {
+    String messages = contract.path("messages", TestConversations.ABOUT_A_LISTING_ID);
+
+    Http.Response answer =
+        read(TestUsers.CAMILLE, TestConversations.ABOUT_A_LISTING_ID, MediaTypes.HAL_JSON_VALUE);
+    Http.Response page =
+        read(TestUsers.CAMILLE, TestConversations.ABOUT_A_LISTING_ID, BROWSER_ACCEPT);
+
+    assertThat(answer.code()).isEqualTo(200);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(link(answer, "dons:messages")).isEqualTo(http.url(messages));
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .contains("<a href=\"" + http.url(messages) + "\">Messages de la conversation</a>");
+  }
+
   /** The body tells a third user nothing that the body of an unknown id does not tell. */
   @ParameterizedTest
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})

@@ -4,6 +4,7 @@ import fr.uca.dons.messaging.application.ConversationCursor;
 import fr.uca.dons.messaging.application.ConversationPage;
 import fr.uca.dons.messaging.application.ConversationRepository;
 import fr.uca.dons.messaging.application.ListedConversation;
+import fr.uca.dons.messaging.application.MessageRepository;
 import fr.uca.dons.messaging.domain.Conversation;
 import fr.uca.dons.messaging.domain.Message;
 import fr.uca.dons.messaging.domain.Subject;
@@ -26,9 +27,11 @@ class JdbcConversationRepository implements ConversationRepository {
   private static final String OF_THE_USER = "(donor_id = :userId or taker_id = :userId)";
 
   private final JdbcClient jdbc;
+  private final MessageRepository messages;
 
-  JdbcConversationRepository(JdbcClient jdbc) {
+  JdbcConversationRepository(JdbcClient jdbc, MessageRepository messages) {
     this.jdbc = jdbc;
+    this.messages = messages;
   }
 
   @Override
@@ -141,21 +144,7 @@ class JdbcConversationRepository implements ConversationRepository {
         .param("lastMessageAt", conversation.lastMessageAt().atOffset(ZoneOffset.UTC))
         .param("version", conversation.version())
         .update();
-    insertMessage(firstMessage);
-  }
-
-  private void insertMessage(Message message) {
-    jdbc.sql(
-            """
-            insert into messages (id, conversation_id, author_id, text, created_at)
-            values (:id, :conversationId, :authorId, :text, :createdAt)
-            """)
-        .param("id", message.id())
-        .param("conversationId", message.conversationId())
-        .param("authorId", message.authorId())
-        .param("text", message.text())
-        .param("createdAt", message.createdAt().atOffset(ZoneOffset.UTC))
-        .update();
+    messages.add(firstMessage);
   }
 
   /** The source is the table, or a subselect of it with the alias "conversations". */

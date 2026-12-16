@@ -148,6 +148,13 @@ class SecurityConfig {
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/conversations/*")
         .authenticated()
+        .requestMatchers(HttpMethod.GET, "/conversations/*/messages", "/conversations/*/messages/*")
+        .authenticated()
+        .requestMatchers(
+            HttpMethod.HEAD, "/conversations/*/messages", "/conversations/*/messages/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.POST, "/conversations/*/messages")
+        .authenticated()
         .requestMatchers(HttpMethod.GET, "/users/*/conversations")
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/users/*/conversations")

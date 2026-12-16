@@ -1,0 +1,19 @@
+{{>layout/head}}
+<link rel="alternate" type="application/prs.hal-forms+json" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}message.collection{{/t}}</h1>
+<ul>
+{{#page.items}}
+<li>
+{{>messaging/message-content}}
+<a rel="item" href="{{message.self}}">{{#t}}messages.show{{/t}}</a>
+</li>
+{{/page.items}}
+</ul>
+{{#page.pagination}}
+{{>layout/pager}}
+{{/page.pagination}}
+<p><a href="{{page.conversation}}">{{#t}}conversations.show{{/t}}</a></p>
+{{>layout/foot}}

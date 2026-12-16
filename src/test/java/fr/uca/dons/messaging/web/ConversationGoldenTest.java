@@ -37,6 +37,7 @@ class ConversationGoldenTest extends FunctionalTest {
             PATHS.path("user", TestUsers.DOMINIQUE_ID),
             PATHS.path("user", TestUsers.CAMILLE_ID),
             List.of(PATHS.path("listing", TestListings.MARKUP_ID)),
+            PATHS.path("messages", TestConversations.ABOUT_A_LISTING_ID),
             PATHS.path("user-conversations", TestUsers.CAMILLE_ID)),
         "Dominique <b>Durand</b>",
         "Camille & Martin",

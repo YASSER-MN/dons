@@ -1,0 +1,11 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.message.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}message.title{{/t}}</h1>
+{{#page}}
+{{>messaging/message-content}}
+{{/page}}
+<p><a rel="collection" href="{{page.message.collection}}">{{#t}}message.collection{{/t}}</a></p>
+{{>layout/foot}}

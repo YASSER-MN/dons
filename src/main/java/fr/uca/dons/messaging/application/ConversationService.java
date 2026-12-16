@@ -23,13 +23,19 @@ public class ConversationService {
   private record Opening(UUID donorId, UUID takerId, boolean given) {}
 
   private final ConversationRepository conversations;
+  private final MessageRepository messages;
   private final ListingService listings;
   private final LotService lots;
   private final Clock clock;
 
   ConversationService(
-      ConversationRepository conversations, ListingService listings, LotService lots, Clock clock) {
+      ConversationRepository conversations,
+      MessageRepository messages,
+      ListingService listings,
+      LotService lots,
+      Clock clock) {
     this.conversations = conversations;
+    this.messages = messages;
     this.listings = listings;
     this.lots = lots;
     this.clock = clock;
@@ -93,6 +99,31 @@ public class ConversationService {
       throw new ConversationRefusal.NotFound();
     }
     return conversations.list(ownerId, cursor, size);
+  }
+
+  @Transactional(readOnly = true)
+  public MessagePage listMessages(
+      CurrentUser reader, UUID conversationId, MessageCursor cursor, int size) {
+    find(reader, conversationId);
+    return messages.list(conversationId, cursor, size);
+  }
+
+  @Transactional(readOnly = true)
+  public ListedMessage findMessage(CurrentUser reader, UUID conversationId, UUID messageId) {
+    find(reader, conversationId);
+    return messages.find(conversationId, messageId).orElseThrow(ConversationRefusal.NotFound::new);
+  }
+
+  /**
+   * The caller found the conversation with {@link #find}, which refuses a third user. One whose
+   * subject is given or deleted stays open.
+   */
+  @Transactional
+  public ListedMessage send(CurrentUser author, Conversation conversation, String text) {
+    Message message =
+        new Message(UUID.randomUUID(), conversation.id(), author.id(), text, clock.instant());
+    messages.add(message);
+    return messages.find(conversation.id(), message.id()).orElseThrow();
   }
 
   private Opening openingOf(CurrentUser starter, Subject subject) {

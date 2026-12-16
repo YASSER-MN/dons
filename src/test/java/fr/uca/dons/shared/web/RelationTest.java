@@ -140,7 +140,13 @@ class RelationTest extends FunctionalTest {
         "taker|fr|Preneur|Ce lien mène au profil de la personne qui échange avec le donateur dans"
             + " cette conversation.",
         "taker|en|Taker|This link leads to the profile of the person who talks with the donor in"
-            + " this conversation."
+            + " this conversation.",
+        "messages|fr|Messages|Ce lien mène aux messages de la conversation, du plus récent au plus"
+            + " ancien. Une requête POST vers ce lien y envoie un message. Seuls les deux"
+            + " participants y ont accès.",
+        "messages|en|Messages|This link leads to the messages of the conversation, from the newest"
+            + " to the oldest. A POST request to this link sends a message there. Only the two"
+            + " participants have access to them."
       })
   @Req({"T-09", "T-10"})
   void documentsTheRelationsOfLotsAndConversations(

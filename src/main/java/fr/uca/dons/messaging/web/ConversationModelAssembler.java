@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 class ConversationModelAssembler {
 
   private static final LinkRelation TAKER = LinkRelation.of("taker");
+  private static final LinkRelation MESSAGES = LinkRelation.of("messages");
 
   private final ListingLinks listingLinks;
   private final LotLinks lotLinks;
@@ -40,6 +41,7 @@ class ConversationModelAssembler {
         accountLinks.ofTheProfile(conversation.donorId()).toString(),
         accountLinks.ofTheProfile(conversation.takerId()).toString(),
         subjectOf(listed),
+        MessageLinks.messagesOf(conversation.id(), null),
         ConversationFeatureLinks.conversationsOf(reader.id(), null));
   }
 
@@ -59,6 +61,7 @@ class ConversationModelAssembler {
             Link.of(view.self()),
             Link.of(view.donor(), AccountLinks.DONOR),
             Link.of(view.taker(), TAKER),
+            Link.of(view.messages(), MESSAGES),
             Link.of(view.collection(), IanaLinkRelations.COLLECTION));
     view.about().forEach(url -> model.add(Link.of(url, IanaLinkRelations.ABOUT)));
     return model;

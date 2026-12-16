@@ -1,0 +1,46 @@
+package fr.uca.dons.support;
+
+import org.springframework.http.HttpHeaders;
+
+/**
+ * A conversation between two users registered for one test, about a listing published for it. The
+ * test may write in it, and deletes the listing at its end.
+ */
+public record StartedConversation(
+    TestUsers.Registered donor,
+    TestUsers.Registered taker,
+    String id,
+    PublishedListings published) {
+
+  public static final String FIRST_TEXT = "Toujours disponible ?";
+
+  public static StartedConversation start(Http http, Contract contract) {
+    TestUsers.Registered donor = TestUsers.register(http, contract, "talkingdonor");
+    TestUsers.Registered taker = TestUsers.register(http, contract, "talkingtaker");
+    PublishedListings published = new PublishedListings();
+    String listing =
+        published.publish(http, contract, donor.account(), TestLots.listingTitled("Chaises"));
+    String location =
+        TestConversations.start(
+            http,
+            contract,
+            taker.account(),
+            TestConversations.bodyAboutListing(Urls.lastSegment(listing), FIRST_TEXT));
+    return new StartedConversation(donor, taker, Urls.lastSegment(location), published);
+  }
+
+  /** Sends a message of the taker and returns its URL. */
+  public String send(Http http, Contract contract, String text) {
+    return TestConversations.send(http, contract, taker.account(), id, text);
+  }
+
+  /** Reads a URL or a path as the taker. */
+  public Http.Response read(Http http, String path, String accept) {
+    return http.get(
+        path, HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, taker.account().basic());
+  }
+
+  public void deleteTheListing(Http http) {
+    published.deleteAll(http, donor.account());
+  }
+}

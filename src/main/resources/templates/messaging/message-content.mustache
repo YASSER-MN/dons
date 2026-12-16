@@ -1,0 +1,5 @@
+<dl>
+<dt>{{#t}}message.author{{/t}}</dt><dd><a rel="author" href="{{message.author}}">{{authorName}}</a></dd>
+<dt>{{#t}}message.sentOn{{/t}}</dt><dd><time datetime="{{message.createdAt}}">{{#date}}{{message.createdAt}}{{/date}}</time></dd>
+</dl>
+<p>{{#lines}}{{.}}<br>{{/lines}}</p>

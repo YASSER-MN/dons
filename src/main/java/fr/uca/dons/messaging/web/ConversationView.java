@@ -15,4 +15,5 @@ record ConversationView(
     @JsonIgnore String donor,
     @JsonIgnore String taker,
     @JsonIgnore List<String> about,
+    @JsonIgnore String messages,
     @JsonIgnore String collection) {}

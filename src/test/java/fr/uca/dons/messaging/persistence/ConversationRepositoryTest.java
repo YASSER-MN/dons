@@ -29,7 +29,7 @@ import org.springframework.test.context.ActiveProfiles;
 // The database of the test profile, in PostgreSQL mode, not the default embedded one.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@Import(JdbcConversationRepository.class)
+@Import({JdbcConversationRepository.class, JdbcMessageRepository.class})
 class ConversationRepositoryTest {
 
   private static final UUID CAMILLE = UUID.fromString(TestUsers.CAMILLE_ID);
