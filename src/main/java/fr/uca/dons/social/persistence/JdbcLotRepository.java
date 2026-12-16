@@ -1,6 +1,6 @@
 package fr.uca.dons.social.persistence;
 
-import fr.uca.dons.shared.CreatedAtKeyset;
+import fr.uca.dons.shared.InstantKeyset;
 import fr.uca.dons.shared.KeysetPage;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.social.application.LotCursor;
@@ -79,7 +79,10 @@ class JdbcLotRepository implements LotRepository {
    * outside the limit, so the limit counts lots, and each lot gives one row for each item.
    */
   private List<ItemOfLot> rows(UUID userId, LotCursor cursor, boolean backwards, int size) {
-    String edge = cursor == null ? "" : " and " + CreatedAtKeyset.predicate(backwards ? ">" : "<");
+    String edge =
+        cursor == null
+            ? ""
+            : " and " + InstantKeyset.predicate("created_at", backwards ? ">" : "<");
     JdbcClient.StatementSpec statement =
         jdbc.sql(pageQuery(edge, backwards ? " asc" : " desc"))
             .param("userId", userId)
@@ -87,7 +90,7 @@ class JdbcLotRepository implements LotRepository {
     if (cursor != null) {
       statement =
           statement
-              .param("createdAt", cursor.createdAt().atOffset(ZoneOffset.UTC))
+              .param("instant", cursor.createdAt().atOffset(ZoneOffset.UTC))
               .param("id", cursor.id());
     }
     return statement.query((result, row) -> ItemOfLot.of(result)).list();
@@ -117,10 +120,10 @@ class JdbcLotRepository implements LotRepository {
             "select exists (select 1 from lots where "
                 + OF_THE_USER
                 + " and "
-                + CreatedAtKeyset.predicate(backwards ? "<" : ">")
+                + InstantKeyset.predicate("created_at", backwards ? "<" : ">")
                 + ")")
         .param("userId", userId)
-        .param("createdAt", edge.createdAt().atOffset(ZoneOffset.UTC))
+        .param("instant", edge.createdAt().atOffset(ZoneOffset.UTC))
         .param("id", edge.id())
         .query(Boolean.class)
         .single();

@@ -4,7 +4,7 @@ import fr.uca.dons.search.application.SavedSearchRepository;
 import fr.uca.dons.search.application.SearchCursor;
 import fr.uca.dons.search.application.SearchPage;
 import fr.uca.dons.search.domain.SavedSearch;
-import fr.uca.dons.shared.CreatedAtKeyset;
+import fr.uca.dons.shared.InstantKeyset;
 import fr.uca.dons.shared.KeysetPage;
 import fr.uca.dons.shared.PageDirection;
 import java.sql.ResultSet;
@@ -69,7 +69,10 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
    */
   private List<KeywordOfSearch> rows(
       UUID ownerId, SearchCursor cursor, boolean backwards, int size) {
-    String edge = cursor == null ? "" : " and " + CreatedAtKeyset.predicate(backwards ? ">" : "<");
+    String edge =
+        cursor == null
+            ? ""
+            : " and " + InstantKeyset.predicate("created_at", backwards ? ">" : "<");
     JdbcClient.StatementSpec statement =
         jdbc.sql(pageQuery(edge, backwards ? " asc" : " desc"))
             .param("ownerId", ownerId)
@@ -77,7 +80,7 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
     if (cursor != null) {
       statement =
           statement
-              .param("createdAt", cursor.createdAt().atOffset(ZoneOffset.UTC))
+              .param("instant", cursor.createdAt().atOffset(ZoneOffset.UTC))
               .param("id", cursor.id());
     }
     return statement.query((result, row) -> KeywordOfSearch.of(result)).list();
@@ -136,10 +139,10 @@ class JdbcSavedSearchRepository implements SavedSearchRepository {
     SavedSearch edge = backwards ? page.getLast() : page.getFirst();
     return jdbc.sql(
             "select exists (select 1 from saved_searches where owner_id = :ownerId and "
-                + CreatedAtKeyset.predicate(backwards ? "<" : ">")
+                + InstantKeyset.predicate("created_at", backwards ? "<" : ">")
                 + ")")
         .param("ownerId", ownerId)
-        .param("createdAt", edge.createdAt().atOffset(ZoneOffset.UTC))
+        .param("instant", edge.createdAt().atOffset(ZoneOffset.UTC))
         .param("id", edge.id())
         .query(Boolean.class)
         .single();
