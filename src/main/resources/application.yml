@@ -28,6 +28,8 @@ server:
     relaxed-query-chars: ['[', ']']
 dons:
   time-zone: Europe/Paris
+  notifications:
+    enabled: true
 ---
 spring:
   config:

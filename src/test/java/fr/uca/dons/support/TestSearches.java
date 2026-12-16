@@ -30,6 +30,12 @@ public final class TestSearches {
    */
   public static final String RACED_SEARCH_ID = "5a7c9e1b-3d5f-4a2c-8e4b-6c8d0f2a4b05";
 
+  /**
+   * A search of dominique in zone 43 with notify off, that no test writes. It holds three of the
+   * notifications of {@link TestNotifications}.
+   */
+  public static final String DOMINIQUE_QUIET_SEARCH_ID = "5a7c9e1b-3d5f-4a2c-8e4b-6c8d0f2a4b06";
+
   private TestSearches() {}
 
   /** Saves the JSON body as a search of the owner and returns the path of the new search. */

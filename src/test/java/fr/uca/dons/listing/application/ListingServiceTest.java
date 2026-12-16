@@ -36,7 +36,10 @@ class ListingServiceTest {
 
   private final ListingService service =
       new ListingService(
-          new SavedListings(saved), new NoSearch(), Clock.fixed(NOW, ZoneOffset.UTC));
+          new SavedListings(saved),
+          new NoSearch(),
+          listing -> {},
+          Clock.fixed(NOW, ZoneOffset.UTC));
 
   private static final class NoSearch implements ListingSearch {
 

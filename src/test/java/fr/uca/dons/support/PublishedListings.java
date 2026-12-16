@@ -23,6 +23,23 @@ public final class PublishedListings {
     return location;
   }
 
+  /** Publishes the JSON body as a listing of the donor, records it and returns its URL. */
+  public String publish(Http http, Contract contract, TestUsers.Account donor, String body) {
+    Http.Response created =
+        http.send(
+            HttpMethod.POST,
+            contract.path("listings"),
+            body,
+            HttpHeaders.CONTENT_TYPE,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            donor.basic());
+    assertThat(created.code()).as("the publication").isEqualTo(201);
+    return add(created.header(HttpHeaders.LOCATION));
+  }
+
   /** Deletes each recorded listing through the API, as its donor, with the tag of a fresh read. */
   public void deleteAll(Http http, TestUsers.Account donor) {
     for (String location : locations) {

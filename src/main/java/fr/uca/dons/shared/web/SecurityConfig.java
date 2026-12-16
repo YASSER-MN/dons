@@ -131,7 +131,22 @@ class SecurityConfig {
     authorizeTheListings(requests);
     authorizeTheFavorites(requests);
     authorizeTheSearches(requests);
+    authorizeTheNotifications(requests);
     requests.anyRequest().permitAll();
+  }
+
+  private static void authorizeTheNotifications(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
+        .requestMatchers(HttpMethod.GET, "/users/*/notifications")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/notifications")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/users/*/notifications/*/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/users/*/notifications/*/*")
+        .authenticated();
   }
 
   private static void authorizeTheSearches(

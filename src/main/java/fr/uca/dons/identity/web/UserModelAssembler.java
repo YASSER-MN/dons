@@ -41,14 +41,17 @@ class UserModelAssembler {
   }
 
   /**
-   * Only the owner can follow the links to the favourites and the searches, so only the owner gets
-   * them.
+   * Only the owner can follow the links to the favourites, the searches and the notifications, so
+   * only the owner gets them.
    */
   EntityModel<UserView> toModel(User user, CurrentUser viewer) {
     boolean isTheOwner = viewer != null && viewer.id().equals(user.id());
     List<Link> ownerLinks =
         isTheOwner
-            ? List.of(favoriteLinks.toTheFavorites(user.id()), searchLinks.toTheSearches(user.id()))
+            ? List.of(
+                favoriteLinks.toTheFavorites(user.id()),
+                searchLinks.toTheSearches(user.id()),
+                searchLinks.toTheNotifications(user.id()))
             : List.of();
     UserView view = toView(user, ownerLinks.stream().map(Link::getHref).toList());
     EntityModel<UserView> model =

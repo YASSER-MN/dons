@@ -69,7 +69,7 @@ class CrawlTest extends FunctionalTest {
   @Test
   @Req({"T-09", "H-15"})
   void reachesEveryDoneResourceFromTheRoot() {
-    Crawl crawl = crawlAsAnonymousAndAsCamille();
+    Crawl crawl = crawlAsAnonymousAndAsOwners();
     List<String> paths = paths(crawl);
 
     assertThat(crawl.failures()).as("links that lead nowhere").isEmpty();
@@ -82,21 +82,26 @@ class CrawlTest extends FunctionalTest {
   @Test
   @Req("H-14")
   void givesEveryReachedResourceAnOpaquePath() {
-    assertThat(paths(crawlAsAnonymousAndAsCamille())).allSatisfy(CrawlTest::assertOpaque);
+    assertThat(paths(crawlAsAnonymousAndAsOwners())).allSatisfy(CrawlTest::assertOpaque);
   }
 
-  /** Only the anonymous crawl submits templates: an empty body changes nothing. */
-  private Crawl crawlAsAnonymousAndAsCamille() {
-    Crawl anonymous = crawl(this::refusedSubmission);
-    Crawl camille =
-        crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic());
-    Set<URI> reached = new LinkedHashSet<>(anonymous.reached());
-    reached.addAll(camille.reached());
-    Set<URI> unfollowed = new LinkedHashSet<>(anonymous.unfollowed());
-    unfollowed.addAll(camille.unfollowed());
-    List<String> failures = new ArrayList<>(anonymous.failures());
-    failures.addAll(camille.failures());
-    return new Crawl(reached, unfollowed, failures);
+  /**
+   * Only the anonymous crawl submits templates: an empty body changes nothing. Each owner reaches
+   * the fixture rows of their own ({@link fr.uca.dons.support.TestNotifications}).
+   */
+  private Crawl crawlAsAnonymousAndAsOwners() {
+    List<Crawl> crawls =
+        List.of(
+            crawl(this::refusedSubmission),
+            crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic()),
+            crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic()));
+    Crawl all = new Crawl(new LinkedHashSet<>(), new LinkedHashSet<>(), new ArrayList<>());
+    for (Crawl crawl : crawls) {
+      all.reached().addAll(crawl.reached());
+      all.unfollowed().addAll(crawl.unfollowed());
+      all.failures().addAll(crawl.failures());
+    }
+    return all;
   }
 
   /**

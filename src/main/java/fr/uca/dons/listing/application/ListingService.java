@@ -20,11 +20,14 @@ public class ListingService {
 
   private final ListingRepository listings;
   private final ListingSearch search;
+  private final NewListingListener listener;
   private final Clock clock;
 
-  ListingService(ListingRepository listings, ListingSearch search, Clock clock) {
+  ListingService(
+      ListingRepository listings, ListingSearch search, NewListingListener listener, Clock clock) {
     this.listings = listings;
     this.search = search;
+    this.listener = listener;
     this.clock = clock;
   }
 
@@ -54,21 +57,24 @@ public class ListingService {
   @Transactional
   public Listing publish(CurrentUser donor, Publication publication) {
     Instant now = clock.instant();
-    return listings.save(
-        new Listing(
-            UUID.randomUUID(),
-            donor.id(),
-            publication.title(),
-            publication.description(),
-            publication.condition(),
-            publication.zone(),
-            publication.delivery(),
-            publication.keywords(),
-            now,
-            now,
-            false,
-            null,
-            null));
+    Listing listing =
+        listings.save(
+            new Listing(
+                UUID.randomUUID(),
+                donor.id(),
+                publication.title(),
+                publication.description(),
+                publication.condition(),
+                publication.zone(),
+                publication.delivery(),
+                publication.keywords(),
+                now,
+                now,
+                false,
+                null,
+                null));
+    listener.published(listing);
+    return listing;
   }
 
   /**

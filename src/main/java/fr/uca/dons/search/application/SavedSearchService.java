@@ -38,7 +38,7 @@ public class SavedSearchService {
     return searches
         .find(searchId)
         .filter(search -> search.ownerId().equals(ownerId))
-        .orElseThrow(SearchNotFound::new);
+        .orElseThrow(NotOwnedOrUnknown::new);
   }
 
   /**
@@ -66,7 +66,7 @@ public class SavedSearchService {
   /** Only the owner reaches a saved search; another user sees none, not even that it exists. */
   public void requireOwner(CurrentUser user, UUID ownerId) {
     if (!ownerId.equals(user.id())) {
-      throw new SearchNotFound();
+      throw new NotOwnedOrUnknown();
     }
   }
 }

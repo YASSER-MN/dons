@@ -41,11 +41,9 @@ public final class Contract {
   private static final List<String> AUTHENTICATED_TEMPLATES = List.of("owner", "user");
 
   /**
-   * One value for each path variable of a row: the fixture user camille, a listing that camille
-   * gives and no test writes, a relation and a problem type that the application documents. Each
-   * value that has an owner belongs to camille. A code of each vocabulary, a keyword of a listing
-   * that no test writes, and a favourite of camille that no test writes. Its form keeps the same
-   * favourite: a POST with no action adds a pair that exists and changes nothing.
+   * One fixture value for each path variable of a row, that no test writes and that belongs to the
+   * owner of its row ({@link #exampleOwner}). The favourite form keeps its favourite: a POST with
+   * no action adds a pair that exists.
    */
   private static final Map<String, List<String>> EXAMPLE_VALUES =
       Map.ofEntries(
@@ -65,7 +63,18 @@ public final class Contract {
           Map.entry("search-create-form", List.of(TestUsers.CAMILLE_ID)),
           Map.entry("search", List.of(TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID)),
           Map.entry(
-              "search-edit-form", List.of(TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID)));
+              "search-edit-form", List.of(TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID)),
+          Map.entry("notifications", List.of(TestUsers.DOMINIQUE_ID)),
+          Map.entry(
+              "notification",
+              List.of(
+                  TestUsers.DOMINIQUE_ID,
+                  TestNotifications.OF_DOMINIQUE.get(0).searchId(),
+                  TestNotifications.OF_DOMINIQUE.get(0).listingId())));
+
+  /** The rows whose example values belong to another user than camille. */
+  private static final Map<String, TestUsers.Account> EXAMPLE_OWNERS =
+      Map.of("notifications", TestUsers.DOMINIQUE, "notification", TestUsers.DOMINIQUE);
 
   /**
    * Values that name no stored item of a row, for a method whose success has no content: its
@@ -223,6 +232,11 @@ public final class Contract {
   /** The request path of a row, with its example value for each variable of its template. */
   public String examplePath(Resource resource) {
     return path(resource.name(), EXAMPLE_VALUES.getOrDefault(resource.name(), List.of()).toArray());
+  }
+
+  /** The account that owns the example values of a row. */
+  public TestUsers.Account exampleOwner(Resource resource) {
+    return EXAMPLE_OWNERS.getOrDefault(resource.name(), TestUsers.CAMILLE);
   }
 
   /** The request path of a row, with its values that name no stored item. */

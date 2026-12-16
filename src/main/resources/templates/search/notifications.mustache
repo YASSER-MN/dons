@@ -1,0 +1,16 @@
+{{>layout/head}}
+<link rel="alternate" type="application/hal+json" href="{{page.self}}">
+<link rel="alternate" type="application/atom+xml" href="{{page.self}}">
+</head>
+<body>
+<main>
+<h1>{{#t}}notifications.title{{/t}}</h1>
+<ul>
+{{#page.items}}
+<li><a rel="related" href="{{listing}}">{{listingTitle}}</a> {{#t}}notifications.publishedOn{{/t}} <time datetime="{{createdAt}}">{{#date}}{{createdAt}}{{/date}}</time> <a href="{{search}}">{{#t}}notifications.search{{/t}}</a></li>
+{{/page.items}}
+</ul>
+{{#page.pagination}}
+{{>layout/pager}}
+{{/page.pagination}}
+{{>layout/foot}}
