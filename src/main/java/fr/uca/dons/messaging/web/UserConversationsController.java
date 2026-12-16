@@ -1,8 +1,5 @@
 package fr.uca.dons.messaging.web;
 
-import static fr.uca.dons.shared.PageDirection.AFTER;
-import static fr.uca.dons.shared.PageDirection.BEFORE;
-
 import fr.uca.dons.messaging.application.ConversationCursor;
 import fr.uca.dons.messaging.application.ConversationPage;
 import fr.uca.dons.messaging.application.ConversationService;
@@ -11,6 +8,7 @@ import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputRecordMetadata;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
@@ -144,19 +142,12 @@ class UserConversationsController {
   }
 
   private static Pagination pagination(UUID id, ConversationPage page) {
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(
-                ConversationFeatureLinks.conversationsOf(
-                    id, edge(page.conversations().getFirst(), BEFORE)))
-            : List.of();
-    List<String> next =
-        page.hasNext()
-            ? List.of(
-                ConversationFeatureLinks.conversationsOf(
-                    id, edge(page.conversations().getLast(), AFTER)))
-            : List.of();
-    return Pagination.of(prev, next);
+    return PageLinks.beside(
+        page.conversations(),
+        page.hasNext(),
+        page.hasPrevious(),
+        (listed, direction) ->
+            ConversationFeatureLinks.conversationsOf(id, edge(listed, direction)));
   }
 
   /** The values come from the database, so the next query compares with the stored instant. */

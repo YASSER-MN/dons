@@ -5,7 +5,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.search.application.NotificationCursor;
 import fr.uca.dons.search.application.SearchCursor;
-import fr.uca.dons.shared.PageDirection;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.SearchLinks;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
@@ -35,20 +35,17 @@ class SearchLinkBuilder implements SearchLinks {
     return linkTo(SearchesController.class, ownerId).slash(searchId).toUri().toString();
   }
 
-  /** An absent cursor adds no query parameter, so the first page is the collection itself. */
   static String notificationsOf(UUID ownerId, NotificationCursor cursor) {
-    String after = null;
-    String before = null;
-    if (cursor != null && cursor.direction() == PageDirection.AFTER) {
-      after = NotificationCursorToken.write(cursor);
-    } else if (cursor != null) {
-      before = NotificationCursorToken.write(cursor);
-    }
-    return linkTo(
-            methodOn(NotificationsController.class)
-                .page(ownerId, after, before, null, null, null, null))
-        .toUri()
-        .toString();
+    return PageLinks.addressOf(
+        cursor,
+        NotificationCursor::direction,
+        NotificationCursorToken::write,
+        (after, before) ->
+            linkTo(
+                    methodOn(NotificationsController.class)
+                        .page(ownerId, after, before, null, null, null, null))
+                .toUri()
+                .toString());
   }
 
   static String notificationOf(UUID ownerId, UUID searchId, UUID listingId) {
@@ -77,18 +74,16 @@ class SearchLinkBuilder implements SearchLinks {
         .toString();
   }
 
-  /** An absent cursor adds no query parameter, so the first page is the collection itself. */
   static String searchesOf(UUID ownerId, SearchCursor cursor) {
-    String after = null;
-    String before = null;
-    if (cursor != null && cursor.direction() == PageDirection.AFTER) {
-      after = SearchCursorToken.write(cursor);
-    } else if (cursor != null) {
-      before = SearchCursorToken.write(cursor);
-    }
-    return linkTo(
-            methodOn(SearchesController.class).page(ownerId, after, before, null, null, null, null))
-        .toUri()
-        .toString();
+    return PageLinks.addressOf(
+        cursor,
+        SearchCursor::direction,
+        SearchCursorToken::write,
+        (after, before) ->
+            linkTo(
+                    methodOn(SearchesController.class)
+                        .page(ownerId, after, before, null, null, null, null))
+                .toUri()
+                .toString());
   }
 }

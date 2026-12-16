@@ -1,8 +1,5 @@
 package fr.uca.dons.search.web;
 
-import static fr.uca.dons.shared.PageDirection.AFTER;
-import static fr.uca.dons.shared.PageDirection.BEFORE;
-
 import fr.uca.dons.search.application.NotificationCursor;
 import fr.uca.dons.search.application.NotificationPage;
 import fr.uca.dons.search.application.NotificationService;
@@ -11,6 +8,7 @@ import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.AtomFeeds;
 import fr.uca.dons.shared.web.Credentials;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
@@ -153,18 +151,11 @@ class NotificationsController {
   }
 
   private static Pagination pagination(UUID id, NotificationPage page) {
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(
-                SearchLinkBuilder.notificationsOf(
-                    id, edge(page.notifications().getFirst(), BEFORE)))
-            : List.of();
-    List<String> next =
-        page.hasNext()
-            ? List.of(
-                SearchLinkBuilder.notificationsOf(id, edge(page.notifications().getLast(), AFTER)))
-            : List.of();
-    return Pagination.of(prev, next);
+    return PageLinks.beside(
+        page.notifications(),
+        page.hasNext(),
+        page.hasPrevious(),
+        (found, direction) -> SearchLinkBuilder.notificationsOf(id, edge(found, direction)));
   }
 
   /** The values come from the database, so the next query compares with the stored instant. */

@@ -1,8 +1,5 @@
 package fr.uca.dons.search.web;
 
-import static fr.uca.dons.shared.PageDirection.AFTER;
-import static fr.uca.dons.shared.PageDirection.BEFORE;
-
 import fr.uca.dons.search.application.SavedSearchService;
 import fr.uca.dons.search.application.SearchCursor;
 import fr.uca.dons.search.application.SearchPage;
@@ -13,6 +10,7 @@ import fr.uca.dons.shared.web.Created;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.InputValidation;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
@@ -166,15 +164,11 @@ class SearchesController {
   }
 
   private static Pagination pagination(UUID id, SearchPage page) {
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(SearchLinkBuilder.searchesOf(id, edge(page.searches().getFirst(), BEFORE)))
-            : List.of();
-    List<String> next =
-        page.hasNext()
-            ? List.of(SearchLinkBuilder.searchesOf(id, edge(page.searches().getLast(), AFTER)))
-            : List.of();
-    return Pagination.of(prev, next);
+    return PageLinks.beside(
+        page.searches(),
+        page.hasNext(),
+        page.hasPrevious(),
+        (search, direction) -> SearchLinkBuilder.searchesOf(id, edge(search, direction)));
   }
 
   /** The values come from the database, so the next query compares with the stored instant. */

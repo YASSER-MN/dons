@@ -62,7 +62,7 @@ public final class SearchParameters {
    * The query of a search, in one fixed order, so that one search has one URL and one cache entry.
    * A parameter that the search does not read is left out.
    */
-  static MultiValueMap<String, String> query(SearchCriteria criteria, Cursor cursor) {
+  static MultiValueMap<String, String> query(SearchCriteria criteria, String after, String before) {
     MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
     if (criteria.text() != null) {
       query.add(TEXT, criteria.text());
@@ -77,10 +77,11 @@ public final class SearchParameters {
     if (criteria.delivery() != null) {
       query.add(DELIVERY, criteria.delivery().code());
     }
-    if (cursor != null) {
-      query.add(
-          cursor.direction() == PageDirection.AFTER ? AFTER : BEFORE,
-          cursor.listingId().toString());
+    if (after != null) {
+      query.add(AFTER, after);
+    }
+    if (before != null) {
+      query.add(BEFORE, before);
     }
     return query;
   }

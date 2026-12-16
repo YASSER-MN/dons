@@ -12,7 +12,6 @@ import fr.uca.dons.listing.domain.Delivery;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.CurrentUser;
-import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.AccountLinks;
 import fr.uca.dons.shared.web.AtomFeeds;
 import fr.uca.dons.shared.web.Choice;
@@ -21,6 +20,7 @@ import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.LotLinks;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.SearchLinks;
@@ -181,26 +181,21 @@ class ListingModelAssembler {
             criteria.delivery() == null ? null : criteria.delivery().code()),
         String.join(" ", criteria.keywords()),
         listings,
-        Pagination.of(previous(criteria, page), next(criteria, page)),
+        pagination(criteria, page),
         authenticated ? List.of(createForm()) : List.of(),
         authenticated
             ? List.of(
-                searchLinks.toTheSaveForm(viewer.id(), SearchParameters.query(criteria, null)))
+                searchLinks.toTheSaveForm(
+                    viewer.id(), SearchParameters.query(criteria, null, null)))
             : List.of());
   }
 
-  private static List<String> next(SearchCriteria criteria, ResultPage page) {
-    return page.hasNext()
-        ? List.of(
-            searchOf(criteria, new Cursor(page.listings().getLast().id(), PageDirection.AFTER)))
-        : List.of();
-  }
-
-  private static List<String> previous(SearchCriteria criteria, ResultPage page) {
-    return page.hasPrevious()
-        ? List.of(
-            searchOf(criteria, new Cursor(page.listings().getFirst().id(), PageDirection.BEFORE)))
-        : List.of();
+  private static Pagination pagination(SearchCriteria criteria, ResultPage page) {
+    return PageLinks.beside(
+        page.listings(),
+        page.hasNext(),
+        page.hasPrevious(),
+        (listing, direction) -> searchOf(criteria, new Cursor(listing.id(), direction)));
   }
 
   /**
@@ -224,6 +219,7 @@ class ListingModelAssembler {
             .map(Listing::updatedAt)
             .max(Instant::compareTo)
             .orElse(atomFeeds.emptyFeedUpdated());
+    Pagination pagination = pagination(criteria, page);
     return new ListingFeedView(
         MediaType.APPLICATION_ATOM_XML_VALUE,
         MediaType.TEXT_HTML_VALUE,
@@ -233,17 +229,28 @@ class ListingModelAssembler {
         searchOf(criteria, null),
         searchOf(criteria, criteria.cursor()),
         DateTimeFormatter.ISO_INSTANT.format(updated),
-        next(criteria, page),
-        previous(criteria, page),
+        pagination.next(),
+        pagination.prev(),
         entries);
   }
 
   static String searchOf(SearchCriteria criteria, Cursor cursor) {
-    return linkTo(
-            methodOn(ListingsController.class)
-                .page(SearchParameters.query(criteria, cursor), null, null, null, null, null))
-        .toUri()
-        .toString();
+    return PageLinks.addressOf(
+        cursor,
+        Cursor::direction,
+        edge -> edge.listingId().toString(),
+        (after, before) ->
+            linkTo(
+                    methodOn(ListingsController.class)
+                        .page(
+                            SearchParameters.query(criteria, after, before),
+                            null,
+                            null,
+                            null,
+                            null,
+                            null))
+                .toUri()
+                .toString());
   }
 
   private static String collection() {

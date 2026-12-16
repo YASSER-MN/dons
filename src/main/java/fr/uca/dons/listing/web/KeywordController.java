@@ -9,6 +9,7 @@ import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Keywords;
 import fr.uca.dons.shared.PageDirection;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import java.util.List;
 import java.util.Locale;
@@ -115,32 +116,25 @@ class KeywordController {
 
   private KeywordListView keywords(KeywordCursor cursor) {
     KeywordPage page = listings.keywords(cursor, Pagination.PAGE_SIZE);
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(pageOf(new KeywordCursor(page.keywords().getFirst(), PageDirection.BEFORE)))
-            : List.of();
-    List<String> next =
-        page.hasNext()
-            ? List.of(pageOf(new KeywordCursor(page.keywords().getLast(), PageDirection.AFTER)))
-            : List.of();
     return new KeywordListView(
         pageOf(cursor),
-        Pagination.of(prev, next),
+        PageLinks.beside(
+            page.keywords(),
+            page.hasNext(),
+            page.hasPrevious(),
+            (slug, direction) -> pageOf(new KeywordCursor(slug, direction))),
         page.keywords().stream().map(slug -> new KeywordView(self(slug), slug)).toList());
   }
 
-  /** An absent cursor adds no query parameter, so the first page is the collection itself. */
   private static String pageOf(KeywordCursor cursor) {
-    String after = null;
-    String before = null;
-    if (cursor != null && cursor.direction() == PageDirection.AFTER) {
-      after = cursor.keyword();
-    } else if (cursor != null) {
-      before = cursor.keyword();
-    }
-    return linkTo(methodOn(KeywordController.class).list(after, before, null, null))
-        .toUri()
-        .toString();
+    return PageLinks.addressOf(
+        cursor,
+        KeywordCursor::direction,
+        KeywordCursor::keyword,
+        (after, before) ->
+            linkTo(methodOn(KeywordController.class).list(after, before, null, null))
+                .toUri()
+                .toString());
   }
 
   private static String self(String slug) {

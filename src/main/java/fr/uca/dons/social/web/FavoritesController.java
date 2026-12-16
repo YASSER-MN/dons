@@ -1,11 +1,9 @@
 package fr.uca.dons.social.web;
 
-import static fr.uca.dons.shared.PageDirection.AFTER;
-import static fr.uca.dons.shared.PageDirection.BEFORE;
-
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.Credentials;
+import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
@@ -118,15 +116,11 @@ class FavoritesController {
   }
 
   private static Pagination pagination(UUID id, FavoritePage page) {
-    List<String> prev =
-        page.hasPrevious()
-            ? List.of(SocialLinks.favoritesOf(id, edge(page.favorites().getFirst(), BEFORE)))
-            : List.of();
-    List<String> next =
-        page.hasNext()
-            ? List.of(SocialLinks.favoritesOf(id, edge(page.favorites().getLast(), AFTER)))
-            : List.of();
-    return Pagination.of(prev, next);
+    return PageLinks.beside(
+        page.favorites(),
+        page.hasNext(),
+        page.hasPrevious(),
+        (listed, direction) -> SocialLinks.favoritesOf(id, edge(listed, direction)));
   }
 
   /** The values come from the database, so the next query compares with the stored instant. */
