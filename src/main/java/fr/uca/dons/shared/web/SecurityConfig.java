@@ -149,6 +149,16 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.GET, "/lots/*")
         .authenticated()
         .requestMatchers(HttpMethod.HEAD, "/lots/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.DELETE, "/lots/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.GET, "/lots/*/items/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.HEAD, "/lots/*/items/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.PUT, "/lots/*/items/*")
+        .authenticated()
+        .requestMatchers(HttpMethod.DELETE, "/lots/*/items/*")
         .authenticated();
   }
 

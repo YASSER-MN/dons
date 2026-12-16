@@ -104,6 +104,41 @@ class RelationTest extends FunctionalTest {
         .contains("<html lang=\"en\">", "<h1>" + title + "</h1>", "<p>" + text);
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "donor|fr|Donateur|Ce lien mène au profil de la personne qui donne les annonces de ce lot."
+            + " Le lien author mène au profil de la personne qui a créé le lot.",
+        "donor|en|Donor|This link leads to the profile of the person who gives the listings of this"
+            + " lot. The author link leads to the profile of the person who created the lot.",
+        "lot-item|fr|Annonce du lot|Ce lien mène à une annonce de ce lot, à partir de son"
+            + " identifiant. Une requête PUT ajoute cette annonce au lot, une requête DELETE la"
+            + " retire. Seule la personne qui a créé le lot reçoit ce lien.",
+        "lot-item|en|Lot item|This link leads to one listing of this lot, given its id. A PUT"
+            + " request adds this listing to the lot, a DELETE request removes it. Only the person"
+            + " who created the lot receives this link."
+      })
+  @Req({"T-09", "T-10"})
+  void documentsTheRelationsOfALot(String rel, String language, String title, String text) {
+    Http.Response page =
+        http.get(
+            contract.path("relation", rel),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            language);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=86400");
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo(language);
+    assertThat(page.body())
+        .contains(
+            "<html lang=\"" + language + "\">", "<h1>" + title + "</h1>", "<p>" + text + "</p>");
+  }
+
   @Test
   @Req("H-10")
   void returnsPrivateNoCacheForAnAuthenticatedUser() {

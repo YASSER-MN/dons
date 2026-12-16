@@ -128,12 +128,18 @@ class LotsController {
     links.addAll(view.pagination().links());
     return ResponseEntity.ok()
         .contentType(selected)
-        .body(CollectionModel.of(view.items().stream().map(assembler::toModel).toList(), links));
+        .body(
+            CollectionModel.of(
+                view.items().stream().map(assembler::toEmbeddedModel).toList(), links));
   }
 
   @PostMapping(
       consumes = MediaType.APPLICATION_JSON_VALUE,
-      produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
+      produces = {
+        MediaTypes.HAL_FORMS_JSON_VALUE,
+        MediaTypes.HAL_JSON_VALUE,
+        MediaType.APPLICATION_JSON_VALUE
+      })
   ResponseEntity<RepresentationModel<EntityModel<LotView>>> create(
       @PathVariable UUID id,
       @RequestBody LotInput input,
@@ -141,7 +147,7 @@ class LotsController {
       Locale locale,
       NativeWebRequest request)
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
-    MediaType selected = representations.selectBeside(request, false, List.of(MediaType.TEXT_HTML));
+    MediaType selected = representations.selectBeside(request, true, List.of(MediaType.TEXT_HTML));
     BindingResult binding = inputValidation.validate(input);
     inputValidation.requireNoErrors(binding, request);
     Lot lot;

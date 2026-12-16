@@ -25,9 +25,20 @@ class LotRefusals {
     }
   }
 
+  void perform(Runnable write, Locale locale) {
+    translate(
+        () -> {
+          write.run();
+          return write;
+        },
+        locale);
+  }
+
   private ErrorResponseException toResponse(LotRefusal refusal, Locale locale) {
     return switch (refusal) {
       case LotRefusal.NotFound notFound -> new ErrorResponseException(HttpStatus.NOT_FOUND);
+      case LotRefusal.NotTheCreator notTheCreator ->
+          new ErrorResponseException(HttpStatus.FORBIDDEN);
       case LotRefusal.OtherDonor otherDonor -> conflict("other-donor", locale);
       case LotRefusal.GivenListing givenListing -> conflict("given-listing", locale);
     };

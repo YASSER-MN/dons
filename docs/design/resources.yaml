@@ -401,27 +401,32 @@ resources:
 
   - name: lot
     path: /lots/{lotId}
-    methods: [GET, HEAD]
-    media: *hal-page
-    auth: user
-    owner: an offer is read by each authenticated user; a request by its creator and by the donor, 404 for others
+    methods: [GET, HEAD, DELETE]
+    media: *page
+    consumes: {DELETE: none}
+    auth: {read: user, write: owner}
+    owner: the creator of the lot; an offer is read by each authenticated user, a request by its creator and by the donor, 404 for others
     cache: *private
     etag: *item
-    statuses: [200, 303, 304, 401, 404, 406]
+    templates: owner
+    preconditions: required
+    statuses: [200, 204, 303, 304, 401, 403, 404, 405, 406, 412, 428]
     status: done
 
+  # PUT takes no body, or an application/json body that it ignores; any other body type gets 415.
   - name: lot-item
     path: /lots/{lotId}/items/{listingId}
     methods: [GET, HEAD, PUT, DELETE]
     media: *api
-    consumes: {PUT: none, DELETE: none}
-    auth: owner
-    owner: the creator of the lot
+    consumes: {PUT: application/json, DELETE: none}
+    auth: {read: user, write: owner}
+    owner: the creator of the lot; a reader of the lot reads its items
     cache: *private
     etag: *none
+    templates: owner
     preconditions: none
-    statuses: [200, 201, 204, 401, 404, 406, 409]
-    status: planned
+    statuses: [200, 201, 204, 303, 401, 403, 404, 406, 409, 415]
+    status: done
 
   - name: lot-edit-form
     path: /lots/{lotId}/form

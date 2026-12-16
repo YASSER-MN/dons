@@ -7,6 +7,7 @@ import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
 import java.net.URI;
 import java.util.ArrayDeque;
@@ -61,8 +62,8 @@ class CrawlTest extends FunctionalTest {
       Set.of(HttpStatus.UNAUTHORIZED.value(), HttpStatus.NOT_ACCEPTABLE.value());
 
   /**
-   * The links that a crawl found and followed, the targets of templates that it found and did not
-   * follow, and each fetched link that led nowhere.
+   * The links that a crawl found and followed, the targets of templates and the templated links
+   * that it found and did not follow, and each fetched link that led nowhere.
    */
   private record Crawl(Set<URI> reached, Set<URI> unfollowed, List<String> failures) {}
 
@@ -152,7 +153,7 @@ class CrawlTest extends FunctionalTest {
     if (answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)) {
       return htmlLinks(page, answer.body());
     }
-    List<URI> links = halLinks(page, answer.body());
+    List<URI> links = halLinks(page, answer.body(), crawl);
     links.addAll(templateTargets(page, answer.body(), submission, crawl));
     return links;
   }
@@ -166,8 +167,12 @@ class CrawlTest extends FunctionalTest {
     return links;
   }
 
-  /** A curie is expanded with each relation of its prefix; another template with no value. */
-  private static List<URI> halLinks(URI page, String body) {
+  /**
+   * A curie is expanded with each relation of its prefix, the items of a lot with the id of a
+   * listing, another template with no value. The item of that listing exists only after a PUT: it
+   * is found, not followed.
+   */
+  private static List<URI> halLinks(URI page, String body, Crawl crawl) {
     List<String> relations =
         JsonPath.<List<Map<String, Object>>>read(body, "$.._links").stream()
             .flatMap(links -> links.keySet().stream())
@@ -179,6 +184,8 @@ class CrawlTest extends FunctionalTest {
       UriTemplate template = UriTemplate.of(href);
       if (template.getVariableNames().contains("rel")) {
         relations.forEach(relation -> links.add(template.expand(Map.of("rel", relation))));
+      } else if (template.getVariableNames().contains("listingId")) {
+        crawl.unfollowed().add(template.expand(Map.of("listingId", TestListings.NO_SUCH_ID)));
       } else {
         links.add(page.resolve(Link.of(href).expand().getHref()));
       }

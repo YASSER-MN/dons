@@ -2,6 +2,7 @@ package fr.uca.dons.social.domain;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Listings of one donor, grouped for one transaction. */
@@ -22,6 +23,14 @@ public record Lot(
   }
 
   public boolean isCreatorOrDonor(UUID userId) {
-    return creatorId.equals(userId) || donorId.equals(userId);
+    return isCreatedBy(userId) || donorId.equals(userId);
+  }
+
+  public boolean isCreatedBy(UUID userId) {
+    return creatorId.equals(userId);
+  }
+
+  public Optional<LotItem> item(UUID listingId) {
+    return items.stream().filter(item -> item.listingId().equals(listingId)).findFirst();
   }
 }

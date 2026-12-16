@@ -72,7 +72,8 @@ public final class Contract {
                   TestNotifications.OF_DOMINIQUE.get(0).searchId(),
                   TestNotifications.OF_DOMINIQUE.get(0).listingId())),
           Map.entry("lots", List.of(TestUsers.CAMILLE_ID)),
-          Map.entry("lot", List.of(TestLots.CAMILLE_OFFER_ID)));
+          Map.entry("lot", List.of(TestLots.CAMILLE_OFFER_ID)),
+          Map.entry("lot-item", List.of(TestLots.CAMILLE_OFFER_ID, TestListings.OLD_NEWEST_ID)));
 
   /** The rows whose example values belong to another user than camille. */
   private static final Map<String, TestUsers.Account> EXAMPLE_OWNERS =
@@ -80,11 +81,15 @@ public final class Contract {
 
   /**
    * Values that name no stored item of a row, for a method whose success has no content: its
-   * request then changes no data that another test reads. The listing is published, and camille
-   * does not keep it.
+   * request then changes no data that another test reads. The favourite names a published listing
+   * that camille does not keep; the lot item names no listing.
    */
   private static final Map<String, List<String>> ABSENT_EXAMPLE_VALUES =
-      Map.of("favorite", List.of(TestUsers.CAMILLE_ID, TestListings.OLD_NEWEST_ID));
+      Map.of(
+          "favorite",
+          List.of(TestUsers.CAMILLE_ID, TestListings.OLD_NEWEST_ID),
+          "lot-item",
+          List.of(TestLots.CAMILLE_OFFER_ID, TestListings.NO_SUCH_ID));
 
   /**
    * One row of the contract. The path is the URI template of the file, with no context path. The

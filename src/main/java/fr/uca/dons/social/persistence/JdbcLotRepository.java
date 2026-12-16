@@ -10,6 +10,7 @@ import fr.uca.dons.social.domain.Lot;
 import fr.uca.dons.social.domain.LotItem;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -138,17 +140,62 @@ class JdbcLotRepository implements LotRepository {
         .param("createdAt", createdAt)
         .param("version", lot.version())
         .update();
-    lot.items()
-        .forEach(item ->
-            jdbc.sql(
-                    """
-                    insert into lot_items (lot_id, listing_id, added_at)
-                    values (:lotId, :listingId, :addedAt)
-                    """)
-                .param("lotId", lot.id())
-                .param("listingId", item.listingId())
-                .param("addedAt", createdAt)
-                .update());
+    lot.items().forEach(item -> insertItem(lot.id(), item.listingId(), createdAt));
+  }
+
+  @Override
+  public Optional<Lot> lock(UUID lotId) {
+    return jdbc.sql("select id from lots where id = :lotId for update")
+        .param("lotId", lotId)
+        .query((result, row) -> result.getObject("id", UUID.class))
+        .optional()
+        .flatMap(this::find);
+  }
+
+  @Override
+  public void addItem(UUID lotId, UUID listingId, Instant addedAt) {
+    insertItem(lotId, listingId, addedAt.atOffset(ZoneOffset.UTC));
+    raiseVersion(lotId);
+  }
+
+  @Override
+  public void removeItem(UUID lotId, UUID listingId) {
+    jdbc.sql("delete from lot_items where lot_id = :lotId and listing_id = :listingId")
+        .param("lotId", lotId)
+        .param("listingId", listingId)
+        .update();
+    raiseVersion(lotId);
+  }
+
+  private void insertItem(UUID lotId, UUID listingId, OffsetDateTime addedAt) {
+    jdbc.sql(
+            """
+            insert into lot_items (lot_id, listing_id, added_at)
+            values (:lotId, :listingId, :addedAt)
+            """)
+        .param("lotId", lotId)
+        .param("listingId", listingId)
+        .param("addedAt", addedAt)
+        .update();
+  }
+
+  /** No check of the old version: the writer holds the lock of the row. */
+  private void raiseVersion(UUID lotId) {
+    jdbc.sql("update lots set version = version + 1 where id = :lotId")
+        .param("lotId", lotId)
+        .update();
+  }
+
+  @Override
+  public void delete(Lot lot) {
+    int deleted =
+        jdbc.sql("delete from lots where id = :id and version = :version")
+            .param("id", lot.id())
+            .param("version", lot.version())
+            .update();
+    if (deleted == 0) {
+      throw new OptimisticLockingFailureException("The lot changed after it was read.");
+    }
   }
 
   private static List<Lot> lots(List<ItemOfLot> rows) {

@@ -2,6 +2,7 @@ package fr.uca.dons.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.uca.dons.shared.web.MergePatch;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
@@ -38,6 +39,24 @@ public final class PublishedListings {
             donor.basic());
     assertThat(created.code()).as("the publication").isEqualTo(201);
     return add(created.header(HttpHeaders.LOCATION));
+  }
+
+  /** Marks the listing with this URL as given, as its donor. */
+  public void give(Http http, TestUsers.Account donor, String location) {
+    Http.Response given =
+        http.send(
+            HttpMethod.PATCH,
+            location,
+            "{\"given\": true}",
+            HttpHeaders.CONTENT_TYPE,
+            MergePatch.MEDIA_TYPE,
+            HttpHeaders.ACCEPT,
+            MediaType.APPLICATION_JSON_VALUE,
+            HttpHeaders.IF_MATCH,
+            "*",
+            HttpHeaders.AUTHORIZATION,
+            donor.basic());
+    assertThat(given.code()).as(location).isEqualTo(200);
   }
 
   /** Deletes each recorded listing through the API, as its donor, with the tag of a fresh read. */

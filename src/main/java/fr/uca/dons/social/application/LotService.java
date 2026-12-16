@@ -18,6 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LotService {
 
+  /** The item that the lot now holds, and whether this call added it. */
+  public record AddedItem(LotItem item, boolean created) {}
+
+  /** An item of a lot, and whether its reader may remove it. */
+  public record FoundItem(LotItem item, boolean removable) {}
+
   private final LotRepository lots;
   private final ListingService listings;
   private final Clock clock;
@@ -42,24 +48,75 @@ public class LotService {
             donorId,
             clock.instant(),
             0,
-            chosen.stream()
-                .map(listing -> new LotItem(listing.id(), listing.title(), listing.given()))
-                .toList());
+            chosen.stream().map(LotService::toItem).toList());
     lots.add(lot);
     return lots.find(lot.id()).orElseThrow();
   }
 
   @Transactional(readOnly = true)
   public Lot find(CurrentUser reader, UUID lotId) {
-    return lots.find(lotId)
-        .filter(lot -> lot.isReadableBy(reader.id()))
-        .orElseThrow(LotRefusal.NotFound::new);
+    return requireReadable(reader, lots.find(lotId));
+  }
+
+  @Transactional(readOnly = true)
+  public FoundItem findItem(CurrentUser reader, UUID lotId, UUID listingId) {
+    Lot lot = requireReadable(reader, lots.find(lotId));
+    LotItem item = lot.item(listingId).orElseThrow(LotRefusal.NotFound::new);
+    return new FoundItem(item, lot.isCreatedBy(reader.id()));
+  }
+
+  @Transactional(readOnly = true)
+  public Lot findForTheCreator(CurrentUser user, UUID lotId) {
+    return requireCreator(user, lots.find(lotId));
+  }
+
+  @Transactional
+  public void delete(Lot lot) {
+    lots.delete(lot);
+  }
+
+  /** An item that its donor gave meanwhile is still an item, so the lot needs no change. */
+  @Transactional
+  public AddedItem addItem(CurrentUser user, UUID lotId, UUID listingId) {
+    Lot lot = requireCreator(user, lots.lock(lotId));
+    Optional<LotItem> present = lot.item(listingId);
+    if (present.isPresent()) {
+      return new AddedItem(present.get(), false);
+    }
+    Listing listing = findLive(listingId).orElseThrow(LotRefusal.NotFound::new);
+    requireAllowed(listing, lot.donorId());
+    lots.addItem(lotId, listingId, clock.instant());
+    return new AddedItem(toItem(listing), true);
+  }
+
+  @Transactional
+  public void removeItem(CurrentUser user, UUID lotId, UUID listingId) {
+    Lot lot = requireCreator(user, lots.lock(lotId));
+    if (lot.item(listingId).isPresent()) {
+      lots.removeItem(lotId, listingId);
+    }
   }
 
   @Transactional(readOnly = true)
   public LotPage list(CurrentUser user, UUID ownerId, LotCursor cursor, int size) {
     requireOwner(user, ownerId);
     return lots.list(ownerId, cursor, size);
+  }
+
+  private static LotItem toItem(Listing listing) {
+    return new LotItem(listing.id(), listing.title(), listing.given());
+  }
+
+  private static Lot requireReadable(CurrentUser reader, Optional<Lot> found) {
+    return found.filter(lot -> lot.isReadableBy(reader.id())).orElseThrow(LotRefusal.NotFound::new);
+  }
+
+  private static Lot requireCreator(CurrentUser user, Optional<Lot> found) {
+    Lot lot = requireReadable(user, found);
+    if (!lot.isCreatedBy(user.id())) {
+      throw new LotRefusal.NotTheCreator();
+    }
+    return lot;
   }
 
   private static void requireOwner(CurrentUser user, UUID ownerId) {

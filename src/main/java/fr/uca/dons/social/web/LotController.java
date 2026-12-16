@@ -16,13 +16,17 @@ import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.ModelAndView;
@@ -60,7 +64,7 @@ class LotController {
     Lot lot = refusals.translate(() -> lots.find(user, lotId), locale);
     LotView view = assembler.toView(lot, user);
     RepresentationHeaders.describe(
-        response, locale, Credentials.PRIVATE_POLICY, view.self(), MediaTypes.HAL_JSON_VALUE);
+        response, locale, Credentials.PRIVATE_POLICY, view.self(), view.alternateType());
     if (request.checkNotModified(
         validators.weak(lot.version(), view, MediaType.TEXT_HTML, locale))) {
       return null;
@@ -68,7 +72,12 @@ class LotController {
     return new ModelAndView("social/lot", Map.of("page", view));
   }
 
-  @GetMapping(produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
+  @GetMapping(
+      produces = {
+        MediaTypes.HAL_FORMS_JSON_VALUE,
+        MediaTypes.HAL_JSON_VALUE,
+        MediaType.APPLICATION_JSON_VALUE
+      })
   ResponseEntity<RepresentationModel<EntityModel<LotView>>> show(
       @PathVariable UUID lotId,
       @AuthenticationPrincipal CurrentUser user,
@@ -76,14 +85,28 @@ class LotController {
       NativeWebRequest request,
       HttpServletResponse response)
       throws HttpMediaTypeNotAcceptableException {
-    MediaType selected = representations.selectBeside(request, false, List.of(MediaType.TEXT_HTML));
     Lot lot = refusals.translate(() -> lots.find(user, lotId), locale);
     LotView view = assembler.toView(lot, user);
+    MediaType selected =
+        representations.selectBeside(request, view.hasTemplates(), List.of(MediaType.TEXT_HTML));
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, view.self(), MediaType.TEXT_HTML_VALUE);
     if (request.checkNotModified(validators.strong(lot.version(), view, selected, locale))) {
       return null;
     }
     return ResponseEntity.ok().contentType(selected).body(assembler.toModel(view));
+  }
+
+  /** No entity tag: the target has no representation left (RFC 9110, section 8.8.3). */
+  @DeleteMapping
+  ResponseEntity<Void> delete(
+      @PathVariable UUID lotId,
+      @RequestHeader HttpHeaders requestHeaders,
+      @AuthenticationPrincipal CurrentUser user,
+      Locale locale) {
+    Lot lot = refusals.translate(() -> lots.findForTheCreator(user, lotId), locale);
+    Validators.requireTagMatch(requestHeaders, lot.version());
+    lots.delete(lot);
+    return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
   }
 }

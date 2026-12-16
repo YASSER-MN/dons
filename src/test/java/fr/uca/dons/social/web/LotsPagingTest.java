@@ -4,6 +4,7 @@ import static fr.uca.dons.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.PublishedListings;
@@ -22,7 +23,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -37,6 +37,7 @@ class LotsPagingTest extends FunctionalTest {
   private static final int LOTS = 21;
 
   private final PublishedListings published = new PublishedListings();
+  private final CreatedLots created = new CreatedLots();
   private final List<String> lots = new ArrayList<>();
   private TestUsers.Registered owner;
 
@@ -46,12 +47,13 @@ class LotsPagingTest extends FunctionalTest {
     String listing =
         published.publish(http, contract, owner.account(), TestLots.listingTitled("Assiettes"));
     for (int number = 1; number <= LOTS; number++) {
-      lots.add(create(listing));
+      lots.add(created.create(http, contract, owner, listing));
     }
   }
 
   @AfterEach
-  void deletePublishedListing() {
+  void deleteTheLotsAndTheirListing() {
+    created.deleteAll(http);
     published.deleteAll(http, owner.account());
   }
 
@@ -130,24 +132,6 @@ class LotsPagingTest extends FunctionalTest {
         MediaType.APPLICATION_JSON_VALUE,
         400,
         "Requête incorrecte");
-  }
-
-  private String create(String listingUrl) {
-    String listingId =
-        UriComponentsBuilder.fromUriString(listingUrl).build().getPathSegments().getLast();
-    Http.Response created =
-        http.send(
-            HttpMethod.POST,
-            contract.path("lots", owner.id()),
-            "{\"listings\": [\"%s\"]}".formatted(listingId),
-            HttpHeaders.CONTENT_TYPE,
-            MediaType.APPLICATION_JSON_VALUE,
-            HttpHeaders.ACCEPT,
-            MediaTypes.HAL_JSON_VALUE,
-            HttpHeaders.AUTHORIZATION,
-            owner.account().basic());
-    assertThat(created.code()).isEqualTo(201);
-    return created.header(HttpHeaders.LOCATION);
   }
 
   private static List<String> selves(Http.Response page) {

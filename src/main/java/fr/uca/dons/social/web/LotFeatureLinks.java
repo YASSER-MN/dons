@@ -8,6 +8,9 @@ import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.social.application.LotCursor;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.TemplateVariable;
+import org.springframework.hateoas.TemplateVariables;
+import org.springframework.hateoas.UriTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -35,5 +38,22 @@ class LotFeatureLinks implements LotLinks {
 
   static String lotOf(UUID lotId) {
     return linkTo(LotController.class, lotId).toUri().toString();
+  }
+
+  static String itemOf(UUID lotId, UUID listingId) {
+    return linkTo(methodOn(LotItemController.class).remove(lotId, listingId, null, null))
+        .toUri()
+        .toString();
+  }
+
+  /**
+   * The URI template of the items of a lot (RFC 6570, section 3.2.6). A link to the handler with no
+   * id would keep the regular expression of the mapping, which is no template.
+   */
+  static String itemTemplateOf(UUID lotId) {
+    return UriTemplate.of(
+            linkTo(LotController.class, lotId).slash(LotItemController.ITEMS).toString(),
+            new TemplateVariables(TemplateVariable.segment("listingId")))
+        .toString();
   }
 }

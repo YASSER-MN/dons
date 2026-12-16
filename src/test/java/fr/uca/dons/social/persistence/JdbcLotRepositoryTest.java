@@ -1,6 +1,7 @@
 package fr.uca.dons.social.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.social.application.LotCursor;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJdbcTest
@@ -72,6 +74,20 @@ class JdbcLotRepositoryTest {
         .isEqualTo(new LotPage(List.of(lower), true, true));
     assertThat(lots.list(DOMINIQUE, new LotCursor(tie, lower.id(), PageDirection.BEFORE), 1))
         .isEqualTo(new LotPage(List.of(higher), true, false));
+  }
+
+  /** Another request wrote an item between the read of the lot and its deletion. */
+  @Test
+  void refusesToDeleteAnOldVersion() {
+    Lot read =
+        emptyOffer("5d2c7e10-3b4a-4f6e-9a1b-7c8d9e0f1a03", Instant.parse("2026-06-12T08:00:00Z"));
+    lots.add(read);
+    lots.addItem(
+        read.id(), UUID.fromString(TestListings.MARKUP_ID), Instant.parse("2026-06-12T09:00:00Z"));
+
+    assertThatThrownBy(() -> lots.delete(read))
+        .isExactlyInstanceOf(OptimisticLockingFailureException.class);
+    assertThat(lots.find(read.id())).map(Lot::version).contains(1L);
   }
 
   private static Lot emptyOffer(String id, Instant createdAt) {

@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
+import org.springframework.hateoas.MediaTypes;
 
 class LotGoldenTest extends FunctionalTest {
 
@@ -37,8 +38,12 @@ class LotGoldenTest extends FunctionalTest {
             "offer",
             Instant.parse("2026-06-10T08:00:00Z"),
             PATHS.path("user", TestUsers.CAMILLE_ID),
+            PATHS.path("user", TestUsers.CAMILLE_ID),
             List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
-            List.of());
+            List.of(PATHS.path("lot-item", TestLots.CAMILLE_OFFER_ID, "{listingId}")),
+            List.of(),
+            true,
+            MediaTypes.HAL_FORMS_JSON_VALUE);
 
     pages.assertMatchesGoldenFile(
         "lots",
@@ -54,11 +59,22 @@ class LotGoldenTest extends FunctionalTest {
         PATHS.path("lot", TestLots.DOMINIQUE_REQUEST_ID),
         "request",
         Instant.parse("2026-06-11T08:00:00Z"),
+        PATHS.path("user", TestUsers.DOMINIQUE_ID),
         PATHS.path("user", TestUsers.CAMILLE_ID),
         List.of(PATHS.path("lots", TestUsers.CAMILLE_ID)),
+        List.of(),
         List.of(
-            new LotItemView(
-                PATHS.path("listing", TestListings.OLD_NEWEST_ID), "Jeu de société", false),
-            new LotItemView(PATHS.path("listing", TestListings.LAMP_ID), "Lampe de bureau", true)));
+            item(TestListings.OLD_NEWEST_ID, "Jeu de société", false),
+            item(TestListings.LAMP_ID, "Lampe de bureau", true)),
+        false,
+        MediaTypes.HAL_JSON_VALUE);
+  }
+
+  private static LotItemView item(String listingId, String title, boolean given) {
+    return new LotItemView(
+        PATHS.path("lot-item", TestLots.DOMINIQUE_REQUEST_ID, listingId),
+        PATHS.path("listing", listingId),
+        title,
+        given);
   }
 }

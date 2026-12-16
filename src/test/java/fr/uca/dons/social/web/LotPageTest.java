@@ -2,12 +2,14 @@ package fr.uca.dons.social.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
 import fr.uca.dons.support.TestUsers;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -58,6 +60,9 @@ class LotPageTest extends FunctionalTest {
                 + http.url(contract.path("listing", TestListings.LAMP_ID))
                 + "\">Lampe de bureau</a> (objet déjà donné)</li>",
             "<a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.DOMINIQUE_ID))
+                + "\">Profil du créateur</a>",
+            "<a href=\""
                 + http.url(contract.path("user", TestUsers.CAMILLE_ID))
                 + "\">Profil du donateur</a>",
             "<a rel=\"collection\" href=\""
@@ -65,5 +70,32 @@ class LotPageTest extends FunctionalTest {
                 + "\">Mes lots</a>")
         .doesNotContain(
             http.url(contract.path("listing", TestListings.DELETED_ID)), "<form", "_csrf");
+  }
+
+  /** The creator has templates, so HAL-FORMS exists for the creator. */
+  @Test
+  void namesHalFormsAsTheAlternateOfThePageOfTheCreator() {
+    String path = contract.path("lot", TestLots.CAMILLE_OFFER_ID);
+
+    Http.Response page =
+        http.get(
+            path,
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            TestUsers.authCookie(TestUsers.login(http, contract, TestUsers.CAMILLE)));
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    Alternates.assertTheAlternates(
+        http.url(path),
+        page.headerValues(HttpHeaders.LINK),
+        List.of("application/prs.hal-forms+json"));
+    assertThat(page.body())
+        .containsOnlyOnce("<link rel=\"alternate\"")
+        .contains(
+            "<link rel=\"alternate\" type=\"application/prs.hal-forms+json\" href=\""
+                + http.url(path)
+                + "\">");
   }
 }

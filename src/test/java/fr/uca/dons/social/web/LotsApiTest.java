@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.Alternates;
+import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
@@ -13,11 +15,11 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
 import fr.uca.dons.support.TestUsers;
+import fr.uca.dons.support.Urls;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,15 +32,15 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * A lot that a test creates holds listings of a donor registered for the test, so the lots of the
- * fixture users do not change. The listings are deleted after the test; the lots stay, empty.
+ * fixture users do not change.
  */
 class LotsApiTest extends FunctionalTest {
 
   private final PublishedListings published = new PublishedListings();
+  private final CreatedLots created = new CreatedLots();
   private TestUsers.Registered donor;
 
   @BeforeEach
@@ -47,7 +49,8 @@ class LotsApiTest extends FunctionalTest {
   }
 
   @AfterEach
-  void deletePublishedListings() {
+  void deleteTheLotsAndTheirListings() {
+    created.deleteAll(http);
     published.deleteAll(http, donor.account());
   }
 
@@ -61,8 +64,9 @@ class LotsApiTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(201);
     String location = answer.header(HttpHeaders.LOCATION);
-    assertThat(lastSegment(location)).matches("[0-9a-f-]{36}");
-    assertThat(location).isEqualTo(http.url(contract.path("lot", lastSegment(location))));
+    String id = Urls.lastSegment(location);
+    assertThat(id).matches("[0-9a-f-]{36}");
+    assertThat(location).isEqualTo(http.url(contract.path("lot", id)));
     assertThat(answer.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
@@ -73,8 +77,7 @@ class LotsApiTest extends FunctionalTest {
         .containsExactlyInAnyOrder("Assiettes", "Verres");
     assertThat(JsonPath.<List<Boolean>>read(answer.body(), "$._embedded.item[*].given"))
         .containsExactly(false, false);
-    assertThat(JsonPath.<List<String>>read(answer.body(), "$._embedded.item[*]._links.self.href"))
-        .containsExactlyInAnyOrder(plates, glasses);
+    assertThat(listingsOf(answer)).containsExactlyInAnyOrder(plates, glasses);
   }
 
   @Test
@@ -89,9 +92,24 @@ class LotsApiTest extends FunctionalTest {
     assertThat(answer.code()).isEqualTo(201);
     assertThat(JsonPath.<String>read(answer.body(), "$.kind")).isEqualTo("request");
     assertThat(JsonPath.<String>read(answer.body(), "$._links.author.href"))
+        .isEqualTo(http.url(contract.path("user", taker.id())));
+    assertThat(JsonPath.<String>read(answer.body(), "$._links['dons:donor'].href"))
         .isEqualTo(http.url(contract.path("user", donor.id())));
-    assertThat(JsonPath.<List<String>>read(answer.body(), "$._embedded.item[*]._links.self.href"))
-        .containsExactlyInAnyOrder(plates, glasses);
+    assertThat(listingsOf(answer)).containsExactlyInAnyOrder(plates, glasses);
+  }
+
+  @Test
+  void returns201WithTheDeleteTemplateWhenTheClientAcceptsOnlyHalForms() {
+    String plates = publish("Assiettes");
+
+    Http.Response answer = createAccepting(MediaTypes.HAL_FORMS_JSON_VALUE, donor, plates);
+
+    assertThat(answer.code()).isEqualTo(201);
+    assertThat(answer.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(JsonPath.<List<String>>read(answer.body(), "$._templates.*.method"))
+        .containsExactly("DELETE");
+    assertThat(listingsOf(answer)).containsExactly(plates);
   }
 
   @ParameterizedTest
@@ -100,7 +118,9 @@ class LotsApiTest extends FunctionalTest {
   void returns409WithAProblemTypeWhenTheListingsHaveTwoDonors(String accept) {
     Http.Response refused =
         postThatCreatesNothing(
-            TestUsers.CAMILLE, accept, listings(TestListings.BICYCLE_ID, TestListings.MARKUP_ID));
+            TestUsers.CAMILLE,
+            accept,
+            CreatedLots.body(TestListings.BICYCLE_ID, TestListings.MARKUP_ID));
 
     Refusals.assertConflictOfType(
         refused,
@@ -115,7 +135,9 @@ class LotsApiTest extends FunctionalTest {
   void returns409WithAProblemTypeWhenAListingIsGiven(String accept) {
     Http.Response refused =
         postThatCreatesNothing(
-            TestUsers.CAMILLE, accept, listings(TestListings.BICYCLE_ID, TestListings.LAMP_ID));
+            TestUsers.CAMILLE,
+            accept,
+            CreatedLots.body(TestListings.BICYCLE_ID, TestListings.LAMP_ID));
 
     Refusals.assertConflictOfType(
         refused, accept, http.url(contract.path("problem", "given-listing")), "Annonce donnée");
@@ -124,12 +146,12 @@ class LotsApiTest extends FunctionalTest {
 
   static Stream<Arguments> bodiesWithANumberOfListingsOutOfBounds() {
     String tooMany =
-        listings(Collections.nCopies(51, TestListings.BICYCLE_ID).toArray(String[]::new));
+        CreatedLots.body(Collections.nCopies(51, TestListings.BICYCLE_ID).toArray(String[]::new));
     return Stream.of(MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT)
         .flatMap(accept ->
             Stream.of(
                 arguments(accept, "{}", "La liste des annonces est obligatoire."),
-                arguments(accept, listings(), "Un lot se crée avec 1 à 50 annonces."),
+                arguments(accept, CreatedLots.body(), "Un lot se crée avec 1 à 50 annonces."),
                 arguments(accept, tooMany, "Un lot se crée avec 1 à 50 annonces.")));
   }
 
@@ -188,7 +210,8 @@ class LotsApiTest extends FunctionalTest {
   @ParameterizedTest
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   void returns400WhenAnEntryIsNoId(String accept) {
-    Http.Response refused = postThatCreatesNothing(TestUsers.CAMILLE, accept, listings("bicycle"));
+    Http.Response refused =
+        postThatCreatesNothing(TestUsers.CAMILLE, accept, CreatedLots.body("bicycle"));
 
     Refusals.assertRefused(refused, accept, 400, "Requête incorrecte");
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
@@ -199,33 +222,31 @@ class LotsApiTest extends FunctionalTest {
   @Req({"H-11", "H-12"})
   void returns404WhenThePathNamesAnotherUser(String accept) {
     Http.Response refused =
-        postThatCreatesNothing(TestUsers.DOMINIQUE, accept, listings(TestListings.BICYCLE_ID));
+        postThatCreatesNothing(
+            TestUsers.DOMINIQUE, accept, CreatedLots.body(TestListings.BICYCLE_ID));
 
     Refusals.assertRefused(refused, accept, 404, "Non trouvé");
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
   }
 
-  /** The created lot carries no template, so the POST offers no HAL-FORMS alternate. */
   @Test
   @Req("H-05")
   void returns406AndCreatesNothingWhenAcceptIsRefused() {
     Http.Response refused =
         postThatCreatesNothing(
-            TestUsers.CAMILLE, MediaType.TEXT_HTML_VALUE, listings(TestListings.BICYCLE_ID));
+            TestUsers.CAMILLE,
+            MediaType.TEXT_HTML_VALUE,
+            CreatedLots.body(TestListings.BICYCLE_ID));
 
     Refusals.assertRefused(refused, BROWSER_ACCEPT, 406, "Non acceptable");
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
-    List<String> links = refused.headerValues(HttpHeaders.LINK);
-    assertThat(links).hasSize(2);
-    for (String type : List.of(MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE)) {
-      assertThat(links)
-          .anySatisfy(link ->
-              assertThat(link)
-                  .contains(
-                      "<" + http.url(contract.path("lots", TestUsers.CAMILLE_ID)) + ">",
-                      "rel=\"alternate\"",
-                      "type=\"" + type + "\""));
-    }
+    Alternates.assertTheAlternates(
+        http.url(contract.path("lots", TestUsers.CAMILLE_ID)),
+        refused.headerValues(HttpHeaders.LINK),
+        List.of(
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            MediaTypes.HAL_JSON_VALUE,
+            MediaType.APPLICATION_JSON_VALUE));
   }
 
   @ParameterizedTest
@@ -339,19 +360,21 @@ class LotsApiTest extends FunctionalTest {
     return published.publish(http, contract, donor.account(), TestLots.listingTitled(title));
   }
 
+  /** Keeps the whole answer, which {@link CreatedLots#create} does not give. */
   private Http.Response create(TestUsers.Registered creator, String... listingUrls) {
-    String[] ids = Arrays.stream(listingUrls).map(LotsApiTest::lastSegment).toArray(String[]::new);
-    return post(creator.account(), creator.id(), MediaTypes.HAL_JSON_VALUE, listings(ids));
+    return createAccepting(MediaTypes.HAL_JSON_VALUE, creator, listingUrls);
   }
 
-  private static String lastSegment(String url) {
-    return UriComponentsBuilder.fromUriString(url).build().getPathSegments().getLast();
+  private Http.Response createAccepting(
+      String accept, TestUsers.Registered creator, String... listingUrls) {
+    String[] ids = Arrays.stream(listingUrls).map(Urls::lastSegment).toArray(String[]::new);
+    Http.Response answer = post(creator.account(), creator.id(), accept, CreatedLots.body(ids));
+    created.add(answer.header(HttpHeaders.LOCATION), creator.account());
+    return answer;
   }
 
-  private static String listings(String... listingIds) {
-    return Arrays.stream(listingIds)
-        .map(id -> "\"" + id + "\"")
-        .collect(Collectors.joining(", ", "{\"listings\": [", "]}"));
+  private static List<String> listingsOf(Http.Response lot) {
+    return JsonPath.read(lot.body(), "$._embedded.item[*]._links.related.href");
   }
 
   private Http.Response post(TestUsers.Account account, String userId, String accept, String body) {
