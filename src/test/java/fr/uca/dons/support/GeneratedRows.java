@@ -36,6 +36,7 @@ public final class GeneratedRows {
     insertListings(jdbc);
     insertFavorites(jdbc);
     insertSearches(jdbc);
+    insertNotifications(jdbc);
     insertLots(jdbc);
     insertConversations(jdbc);
     insertMessages(jdbc);
@@ -95,6 +96,15 @@ public final class GeneratedRows {
         "insert into saved_search_keywords select "
             + String.join(", ", id("n"), "0", keyword("n"))
             + NUMBERS);
+  }
+
+  /** Five for each search. The factor spreads the rows of one search over the table, as in use. */
+  private static void insertNotifications(JdbcOperations jdbc) {
+    jdbc.execute(
+        "insert into notifications select "
+            + String.join(", ", id("(n * 7919 + position) % " + ROWS), id("n"), INSTANT)
+            + NUMBERS
+            + " cross join generate_series(1, 5) position");
   }
 
   /** Half of the lots are offers, where the creator is the donor, and half are requests. */

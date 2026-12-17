@@ -8,6 +8,7 @@ import fr.uca.dons.listing.application.ListingSearch;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.messaging.application.ConversationRepository;
 import fr.uca.dons.messaging.application.MessageRepository;
+import fr.uca.dons.search.application.NotificationRepository;
 import fr.uca.dons.search.application.SavedSearchRepository;
 import fr.uca.dons.social.application.FavoriteRepository;
 import fr.uca.dons.social.application.LotRepository;
@@ -44,6 +45,7 @@ class IndexUseTest {
   private final ListingSearch search;
   private final FavoriteRepository favorites;
   private final SavedSearchRepository searches;
+  private final NotificationRepository notifications;
   private final LotRepository lots;
   private final ConversationRepository conversations;
   private final MessageRepository messages;
@@ -54,6 +56,7 @@ class IndexUseTest {
       @Autowired ListingSearch search,
       @Autowired FavoriteRepository favorites,
       @Autowired SavedSearchRepository searches,
+      @Autowired NotificationRepository notifications,
       @Autowired LotRepository lots,
       @Autowired ConversationRepository conversations,
       @Autowired MessageRepository messages) {
@@ -62,6 +65,7 @@ class IndexUseTest {
     this.search = search;
     this.favorites = favorites;
     this.searches = searches;
+    this.notifications = notifications;
     this.lots = lots;
     this.conversations = conversations;
     this.messages = messages;
@@ -122,6 +126,13 @@ class IndexUseTest {
     String plan = plans.of(() -> searches.list(GeneratedRows.FIRST_ID, null, PAGE_SIZE));
 
     assertThat(plan).containsPattern(useOf("saved_searches_created"));
+  }
+
+  @Test
+  void readsTheNotificationsOfAnOwnerWithSavedSearchesByTheirIndex() {
+    String plan = plans.of(() -> notifications.list(GeneratedRows.FIRST_ID, null, PAGE_SIZE));
+
+    assertThat(plan).containsPattern(useOf("notifications_created"));
   }
 
   @Test
