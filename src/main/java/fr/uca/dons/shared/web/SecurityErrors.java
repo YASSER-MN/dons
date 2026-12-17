@@ -77,15 +77,12 @@ class SecurityErrors implements AuthenticationEntryPoint, AccessDeniedHandler {
   }
 
   /**
-   * The path and the query of a read as the client sent them, still encoded. A query that is not
-   * validly encoded is left out: the visitor comes back to the path. A redirect does not repeat a
-   * form POST: the visitor comes back to the path, whose GET shows the form.
+   * A query that is not validly encoded is left out: the visitor comes back to the path. A redirect
+   * does not repeat a form POST: the visitor comes back to the GET of the same URL, which shows the
+   * form.
    */
   private static String target(HttpServletRequest request) {
     UriComponentsBuilder path = UriComponentsBuilder.fromPath(request.getRequestURI());
-    if (!isRead(request)) {
-      return path.build().toUriString();
-    }
     try {
       return path.cloneBuilder().query(request.getQueryString()).build(true).toUriString();
     } catch (IllegalArgumentException invalidEncoding) {

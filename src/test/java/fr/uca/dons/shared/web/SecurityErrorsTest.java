@@ -41,13 +41,7 @@ class SecurityErrorsTest {
   void redirectsABrowserToTheLoginPageWithThePathOnlyWhenTheQueryIsNotValidlyEncoded()
       throws IOException {
     List<String> targets = new ArrayList<>();
-    SecurityErrors recording =
-        new SecurityErrors(
-            new Representations(new ContentNegotiationManager()),
-            target -> {
-              targets.add(target);
-              return URI.create("/login");
-            });
+    SecurityErrors recording = recordingIn(targets);
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/me");
     request.setQueryString("x=%zz");
     request.addHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
@@ -66,13 +60,7 @@ class SecurityErrorsTest {
   @Req("H-12")
   void redirectsABrowserFormPostToTheLoginPage() throws IOException {
     List<String> targets = new ArrayList<>();
-    SecurityErrors recording =
-        new SecurityErrors(
-            new Representations(new ContentNegotiationManager()),
-            target -> {
-              targets.add(target);
-              return URI.create("/login");
-            });
+    SecurityErrors recording = recordingIn(targets);
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/users/form");
     request.setQueryString("step=2");
     request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
@@ -85,7 +73,22 @@ class SecurityErrorsTest {
     assertThat(response.getHeader(HttpHeaders.LOCATION)).isEqualTo("/login");
     assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
     assertThat(response.getHeader(HttpHeaders.WWW_AUTHENTICATE)).isNull();
-    assertThat(targets).containsExactly("/users/form");
+    assertThat(targets).containsExactly("/users/form?step=2");
+  }
+
+  @Test
+  void keepsTheQueryOfAFormPostInTheLoginTarget() throws IOException {
+    List<String> targets = new ArrayList<>();
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/users/form");
+    request.setQueryString("city=Le%20Puy&zone=43");
+    request.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+    request.addHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
+
+    recordingIn(targets)
+        .commence(
+            request, new MockHttpServletResponse(), new BadCredentialsException("secret-detail"));
+
+    assertThat(targets).containsExactly("/users/form?city=Le%20Puy&zone=43");
   }
 
   @Test
@@ -99,5 +102,14 @@ class SecurityErrorsTest {
     assertThat(response.getStatus()).isEqualTo(403);
     assertThat(response.getErrorMessage()).isNull();
     assertThat(response.getHeaderNames()).doesNotContain(HttpHeaders.WWW_AUTHENTICATE);
+  }
+
+  private static SecurityErrors recordingIn(List<String> targets) {
+    return new SecurityErrors(
+        new Representations(new ContentNegotiationManager()),
+        target -> {
+          targets.add(target);
+          return URI.create("/login");
+        });
   }
 }

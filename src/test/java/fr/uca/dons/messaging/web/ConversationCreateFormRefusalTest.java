@@ -3,6 +3,7 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.AllowHeader;
+import fr.uca.dons.support.Browser;
 import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
@@ -15,6 +16,7 @@ import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
 import fr.uca.dons.support.TestUsers;
 import fr.uca.dons.support.Urls;
+import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -237,26 +239,45 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @Test
   @Req("H-12")
   void returns401ToAnAnonymousApiClientThatSendsTheForm() {
-    Http.Response refused = submitAnonymously(MediaType.APPLICATION_JSON_VALUE);
+    Http.Response refused =
+        submitAnonymously(formAboutListing(publish("Assiettes")), MediaType.APPLICATION_JSON_VALUE);
 
     Refusals.assertChallenged(refused, MediaType.APPLICATION_JSON_VALUE);
     assertThatNothingWasStarted(refused, donor);
   }
 
-  /** A redirect repeats no form POST, so the way back is the path without its query. */
+  /** A redirect repeats no form POST, so the way back is the page of the form. */
   @Test
   @Req("H-12")
   void leadsAnAnonymousBrowserThatSendsTheFormToTheLogin() {
-    Http.Response answer = submitAnonymously(BROWSER_ACCEPT);
+    String form = formAboutListing(publish("Assiettes"));
 
-    Refusals.assertLeadsToTheLogin(
-        answer, http.url(contract.path("login")), contract.path("conversation-create-form"));
+    Http.Response answer = submitAnonymously(form, BROWSER_ACCEPT);
+
+    Refusals.assertLeadsToTheLogin(answer, http.url(contract.path("login")), form);
     assertThat(ConversationForms.conversationsOf(http, contract, donor)).isEmpty();
   }
 
-  private Http.Response submitAnonymously(String accept) {
-    return ConversationForms.submitAnonymously(
-        http, contract, formAboutListing(publish("Assiettes")), accept);
+  @Test
+  @Req("H-12")
+  void returnsToTheFormWithItsSubjectAfterTheLogin() throws IOException {
+    String form = formAboutListing(publish("Assiettes"));
+    Http.Response answer = submitAnonymously(form, BROWSER_ACCEPT);
+
+    try (Browser browser = Browser.open(answer.header(HttpHeaders.LOCATION), "fr")) {
+      browser
+          .type("Identifiant", reader.account().username())
+          .type("Mot de passe", reader.account().password())
+          .press("Se connecter");
+
+      assertThat(browser.url()).endsWith(form);
+      assertThat(browser.heading()).isEqualTo("Commencer une conversation");
+      assertThat(browser.hasLink("Assiettes")).isTrue();
+    }
+  }
+
+  private Http.Response submitAnonymously(String form, String accept) {
+    return ConversationForms.submitAnonymously(http, contract, form, accept);
   }
 
   private void assertThatItIsRefused(
