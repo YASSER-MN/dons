@@ -9,7 +9,7 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
-import fr.uca.dons.support.TestSearches;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestUsers;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +44,8 @@ class NotificationsPagingTest extends FunctionalTest {
 
   private final PublishedListings published = new PublishedListings();
   private final List<String> listings = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
   private TestUsers.Registered owner;
-  private String search;
 
   @BeforeEach
   void registerOwner() {
@@ -54,16 +54,14 @@ class NotificationsPagingTest extends FunctionalTest {
 
   @AfterEach
   void deleteSearchAndListings() {
-    if (search != null) {
-      TestSearches.delete(http, owner.account(), search);
-    }
+    saved.deleteAll(http);
     published.deleteAll(http, TestUsers.CAMILLE);
   }
 
   @Test
   @Req("H-15")
   void followsNextAndPreviousLinks() {
-    search = TestSearches.create(http, contract, owner, NOTEBOOK_SEARCH);
+    saved.create(http, contract, owner, NOTEBOOK_SEARCH);
     for (int number = 1; number <= LISTINGS; number++) {
       listings.add(published.publish(http, contract, TestUsers.CAMILLE, notebook(number)));
     }
@@ -99,6 +97,25 @@ class NotificationsPagingTest extends FunctionalTest {
     assertThat(JsonPath.<Map<String, Object>>read(back.body(), "$._links"))
         .containsOnlyKeys("self", "next");
     assertThat(JsonPath.<String>read(back.body(), "$._links.next.href")).isEqualTo(next);
+  }
+
+  /** The second page holds the oldest notification alone, until its listing is deleted. */
+  @Test
+  @Req("H-15")
+  void linksNoPageThatHoldsOnlyTheNotificationOfADeletedListing() {
+    String path = publishOneMoreThanAPage();
+    Http.Response second = readAsHal(JsonPath.read(readAsHal(path).body(), "$._links.next.href"));
+    String prev = JsonPath.read(second.body(), "$._links.prev.href");
+    assertThat(listingsOf(second)).hasSize(1);
+    published.delete(http, TestUsers.CAMILLE, listingsOf(second).getFirst());
+
+    Http.Response back = readAsHal(prev);
+
+    assertThat(back.code()).isEqualTo(200);
+    assertThat(back.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(listingsOf(back)).hasSize(20);
+    assertThat(JsonPath.<Map<String, Object>>read(back.body(), "$._links"))
+        .containsOnlyKeys("self");
   }
 
   /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */
@@ -214,7 +231,7 @@ class NotificationsPagingTest extends FunctionalTest {
 
   /** The path of the collection of the owner, with one more notification than a page. */
   private String publishOneMoreThanAPage() {
-    search = TestSearches.create(http, contract, owner, NOTEBOOK_SEARCH);
+    saved.create(http, contract, owner, NOTEBOOK_SEARCH);
     for (int number = 1; number <= LISTINGS; number++) {
       published.publish(http, contract, TestUsers.CAMILLE, notebook(number));
     }
