@@ -9,7 +9,6 @@ import fr.uca.dons.shared.web.ConversationLinks;
 import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.shared.web.SearchLinks;
-import java.util.List;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -41,11 +40,7 @@ class UserModelAssembler {
             .toString();
     return new UserView(
         self,
-        ownerLinks(user, viewer).stream().map(Link::getHref).toList(),
-        isTheOwner(user, viewer) ? List.of(lotLinks.toTheLots(user.id()).getHref()) : List.of(),
-        isTheOwner(user, viewer)
-            ? List.of(conversationLinks.toTheConversations(user.id()).getHref())
-            : List.of(),
+        isTheOwner(user, viewer) ? ownerLinks(user) : null,
         user.displayName(),
         user.registeredAt());
   }
@@ -58,22 +53,16 @@ class UserModelAssembler {
     UserView view = toView(user, viewer);
     EntityModel<UserView> model =
         EntityModel.of(view, Link.of(view.self(), IanaLinkRelations.SELF));
-    return model.add(ownerLinks(user, viewer));
+    return view.ownerLinks() == null ? model : model.add(view.ownerLinks().all());
   }
 
-  /**
-   * Only the owner can follow the links to the favourites, the searches, the notifications, the
-   * lots and the conversations, so only the owner gets them.
-   */
-  private List<Link> ownerLinks(User user, CurrentUser viewer) {
-    return isTheOwner(user, viewer)
-        ? List.of(
-            favoriteLinks.toTheFavorites(user.id()),
-            searchLinks.toTheSearches(user.id()),
-            searchLinks.toTheNotifications(user.id()),
-            lotLinks.toTheLots(user.id()),
-            conversationLinks.toTheConversations(user.id()))
-        : List.of();
+  private OwnerLinks ownerLinks(User user) {
+    return new OwnerLinks(
+        favoriteLinks.toTheFavorites(user.id()),
+        searchLinks.toTheSearches(user.id()),
+        searchLinks.toTheNotifications(user.id()),
+        lotLinks.toTheLots(user.id()),
+        conversationLinks.toTheConversations(user.id()));
   }
 
   private static boolean isTheOwner(User user, CurrentUser viewer) {

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -415,6 +416,39 @@ class UserProfileTest extends FunctionalTest {
     assertThat(other.code()).isEqualTo(200);
     assertThat(other.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(other.body()).doesNotContain(conversations, "Mes conversations");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "favorites, Favoris",
+    "searches, Recherches enregistrées",
+    "notifications, Notifications"
+  })
+  void showsTheLinkInThePageOfTheOwner(String resource, String title) {
+    Http.Response page = profileAs(TestUsers.CAMILLE, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<a href=\""
+                + http.url(contract.path(resource, TestUsers.CAMILLE_ID))
+                + "\">"
+                + title
+                + "</a>");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void showsNoLinkInThePageToAnyoneButTheOwner(boolean asAnotherUser) {
+    Http.Response page =
+        asAnotherUser
+            ? profileAs(TestUsers.DOMINIQUE, BROWSER_ACCEPT)
+            : http.get(profile(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body()).doesNotContain("<a ");
   }
 
   @ParameterizedTest
