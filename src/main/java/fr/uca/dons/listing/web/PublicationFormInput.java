@@ -1,5 +1,6 @@
 package fr.uca.dons.listing.web;
 
+import fr.uca.dons.shared.web.MultiLineTexts;
 import jakarta.validation.constraints.Size;
 
 /** The fields of the form that publishes a listing. The keywords come as one text. */
@@ -11,10 +12,10 @@ record PublicationFormInput(
     @Size(max = KnownCode.MAX_LENGTH) String delivery,
     @Size(max = KeywordText.MAX_LENGTH) String keywords) {
 
-  /** The bounds of the title and the description count the stripped text, as the API does. */
+  /** The bounds of the title and the description count the normalised text, as the API does. */
   PublicationFormInput {
     title = title == null ? null : title.strip();
-    description = description == null ? null : description.strip();
+    description = MultiLineTexts.normalized(description);
   }
 
   PublicationInput toInput() {

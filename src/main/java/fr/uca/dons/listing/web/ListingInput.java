@@ -11,6 +11,7 @@ import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.listing.domain.ListingChanges;
 import fr.uca.dons.listing.domain.Zone;
 import fr.uca.dons.shared.web.MultiLineText;
+import fr.uca.dons.shared.web.MultiLineTexts;
 import fr.uca.dons.shared.web.SingleLineText;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -32,7 +33,7 @@ record ListingInput(
 
   ListingInput {
     title = title == null ? null : title.strip();
-    description = description == null ? null : description.strip();
+    description = MultiLineTexts.normalized(description);
   }
 
   static ListingInput of(Listing listing) {

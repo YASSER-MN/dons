@@ -1,6 +1,7 @@
 package fr.uca.dons.listing.web;
 
 import fr.uca.dons.listing.domain.Listing;
+import fr.uca.dons.shared.web.MultiLineTexts;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -17,10 +18,10 @@ record ListingFormInput(
     @Size(max = KeywordText.MAX_LENGTH) String keywords,
     Boolean given) {
 
-  /** The bounds of the title and the description count the stripped text, as the API does. */
+  /** The bounds of the title and the description count the normalised text, as the API does. */
   ListingFormInput {
     title = title == null ? null : title.strip();
-    description = description == null ? null : description.strip();
+    description = MultiLineTexts.normalized(description);
   }
 
   static ListingFormInput of(Listing listing) {

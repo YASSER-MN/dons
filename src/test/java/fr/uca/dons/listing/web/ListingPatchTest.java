@@ -162,6 +162,7 @@ class ListingPatchTest extends FunctionalTest {
   @Req("F-02")
   void acceptsTabAndLineBreaksInDescription() {
     String description = "Assise en hêtre.\tPliante.\r\nVernie en 2020.\nSans défaut.";
+    String stored = "Assise en hêtre.\tPliante.\nVernie en 2020.\nSans défaut.";
 
     Http.Response response =
         patch(
@@ -171,8 +172,22 @@ class ListingPatchTest extends FunctionalTest {
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(edited()));
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
-    assertThat(JsonPath.<String>read(response.body(), "$.description")).isEqualTo(description);
-    assertThat(JsonPath.<String>read(currentState(), "$.description")).isEqualTo(description);
+    assertThat(JsonPath.<String>read(response.body(), "$.description")).isEqualTo(stored);
+    assertThat(JsonPath.<String>read(currentState(), "$.description")).isEqualTo(stored);
+  }
+
+  @Test
+  @Req("F-02")
+  void storesOneLineFeedForEachBrowserLineBreak() {
+    Http.Response response =
+        patch(
+            "{\"description\": \"Assise refaite.\\r\\nVernie.\\r\\n\\r\\nSans défaut.\"}",
+            currentTag());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(edited()));
+    assertThat(JsonPath.<String>read(response.body(), "$.description"))
+        .isEqualTo("Assise refaite.\nVernie.\n\nSans défaut.");
   }
 
   @Test

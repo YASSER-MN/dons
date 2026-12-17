@@ -226,6 +226,22 @@ class ListingPublishTest extends FunctionalTest {
         MULTI_LINE_DESCRIPTION);
   }
 
+  @Test
+  @Req("F-02")
+  void storesOneLineFeedForEachBrowserLineBreak() {
+    Http.Response created =
+        publish(
+            with("description", "Quatre tiroirs.\r\nUn pied à recoller.\r\n\r\nÀ venir chercher."),
+            MediaType.APPLICATION_JSON_VALUE);
+
+    assertThat(created.code()).isEqualTo(201);
+    String location = published.add(created.header(HttpHeaders.LOCATION));
+    Http.Response read = http.get(location, HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
+    assertThat(read.code()).isEqualTo(200);
+    assertThat(JsonPath.<String>read(read.body(), "$.description"))
+        .isEqualTo("Quatre tiroirs.\nUn pied à recoller.\n\nÀ venir chercher.");
+  }
+
   static Stream<Arguments> serverMembers() {
     return Stream.of(
         arguments("id", MAPPER.getNodeFactory().textNode(TestListings.BICYCLE_ID)),

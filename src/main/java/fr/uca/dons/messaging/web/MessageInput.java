@@ -1,6 +1,7 @@
 package fr.uca.dons.messaging.web;
 
 import fr.uca.dons.shared.web.MultiLineText;
+import fr.uca.dons.shared.web.MultiLineTexts;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -9,6 +10,6 @@ record MessageInput(
     @NotBlank @Size(max = ConversationInput.TEXT_MAX_LENGTH) @MultiLineText String text) {
 
   MessageInput {
-    text = ConversationInput.normalized(text);
+    text = MultiLineTexts.normalized(text);
   }
 }

@@ -178,6 +178,46 @@ class ListingCreateFormTest extends FunctionalTest {
     assertThat(page.body()).contains("<h1>" + title + "</h1>", "<p>" + description + "</p>");
   }
 
+  /** HTML Standard, form submission: a browser sends CRLF, and {@code maxlength} counts LF. */
+  @Test
+  @Req("F-02")
+  void acceptsADescriptionOfTheMaximumLengthWithBrowserLineBreaks() {
+    String form = contract.path("listing-create-form");
+    String authCookie = camille();
+    TestUsers.OpenForm open = TestUsers.openForm(http, form, HttpHeaders.COOKIE, authCookie);
+    String firstLine = "d".repeat(1999);
+    String secondLine = "e".repeat(2000);
+
+    Http.Response answer =
+        post(
+            form,
+            authCookie + "; " + open.cookie(),
+            "_csrf",
+            open.token(),
+            "title",
+            "Deux lignes",
+            "description",
+            firstLine + "\r\n" + secondLine,
+            "condition",
+            "good",
+            "zone",
+            "15",
+            "delivery",
+            "hand",
+            "keywords",
+            "");
+
+    assertThat(answer.code()).isEqualTo(303);
+    String location = published.add(answer.header(HttpHeaders.LOCATION));
+    assertThat(location).isEqualTo(http.url(contract.path("listing", idOf(location))));
+    assertThat(answer.body()).isEmpty();
+
+    Http.Response page = http.get(location, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.body()).contains("<p>" + firstLine + "\n" + secondLine + "</p>");
+  }
+
   @Test
   @Req("H-03")
   void returns422WithTheFormItsValuesAndItsMessages() {

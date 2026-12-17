@@ -335,6 +335,22 @@ class ListingReplaceTest extends FunctionalTest {
 
   @Test
   @Req("F-02")
+  void storesOneLineFeedForEachBrowserLineBreak() {
+    Http.Response response =
+        put(
+            edited(),
+            with("description", "Assise refaite.\r\nVernie en 2020.\r\n\r\nSans défaut."),
+            HttpHeaders.IF_MATCH,
+            currentTag(edited()));
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.header(HttpHeaders.CONTENT_LOCATION)).isEqualTo(http.url(edited()));
+    assertThat(JsonPath.<String>read(response.body(), "$.description"))
+        .isEqualTo("Assise refaite.\nVernie en 2020.\n\nSans défaut.");
+  }
+
+  @Test
+  @Req("F-02")
   void acceptsAnEmptyKeywordList() {
     Http.Response response =
         put(edited(), withKeywords(), HttpHeaders.IF_MATCH, currentTag(edited()));
