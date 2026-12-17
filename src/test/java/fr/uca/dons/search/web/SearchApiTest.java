@@ -252,7 +252,7 @@ class SearchApiTest extends FunctionalTest {
         http.get(
             path,
             HttpHeaders.ACCEPT,
-            MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9",
+            API_ACCEPT,
             HttpHeaders.AUTHORIZATION,
             TestUsers.CAMILLE.basic());
 

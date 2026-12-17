@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -19,6 +20,10 @@ public abstract class FunctionalTest {
 
   public static final String BROWSER_ACCEPT =
       "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+  /** An API client that prefers the form templates and also takes a resource that has none. */
+  public static final String API_ACCEPT =
+      MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9";
 
   /** RFC 7396, section 4: the media type of a merge patch document. */
   public static final String MERGE_PATCH = "application/merge-patch+json";

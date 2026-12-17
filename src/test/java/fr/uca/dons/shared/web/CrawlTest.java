@@ -24,7 +24,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.Link;
-import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.UriTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -36,9 +35,6 @@ class CrawlTest extends FunctionalTest {
 
   /** More links than the fixtures hold: links that never repeat end the crawl. */
   private static final int MAX_LINKS = 1000;
-
-  private static final String API_ACCEPT =
-      MediaTypes.HAL_FORMS_JSON_VALUE + ", " + MediaTypes.HAL_JSON_VALUE + ";q=0.9";
 
   /** The target of an anchor, of a link element or of a form, as Mustache escapes it. */
   private static final Pattern HTML_TARGET = Pattern.compile("(?:href|action)=\"([^\"]*)\"");
@@ -74,8 +70,10 @@ class CrawlTest extends FunctionalTest {
     List<String> paths = paths(crawl);
 
     assertThat(crawl.failures()).as("links that lead nowhere").isEmpty();
-    assertThat(paths).allSatisfy(path -> assertThat(rowsOf(path)).as(path).isNotEmpty());
-    assertThat(paths(crawl.reached().stream()).stream().flatMap(path -> rowsOf(path).stream()))
+    assertThat(paths).allSatisfy(path -> assertThat(contract.rowsOf(path)).as(path).isNotEmpty());
+    assertThat(
+            paths(crawl.reached().stream()).stream()
+                .flatMap(path -> contract.rowsOf(path).stream()))
         .as("rows reached through followed links")
         .containsAll(contract.done().stream().map(Contract.Resource::name).toList());
   }
@@ -261,21 +259,12 @@ class CrawlTest extends FunctionalTest {
   private boolean isReadable(URI link) {
     return isOfTheApplication(link)
         && !contract.isNotNegotiated(link.getRawPath())
-        && rowsOf(link.getRawPath()).stream()
+        && contract.rowsOf(link.getRawPath()).stream()
             .anyMatch(name -> contract.resource(name).methods().contains(HttpMethod.GET));
   }
 
   private boolean isOfTheApplication(URI link) {
     return URI.create(http.url(contract.path("root"))).getAuthority().equals(link.getAuthority());
-  }
-
-  /** The rows whose template a path fits; a template with no variable wins over the others. */
-  private List<String> rowsOf(String path) {
-    List<Contract.Resource> fitting =
-        contract.all().stream().filter(row -> contract.fits(row, path)).toList();
-    List<Contract.Resource> exact =
-        fitting.stream().filter(row -> !Contract.pathPattern(row).contains("{")).toList();
-    return (exact.isEmpty() ? fitting : exact).stream().map(Contract.Resource::name).toList();
   }
 
   private static void assertOpaque(String path) {
