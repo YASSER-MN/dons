@@ -112,12 +112,17 @@ public final class TestUsers {
         headers.toArray(String[]::new));
   }
 
+  /** The username rule leaves 17 characters to the prefix. */
+  public static String newUsername(String prefix) {
+    return prefix + "-" + UUID.randomUUID().toString().substring(0, 12);
+  }
+
   /**
-   * Registers a new user whose name is the prefix and a random suffix, so that no other test reads
-   * the rows that this user owns. The prefix has at most 17 characters of the username rule.
+   * Registers a new user with a {@link #newUsername new username}, so that no other test reads the
+   * rows that this user owns.
    */
   public static Registered register(Http http, Contract contract, String prefix) {
-    String username = prefix + "-" + UUID.randomUUID().toString().substring(0, 12);
+    String username = newUsername(prefix);
     Http.Response created =
         http.send(
             HttpMethod.POST,
