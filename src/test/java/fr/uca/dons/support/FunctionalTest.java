@@ -1,11 +1,14 @@
 package fr.uca.dons.support;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 
 /** Base of the functional tests: the running application on a free port, test profile. */
@@ -33,5 +36,19 @@ public abstract class FunctionalTest {
 
   protected String contextPath() {
     return contextPath;
+  }
+
+  /**
+   * The headers, name and value pairs, with the HTTP Basic credentials of the owner of the row's
+   * example values in front when the request needs them.
+   */
+  protected String[] withOwnerCredentials(
+      Contract.Resource resource, boolean needed, String... headers) {
+    List<String> all = new ArrayList<>();
+    if (needed) {
+      all.addAll(List.of(HttpHeaders.AUTHORIZATION, contract.exampleOwner(resource).basic()));
+    }
+    all.addAll(List.of(headers));
+    return all.toArray(String[]::new);
   }
 }

@@ -701,19 +701,6 @@ class ContractConformanceTest extends FunctionalTest {
     return READS.contains(method) ? resource.publicRead() : resource.publicWrite();
   }
 
-  /**
-   * The headers, name and value pairs, with the HTTP Basic credentials of the owner of the row's
-   * example values in front when the request needs them.
-   */
-  private String[] withOwnerCredentials(Resource resource, boolean needed, String... headers) {
-    List<String> all = new ArrayList<>();
-    if (needed) {
-      all.addAll(List.of(HttpHeaders.AUTHORIZATION, contract.exampleOwner(resource).basic()));
-    }
-    all.addAll(List.of(headers));
-    return all.toArray(String[]::new);
-  }
-
   private List<Resource> readable() {
     return contract.done().stream()
         .filter(resource -> resource.methods().containsAll(READS))
