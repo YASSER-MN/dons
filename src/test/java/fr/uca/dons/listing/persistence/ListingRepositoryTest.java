@@ -77,7 +77,7 @@ class ListingRepositoryTest {
   }
 
   @Test
-  @Req({"F-02", "H-09"})
+  @Req({"F-02", "H-09", "T-03", "S-04"})
   void savesAnEditAndRaisesTheVersion() {
     Listing stored = listings.save(listing(null, null));
 
@@ -103,7 +103,7 @@ class ListingRepositoryTest {
   }
 
   @Test
-  @Req("H-09")
+  @Req({"H-09", "T-03", "S-04"})
   void refusesASaveWithAnOldVersion() {
     Listing stored = listings.save(listing(null, null));
     Listing edited = listings.save(stored.edit(CHANGES, EDITED_AT));
