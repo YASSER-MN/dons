@@ -55,7 +55,7 @@
 <ol>
 {{#page.listings}}
 <li>
-<h2><a href="{{self}}">{{title}}</a></h2>
+<h2><a rel="item" href="{{self}}">{{title}}</a></h2>
 <p>{{#t}}listing.zone.{{zone}}{{/t}}, {{#t}}listing.condition.{{condition}}{{/t}}</p>
 <p>{{#t}}listing.publishedOn{{/t}} <time datetime="{{publishedAt}}">{{#date}}{{publishedAt}}{{/date}}</time></p>
 {{#given}}

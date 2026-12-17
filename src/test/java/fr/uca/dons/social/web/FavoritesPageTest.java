@@ -11,6 +11,7 @@ import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,6 +20,8 @@ import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponentsBuilder;
 
 class FavoritesPageTest extends FunctionalTest {
+
+  private static final Pattern ITEM_LINK = Pattern.compile("<a rel=\"item\" href=\"([^\"]*)\">");
 
   @Test
   @Req({"F-10", "H-10"})
@@ -50,16 +53,35 @@ class FavoritesPageTest extends FunctionalTest {
                 + http.url(path)
                 + "\">")
         .containsSubsequence(
-            "<a href=\""
+            "<a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.PERCENT_ID))
                 + "\">Pull 100% laine</a>",
             "<time datetime=\"" + TestFavorites.NEWER_ADDED_AT + "\">2 avril 2026</time>",
-            "<a href=\""
+            "<a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.UNDERSCORE_AND_BACKSLASH_ID))
                 + "\">Pot de fleur</a>",
             "<time datetime=\"" + TestFavorites.OLDER_ADDED_AT + "\">1 avril 2026</time>")
         .doesNotContain(http.url(contract.path("listing", TestListings.DELETED_ID)))
         .doesNotContain("<form", "_csrf", "<script");
+  }
+
+  @Test
+  @Req("T-09")
+  void marksEachResultWithTheItemRelation() {
+    Http.Response response =
+        http.get(
+            contract.path("favorites", TestUsers.CAMILLE_ID),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.COOKIE,
+            camille());
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(ITEM_LINK.matcher(response.body()).results().map(link -> link.group(1)))
+        .containsExactly(
+            http.url(contract.path("listing", TestListings.PERCENT_ID)),
+            http.url(contract.path("listing", TestListings.UNDERSCORE_AND_BACKSLASH_ID)));
   }
 
   @Test

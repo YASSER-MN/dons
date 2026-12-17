@@ -29,12 +29,14 @@ import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.util.StringUtils;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 class ListingSearchTest extends FunctionalTest {
 
-  private static final Pattern ITEM_LINK = Pattern.compile("<h2><a href=\"([^\"]*)\">");
+  private static final Pattern ITEM_LINK =
+      Pattern.compile("<h2><a rel=\"item\" href=\"([^\"]*)\">");
   private static final Pattern CREATE_FORM_LINK =
       Pattern.compile("<a rel=\"create-form\"[^>]*>[^<]*</a>");
   private static final Pattern SAVE_FORM_LINK =
@@ -116,17 +118,17 @@ class ListingSearchTest extends FunctionalTest {
                 + http.url(listings())
                 + "\">")
         .containsSubsequence(
-            "<h2><a href=\""
+            "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.TIE_HIGHER_ID))
                 + "\">Table de jardin</a></h2>",
             "<p>Cantal (15), Bon état</p>",
             "<p>Publiée le <time datetime=\"2026-06-01T09:00:00Z\">1 juin 2026</time></p>",
-            "<h2><a href=\""
+            "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.TIE_LOWER_ID))
                 + "\">Chaise de jardin</a></h2>",
             "<p>Cantal (15), État correct</p>")
         .containsSubsequence(
-            "<h2><a href=\""
+            "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.LAMP_ID))
                 + "\">Lampe de bureau</a></h2>",
             "<p>Allier (03), Très bon état</p>",
@@ -160,10 +162,22 @@ class ListingSearchTest extends FunctionalTest {
         .contains("<option value=\"shipping\" selected>")
         .contains("<input id=\"keyword\" name=\"keyword\" value=\"jardin metal\">")
         .contains(
-            "<h2><a href=\""
+            "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.TIE_HIGHER_ID))
                 + "\">Table de jardin</a></h2>")
         .doesNotContain("Chaise de jardin", "_csrf");
+  }
+
+  @Test
+  @Req("T-09")
+  void marksEachResultWithTheItemRelation() {
+    Http.Response response = http.get(listings(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(items(response, BROWSER_ACCEPT))
+        .hasSize(StringUtils.countOccurrencesOf(response.body(), "<h2>"))
+        .contains(http.url(contract.path("listing", TestListings.TIE_HIGHER_ID)));
   }
 
   /** The fixture rows hold more live listings than one page, so a second page exists. */
