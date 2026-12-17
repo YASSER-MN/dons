@@ -143,14 +143,8 @@ public final class TestUsers {
 
   /** The name and value pair of the authentication cookie that a login answer sets. */
   public static String authCookie(Http.Response login) {
-    List<String> cookies =
-        login.headerValues(HttpHeaders.SET_COOKIE).stream()
-            .filter(cookie -> cookie.startsWith(Http.AUTH_COOKIE + "="))
-            .toList();
-    if (cookies.size() != 1) {
-      throw new AssertionError("Expected one authentication cookie, found " + cookies.size());
-    }
-    return cookies.get(0).substring(0, cookies.get(0).indexOf(';'));
+    String cookie = login.setCookie(Http.AUTH_COOKIE);
+    return cookie.substring(0, cookie.indexOf(';'));
   }
 
   /** A body of the type application/x-www-form-urlencoded from name and value pairs. */

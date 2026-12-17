@@ -66,7 +66,7 @@ class LoginTest extends FunctionalTest {
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(http.url(contract.path("root")));
     assertThat(answer.body()).isEmpty();
-    assertThat(authCookieHeader(answer))
+    assertThat(answer.setCookie(Http.AUTH_COOKIE))
         .matches(Http.AUTH_COOKIE + "=[^;]+; .*")
         .contains("; Max-Age=604800", "; Path=/", "; HttpOnly", "; SameSite=Lax");
   }
@@ -105,9 +105,9 @@ class LoginTest extends FunctionalTest {
 
     assertThat(behindTheProxy.code()).isEqualTo(303);
     assertThat(behindTheProxy.header(HttpHeaders.LOCATION)).isEqualTo("https://dons.example/");
-    assertThat(authCookieHeader(behindTheProxy)).contains("; Secure", "; HttpOnly");
+    assertThat(behindTheProxy.setCookie(Http.AUTH_COOKIE)).contains("; Secure", "; HttpOnly");
     assertThat(plain.code()).isEqualTo(303);
-    assertThat(authCookieHeader(plain)).doesNotContain("Secure");
+    assertThat(plain.setCookie(Http.AUTH_COOKIE)).doesNotContain("Secure");
   }
 
   @Test
@@ -463,15 +463,6 @@ class LoginTest extends FunctionalTest {
     headers.addAll(answer.headers());
     headers.remove(HttpHeaders.DATE);
     return headers;
-  }
-
-  private static String authCookieHeader(Http.Response answer) {
-    List<String> cookies =
-        answer.headerValues(HttpHeaders.SET_COOKIE).stream()
-            .filter(cookie -> cookie.startsWith(Http.AUTH_COOKIE + "="))
-            .toList();
-    assertThat(cookies).hasSize(1);
-    return cookies.get(0);
   }
 
   private String login() {

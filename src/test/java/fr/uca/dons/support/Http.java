@@ -50,6 +50,16 @@ public final class Http {
       return headers.getOrEmpty(name);
     }
 
+    /** The whole Set-Cookie value of a cookie that the response must set exactly once. */
+    public String setCookie(String name) {
+      List<String> cookies =
+          headerValues(HttpHeaders.SET_COOKIE).stream()
+              .filter(cookie -> cookie.startsWith(name + "="))
+              .toList();
+      assertThat(cookies).as("cookie %s", name).hasSize(1);
+      return cookies.get(0);
+    }
+
     public MediaType contentType() {
       return MediaType.parseMediaType(header(HttpHeaders.CONTENT_TYPE));
     }
