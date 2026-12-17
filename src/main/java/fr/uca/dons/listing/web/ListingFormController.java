@@ -73,14 +73,14 @@ class ListingFormController {
   ModelAndView submit(
       @PathVariable UUID id,
       ListingFormInput input,
-      // Read by Spring MVC: with it a value that does not convert binds null; without it, 422.
+      // Without it, a value that does not convert is refused with 422 before this method runs.
       BindingResult conversion,
       @RequestParam(name = "action", required = false) String action,
       @AuthenticationPrincipal CurrentUser user,
       Locale locale,
       HttpServletResponse response) {
-    // The version names the state that the form showed: without it the request is malformed.
-    if (input.version() == null) {
+    // The form sends a version and values of the right type: any other request is malformed.
+    if (conversion.hasErrors() || input.version() == null) {
       throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
     }
     FormActions.requireKnown(action);
