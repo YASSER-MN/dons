@@ -9,7 +9,6 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestApplication;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.Location;
@@ -26,18 +25,10 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
 class StartupTest {
 
-  private static final Map<String, String> PROD_VARIABLES =
-      Map.of(
-          "DONS_DB_URL",
-              "jdbc:h2:mem:dons-prod-check;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-          "DONS_DB_USER", "dons",
-          "DONS_DB_PASSWORD", "not-a-secret",
-          "DONS_AUTH_KEY", "not-a-secret-not-a-secret-not-a-secret");
-
   private static final String KEY_OF_31_CHARACTERS = "short-key-of-31-characters-0000";
 
   @Test
-  @Req({"T-01", "T-02"})
+  @Req({"T-01", "T-02", "L-02"})
   void startsTheDevProfileWithHealthUpWhenNoProfileIsGiven() {
     try (ConfigurableApplicationContext context = TestApplication.start()) {
       Http http = TestApplication.http(context);
@@ -60,7 +51,7 @@ class StartupTest {
 
       assertThat(context.getEnvironment().acceptsProfiles(Profiles.of("prod"))).isTrue();
       assertThat(context.getEnvironment().getProperty("spring.datasource.url"))
-          .isEqualTo(PROD_VARIABLES.get("DONS_DB_URL"));
+          .isEqualTo(TestApplication.PROD_VARIABLES.get("DONS_DB_URL"));
       assertThat(health.code()).isEqualTo(200);
       assertThat(health.body()).contains("\"status\":\"UP\"");
       assertThat(context.getBeansOfType(InMemoryUserDetailsManager.class)).isEmpty();
@@ -178,7 +169,7 @@ class StartupTest {
   private static String[] prodArguments(String missing) {
     return Stream.concat(
             Stream.of("--spring.profiles.active=prod"),
-            PROD_VARIABLES.entrySet().stream()
+            TestApplication.PROD_VARIABLES.entrySet().stream()
                 .filter(variable -> !variable.getKey().equals(missing))
                 .map(variable -> "--" + variable.getKey() + "=" + variable.getValue()))
         .toArray(String[]::new);

@@ -25,6 +25,8 @@
     <spotless.version>3.12.0</spotless.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <!-- The server image of the tests. The parent's postgresql.version is the JDBC driver. -->
+    <postgres.image.version>18</postgres.image.version>
     <!-- Empty by default. The JaCoCo agent sets it in the profile "quality". -->
     <argLine/>
   </properties>
@@ -176,6 +178,14 @@
           <excludedGroups>postgres</excludedGroups>
         </configuration>
       </plugin>
+      <plugin>
+        <!-- Runs the *IT classes after package, on the packaged JAR. The parent binds the goals integration-test and verify. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <excludedGroups>postgres</excludedGroups>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 
@@ -193,9 +203,19 @@
               <systemPropertyVariables>
                 <!-- Read only by the Spring profile test (application.yml), so that the dev and prod contexts of StartupTest keep their own databases.
                      Daemon mode: the container outlives the pools that the test contexts close. -->
-                <DONS_TEST_DB_URL>jdbc:tc:postgresql:18:///dons?TC_DAEMON=true</DONS_TEST_DB_URL>
+                <DONS_TEST_DB_URL>jdbc:tc:postgresql:${postgres.image.version}:///dons?TC_DAEMON=true</DONS_TEST_DB_URL>
                 <!-- Each cached test context keeps its pool, and PostgreSQL accepts 100 clients. -->
                 <spring.datasource.hikari.maximum-pool-size>2</spring.datasource.hikari.maximum-pool-size>
+              </systemPropertyVariables>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <configuration>
+              <excludedGroups combine.self="override"/>
+              <systemPropertyVariables>
+                <postgres.image.version>${postgres.image.version}</postgres.image.version>
               </systemPropertyVariables>
             </configuration>
           </plugin>

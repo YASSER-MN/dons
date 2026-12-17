@@ -2,6 +2,7 @@ package fr.uca.dons.support;
 
 import fr.uca.dons.DonsApplication;
 import java.io.IOException;
+import java.util.Map;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.test.context.TestComponent;
@@ -14,6 +15,15 @@ import org.springframework.core.type.classreading.MetadataReaderFactory;
  * start: profiles, startup failures, restarts.
  */
 public final class TestApplication {
+
+  /** The four variables that the profile prod requires, with a database in memory. */
+  public static final Map<String, String> PROD_VARIABLES =
+      Map.of(
+          "DONS_DB_URL",
+              "jdbc:h2:mem:dons-prod-check;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+          "DONS_DB_USER", "dons",
+          "DONS_DB_PASSWORD", "not-a-secret",
+          "DONS_AUTH_KEY", "not-a-secret-not-a-secret-not-a-secret");
 
   private TestApplication() {}
 
