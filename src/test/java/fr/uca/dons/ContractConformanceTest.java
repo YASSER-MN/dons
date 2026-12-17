@@ -35,8 +35,6 @@ class ContractConformanceTest extends FunctionalTest {
   private static final List<HttpMethod> PROBES =
       List.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE);
 
-  private static final List<HttpMethod> READS = List.of(HttpMethod.GET, HttpMethod.HEAD);
-
   /** A media type that no resource of the application offers. */
   private static final String NOT_OFFERED = "application/x-not-offered";
 
@@ -64,7 +62,7 @@ class ContractConformanceTest extends FunctionalTest {
     assertThat(readable()).isNotEmpty();
     for (Resource resource : readable()) {
       for (MediaType type : resource.media()) {
-        for (HttpMethod method : READS) {
+        for (HttpMethod method : Contract.READS) {
           Http.Response response =
               http.send(
                   method,
@@ -192,7 +190,7 @@ class ContractConformanceTest extends FunctionalTest {
             .toList();
     assertThat(authenticatedTemplates).isNotEmpty();
     for (Resource resource : authenticatedTemplates) {
-      for (HttpMethod method : READS) {
+      for (HttpMethod method : Contract.READS) {
         Http.Response response =
             http.send(
                 method,
@@ -231,7 +229,7 @@ class ContractConformanceTest extends FunctionalTest {
                     null,
                     withOwnerCredentials(
                         resource,
-                        !anonymousCanUse(resource, method),
+                        !resource.anonymousCanUse(method),
                         HttpHeaders.ACCEPT,
                         NOT_OFFERED))
                 : sendWithToken(
@@ -575,7 +573,7 @@ class ContractConformanceTest extends FunctionalTest {
     return new Contract("")
         .done().stream()
             .filter(resource -> resource.consumes().containsKey(HttpMethod.POST))
-            .filter(resource -> !postsForm(resource))
+            .filter(resource -> !resource.takesForm(HttpMethod.POST))
             .flatMap(resource ->
                 MALFORMED_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
   }
@@ -589,7 +587,7 @@ class ContractConformanceTest extends FunctionalTest {
         malformed.body(),
         withOwnerCredentials(
             resource,
-            !anonymousCanUse(resource, HttpMethod.POST),
+            !resource.anonymousCanUse(HttpMethod.POST),
             HttpHeaders.CONTENT_TYPE,
             resource.consumes().get(HttpMethod.POST).toString(),
             HttpHeaders.ACCEPT,
@@ -621,14 +619,9 @@ class ContractConformanceTest extends FunctionalTest {
   static Stream<Arguments> malformedFormBodies() {
     return new Contract("")
         .done().stream()
-            .filter(ContractConformanceTest::postsForm)
+            .filter(resource -> resource.takesForm(HttpMethod.POST))
             .flatMap(resource ->
                 MALFORMED_FORM_BODIES.stream().map(body -> Arguments.of(resource.name(), body)));
-  }
-
-  private static boolean postsForm(Resource resource) {
-    return MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(
-        resource.consumes().get(HttpMethod.POST));
   }
 
   private Http.Response sendMalformed(
@@ -693,17 +686,12 @@ class ContractConformanceTest extends FunctionalTest {
         contract.examplePath(resource),
         body,
         withOwnerCredentials(
-            resource, !anonymousCanUse(resource, method), all.toArray(String[]::new)));
-  }
-
-  /** GET and HEAD follow the read rule of the row, the other methods its write rule. */
-  private static boolean anonymousCanUse(Resource resource, HttpMethod method) {
-    return READS.contains(method) ? resource.publicRead() : resource.publicWrite();
+            resource, !resource.anonymousCanUse(method), all.toArray(String[]::new)));
   }
 
   private List<Resource> readable() {
     return contract.done().stream()
-        .filter(resource -> resource.methods().containsAll(READS))
+        .filter(resource -> resource.methods().containsAll(Contract.READS))
         .toList();
   }
 }

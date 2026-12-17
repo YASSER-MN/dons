@@ -352,6 +352,22 @@ class LotEditFormTest extends FunctionalTest {
     assertThat(readLot(lot).header(HttpHeaders.ETAG)).isEqualTo(tag);
   }
 
+  /** The donor of the listings creates an offer, which every user can read. */
+  @ParameterizedTest
+  @ValueSource(strings = {"add", "remove", "delete"})
+  @Req("H-12")
+  void returns403AndChangesNothingWhenAnotherUserSubmitsTheFormOfAnOffer(String action) {
+    String plates = publish("Assiettes");
+    String offer = created.create(http, contract, donor, plates);
+    String tag = readLot(offer).header(HttpHeaders.ETAG);
+
+    Http.Response refused = submitEveryField(taker, offer, action, plates, publish("Verres"));
+
+    Refusals.assertRefused(refused, BROWSER_ACCEPT, 403, "Interdit");
+    assertThat(refused.body()).doesNotContain("<form");
+    assertThat(readLot(offer).header(HttpHeaders.ETAG)).isEqualTo(tag);
+  }
+
   @Test
   @Req({"H-11", "H-12"})
   void returns404WhenTheReaderCannotReadTheLot() {

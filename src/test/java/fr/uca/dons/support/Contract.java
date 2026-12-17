@@ -23,6 +23,8 @@ import org.yaml.snakeyaml.Yaml;
  */
 public final class Contract {
 
+  public static final List<HttpMethod> READS = List.of(HttpMethod.GET, HttpMethod.HEAD);
+
   private static final Path FILE = Path.of("docs", "design", "resources.yaml");
 
   /** The file names its media, cache and tag sets once and refers to them in each row. */
@@ -37,8 +39,9 @@ public final class Contract {
   private static final String NO_BODY = "none";
 
   private static final String PUBLIC = "public";
+  private static final String OWNER = "owner";
   private static final String REQUIRED = "required";
-  private static final List<String> AUTHENTICATED_TEMPLATES = List.of("owner", "user");
+  private static final List<String> AUTHENTICATED_TEMPLATES = List.of(OWNER, "user");
 
   /**
    * One fixture value for each path variable of a row, that no test writes and that belongs to the
@@ -118,6 +121,7 @@ public final class Contract {
       String jsonTag,
       List<Integer> statuses,
       boolean publicRead,
+      boolean ownerRead,
       boolean publicWrite,
       boolean authenticatedTemplates,
       boolean preconditionsRequired,
@@ -133,6 +137,15 @@ public final class Contract {
     public boolean anonymousCanRead(MediaType type) {
       return publicRead
           && !(authenticatedTemplates && MediaTypes.HAL_FORMS_JSON.equalsTypeAndSubtype(type));
+    }
+
+    /** GET and HEAD follow the read rule of the row, the other methods its write rule. */
+    public boolean anonymousCanUse(HttpMethod method) {
+      return READS.contains(method) ? publicRead : publicWrite;
+    }
+
+    public boolean takesForm(HttpMethod method) {
+      return MediaType.APPLICATION_FORM_URLENCODED.equalsTypeAndSubtype(consumes.get(method));
     }
 
     /**
@@ -204,6 +217,7 @@ public final class Contract {
         etag.get("json"),
         (List<Integer>) row.get("statuses"),
         rules.get("read").equals(PUBLIC),
+        rules.get("read").equals(OWNER),
         rules.get("write").equals(PUBLIC),
         AUTHENTICATED_TEMPLATES.contains(row.getOrDefault("templates", "")),
         REQUIRED.equals(row.get("preconditions")),
@@ -305,6 +319,13 @@ public final class Contract {
   /** True when a request path, with no query, fits the URI template of a row. */
   public boolean fits(Resource resource, String requestPath) {
     return new UriTemplate(local(pathPattern(resource))).matches(requestPath);
+  }
+
+  /** The rows whose template a path fits; a template with no variable wins over the others. */
+  public List<String> rowsOf(String requestPath) {
+    List<Resource> fitting = resources.stream().filter(row -> fits(row, requestPath)).toList();
+    List<Resource> exact = fitting.stream().filter(row -> !pathPattern(row).contains("{")).toList();
+    return (exact.isEmpty() ? fitting : exact).stream().map(Resource::name).toList();
   }
 
   public boolean isExempt(String pattern) {

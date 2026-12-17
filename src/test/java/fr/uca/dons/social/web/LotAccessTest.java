@@ -151,6 +151,39 @@ class LotAccessTest extends FunctionalTest {
     assertThat(tagOfTheRequest()).isEqualTo(tag);
   }
 
+  /** Every user reads an offer, and only its creator changes it. */
+  @ParameterizedTest
+  @MethodSource("itemWritesInBothFormats")
+  @Req("H-12")
+  void returns403WhenAnotherUserWritesAnItemOfAnOffer(HttpMethod method, String accept) {
+    String item = contract.path("lot-item", TestLots.CAMILLE_OFFER_ID, TestListings.OLD_NEWEST_ID);
+    String tagBefore = tagOfTheOffer();
+
+    Http.Response refused = write(method, item, TestUsers.DOMINIQUE, accept);
+
+    Refusals.assertRefused(refused, accept, 403, "Interdit");
+    assertThat(tagOfTheOffer()).isEqualTo(tagBefore);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
+  @Req("H-12")
+  void returns403WhenAnotherUserDeletesAnOffer(String accept) {
+    String tag = tagOfTheOffer();
+
+    Http.Response refused =
+        write(
+            HttpMethod.DELETE,
+            contract.path("lot", TestLots.CAMILLE_OFFER_ID),
+            TestUsers.DOMINIQUE,
+            accept,
+            HttpHeaders.IF_MATCH,
+            tag);
+
+    Refusals.assertRefused(refused, accept, 403, "Interdit");
+    assertThat(tagOfTheOffer()).isEqualTo(tag);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   @Req({"H-11", "H-12"})
@@ -176,10 +209,17 @@ class LotAccessTest extends FunctionalTest {
   }
 
   private String tagOfTheRequest() {
-    Http.Response request =
-        read(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.DOMINIQUE, MediaTypes.HAL_JSON_VALUE);
-    assertThat(request.code()).isEqualTo(200);
-    return request.header(HttpHeaders.ETAG);
+    return tagOf(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.DOMINIQUE);
+  }
+
+  private String tagOfTheOffer() {
+    return tagOf(TestLots.CAMILLE_OFFER_ID, TestUsers.CAMILLE);
+  }
+
+  private String tagOf(String lotId, TestUsers.Account creator) {
+    Http.Response lot = read(lotId, creator, MediaTypes.HAL_JSON_VALUE);
+    assertThat(lot.code()).isEqualTo(200);
+    return lot.header(HttpHeaders.ETAG);
   }
 
   private Http.Response write(
