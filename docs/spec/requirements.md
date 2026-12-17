@@ -36,7 +36,7 @@ Status values: `planned`, `done`.
 | T-06 | The application works under a URL prefix with no code change. | done |
 | T-07 | The web interface is server-rendered HTML that works with no JavaScript. | done |
 | T-08 | Each resource has one URL. HTML and hypermedia JSON are two representations of that URL, selected by `Accept`. | done |
-| T-09 | A client that knows only the root URL and the link relations can reach every function. | planned |
+| T-09 | A client that knows only the root URL and the link relations can reach every function. | done |
 | T-10 | The interface exists in French (default) and in English, selected by `Accept-Language`. | done |
 
 ## HTTP
@@ -54,7 +54,7 @@ Status values: `planned`, `done`.
 | H-09 | A PUT, PATCH or DELETE on a resource with editable state needs `If-Match` or `If-Unmodified-Since`: 428 when both are missing, 412 when the validator is old. A set-membership resource (favourite, lot item) needs no precondition. | done |
 | H-10 | A response that depends on the user is `private`. A shared cache never stores it. | done |
 | H-11 | A deleted listing answers 410. An unknown URL answers 404. | done |
-| H-12 | A protected resource with no valid credentials answers 401 with `WWW-Authenticate` to an API client and 303 to the login page to a browser. A forbidden action on a visible resource answers 403. A private resource of another user answers 404. | planned |
+| H-12 | A protected resource with no valid credentials answers 401 with `WWW-Authenticate` to an API client and 303 to the login page to a browser. A forbidden action on a visible resource answers 403. A private resource of another user answers 404. | done |
 | H-13 | Errors for API clients use `application/problem+json`. Errors for browsers are HTML pages. | done |
 | H-14 | URLs are opaque identifiers. A segment that names a collection is a plural noun; the other fixed segments are nouns (`me`, `form`, `login`, `logout`). No verb, no file extension, no technology name, no state in the path. | done |
 | H-15 | A collection gives `next` and `prev` links. A client never computes a page URL. | done |
@@ -64,7 +64,7 @@ Status values: `planned`, `done`.
 | ID | Requirement | Status |
 |---|---|---|
 | S-01 | Passwords are stored as bcrypt hashes only. | done |
-| S-02 | Each state-changing request from a browser carries a CSRF token. | planned |
+| S-02 | Each state-changing request from a browser carries a CSRF token. | done |
 | S-03 | HTML templates escape all output. | done |
 | S-04 | SQL uses bound parameters only. | done |
 | S-05 | Each write checks the owner on the server: donor, participant or creator. | done |
@@ -81,6 +81,6 @@ Status values: `planned`, `done`.
 |---|---|---|
 | L-01 | `./mvnw verify` builds the application and runs all tests on JDK 21 or later. | planned |
 | L-02 | `./mvnw spring-boot:run` starts the application. | planned |
-| L-03 | Unit tests and functional tests exist for each resource. | planned |
+| L-03 | Unit tests and functional tests exist for each resource. | done |
 | L-04 | The archive holds the source, the `.git` folder and the PDF report. A build from the unzipped folder passes. | planned |
 | L-05 | The PDF report explains the architecture, the data model and the approach. For each resource type it gives the representations, the URL scheme and the methods. It names the author. | planned |
