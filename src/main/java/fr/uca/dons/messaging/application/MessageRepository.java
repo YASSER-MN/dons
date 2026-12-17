@@ -12,8 +12,17 @@ public interface MessageRepository {
    */
   void add(Message message);
 
+  /**
+   * Keeps every other caller of this method for the same conversation waiting until the transaction
+   * ends.
+   */
+  void lockConversation(UUID conversationId);
+
   /** Empty also when the message belongs to another conversation. */
   Optional<ListedMessage> find(UUID conversationId, UUID messageId);
+
+  /** True also when the message belongs to another conversation. */
+  boolean exists(UUID messageId);
 
   /** No cursor asks for the first page. */
   MessagePage list(UUID conversationId, MessageCursor cursor, int size);

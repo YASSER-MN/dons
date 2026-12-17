@@ -1,5 +1,8 @@
 <form method="post" action="{{action}}">
 <input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
+{{#messageId}}
+<input type="hidden" name="messageId" value="{{.}}">
+{{/messageId}}
 {{#hasErrors}}
 <ul role="alert">
 {{#errors}}

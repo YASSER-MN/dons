@@ -45,10 +45,15 @@ public record StartedConversation(
         path, HttpHeaders.ACCEPT, accept, HttpHeaders.AUTHORIZATION, taker.account().basic());
   }
 
-  public void assertThatOnlyTheFirstMessageExists(Http http, Contract contract) {
+  /** The texts of the first page of messages, the newest first. */
+  public List<String> texts(Http http, Contract contract) {
     Http.Response page = read(http, contract.path("messages", id), MediaTypes.HAL_JSON_VALUE);
-    assertThat(JsonPath.<List<String>>read(page.body(), "$._embedded.item[*].text"))
-        .containsExactly(FIRST_TEXT);
+    assertThat(page.code()).isEqualTo(200);
+    return JsonPath.read(page.body(), "$._embedded.item[*].text");
+  }
+
+  public void assertThatOnlyTheFirstMessageExists(Http http, Contract contract) {
+    assertThat(texts(http, contract)).containsExactly(FIRST_TEXT);
   }
 
   public void deleteTheListing(Http http) {

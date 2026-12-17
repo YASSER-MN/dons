@@ -54,7 +54,8 @@ class MessageCreateFormController {
       HttpServletResponse response) {
     ListedConversation listed =
         refusals.translateRead(() -> conversations.find(user, conversationId));
-    return page(HttpStatus.OK, formOf(listed, user, "", List.of()), locale, response);
+    MessageFormView view = formOf(listed, user, UUID.randomUUID(), "", List.of());
+    return page(HttpStatus.OK, view, locale, response);
   }
 
   /** The lookup comes before the validation: a 422 would tell a third user that the id exists. */
@@ -63,32 +64,43 @@ class MessageCreateFormController {
       produces = MediaType.TEXT_HTML_VALUE)
   ModelAndView submit(
       @PathVariable UUID conversationId,
+      MessageFormInput form,
+      // Without it, an id that is not a UUID is refused with 422 before this method runs.
+      BindingResult conversion,
       MessageInput input,
       @AuthenticationPrincipal CurrentUser user,
       Locale locale,
       HttpServletResponse response) {
     ListedConversation listed =
         refusals.translateRead(() -> conversations.find(user, conversationId));
+    UUID messageId = Objects.requireNonNullElseGet(form.messageId(), UUID::randomUUID);
     BindingResult binding = inputValidation.validate(input);
     if (binding.hasErrors()) {
       String text = Objects.requireNonNullElse(input.text(), "");
-      MessageFormView view = formOf(listed, user, text, brokenRules.messagesOf(binding, locale));
+      MessageFormView view =
+          formOf(listed, user, messageId, text, brokenRules.messagesOf(binding, locale));
       return page(HttpStatus.UNPROCESSABLE_CONTENT, view, locale, response);
     }
     ListedMessage sent =
-        refusals.translateRead(() -> conversations.send(user, conversationId, input.text()));
+        refusals.translateRead(
+            () -> conversations.sendOnce(user, conversationId, messageId, input.text()));
     SeeOther.write(MessageLinks.messageOf(conversationId, sent.message().id()), response);
     // No view: the redirect has no body.
     return null;
   }
 
   private static MessageFormView formOf(
-      ListedConversation listed, CurrentUser writer, String text, List<String> errors) {
+      ListedConversation listed,
+      CurrentUser writer,
+      UUID messageId,
+      String text,
+      List<String> errors) {
     UUID conversationId = listed.conversation().id();
     return new MessageFormView(
         MessageLinks.formOf(conversationId),
         ConversationFeatureLinks.conversationOf(conversationId),
         listed.nameOfTheOtherParticipant(writer.id()),
+        messageId.toString(),
         text,
         ConversationInput.TEXT_MAX_LENGTH,
         !errors.isEmpty(),

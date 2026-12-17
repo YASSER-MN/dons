@@ -51,6 +51,14 @@ class JdbcMessageRepository implements MessageRepository {
   }
 
   @Override
+  public void lockConversation(UUID conversationId) {
+    jdbc.sql("select id from conversations where id = :id for update")
+        .param("id", conversationId)
+        .query(UUID.class)
+        .single();
+  }
+
+  @Override
   public Optional<ListedMessage> find(UUID conversationId, UUID messageId) {
     return jdbc.sql(
             withAuthors("messages")
@@ -59,6 +67,14 @@ class JdbcMessageRepository implements MessageRepository {
         .param("conversationId", conversationId)
         .query((result, row) -> listed(result))
         .optional();
+  }
+
+  @Override
+  public boolean exists(UUID messageId) {
+    return jdbc.sql("select exists (select 1 from messages where id = :id)")
+        .param("id", messageId)
+        .query(Boolean.class)
+        .single();
   }
 
   @Override

@@ -6,6 +6,7 @@ record MessageFormView(
     String action,
     String conversation,
     String recipientName,
+    String messageId,
     String text,
     int textMaxLength,
     boolean hasErrors,

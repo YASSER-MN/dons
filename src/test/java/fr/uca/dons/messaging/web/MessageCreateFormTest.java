@@ -11,6 +11,8 @@ import fr.uca.dons.support.StartedConversation;
 import fr.uca.dons.support.TestUsers;
 import fr.uca.dons.support.Urls;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class MessageCreateFormTest extends FunctionalTest {
+
+  private static final Pattern MESSAGE_ID_FIELD =
+      Pattern.compile(
+          "<input type=\"hidden\" name=\"messageId\""
+              + " value=\"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\">");
 
   private StartedConversation conversation;
   private String form;
@@ -98,6 +105,27 @@ class MessageCreateFormTest extends FunctionalTest {
     assertThatItShowsTheError(answer, "Le message est obligatoire.", "");
   }
 
+  @Test
+  void keepsTheIdOfTheMessageWhenTheTextIsRefused() {
+    String messageId = messageIdOf(open(conversation.donor()));
+
+    Http.Response answer =
+        ConversationForms.submitReply(
+            http, contract, form, conversation.donor().account(), messageId, " ");
+
+    assertThatItShowsTheError(answer, "Le message est obligatoire.", "");
+    assertThat(messageIdOf(answer)).isEqualTo(messageId);
+  }
+
+  @Test
+  void givesEachOpenedFormItsOwnMessageId() {
+    String first = messageIdOf(open(conversation.donor()));
+
+    String second = messageIdOf(open(conversation.donor()));
+
+    assertThat(second).isNotEqualTo(first);
+  }
+
   private void assertThatItIsTheFormTo(TestUsers.Registered recipient, Http.Response page) {
     assertThatItIsAPage(page, 200);
     assertThatItHoldsTheForm(page, recipient, "");
@@ -143,6 +171,13 @@ class MessageCreateFormTest extends FunctionalTest {
     assertThat(TestUsers.CSRF_FIELD.matcher(page.body()).find())
         .as("the hidden CSRF field")
         .isTrue();
+    assertThat(messageIdOf(page)).isNotEmpty();
+  }
+
+  private static String messageIdOf(Http.Response page) {
+    Matcher field = MESSAGE_ID_FIELD.matcher(page.body());
+    assertThat(field.find()).as("the hidden field with the id of the message").isTrue();
+    return field.group(1);
   }
 
   private String messages() {

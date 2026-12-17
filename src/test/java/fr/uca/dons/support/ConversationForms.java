@@ -50,12 +50,39 @@ public final class ConversationForms {
       TestUsers.Account writer,
       String accept,
       String text) {
+    return submitFields(http, contract, form, writer, accept, TestUsers.fields("text", text));
+  }
+
+  /** Sends the form that answers a conversation, with the id that its hidden field holds. */
+  public static Http.Response submitReply(
+      Http http,
+      Contract contract,
+      String form,
+      TestUsers.Account writer,
+      String messageId,
+      String text) {
+    return submitFields(
+        http,
+        contract,
+        form,
+        writer,
+        FunctionalTest.BROWSER_ACCEPT,
+        TestUsers.fields("messageId", messageId, "text", text));
+  }
+
+  private static Http.Response submitFields(
+      Http http,
+      Contract contract,
+      String form,
+      TestUsers.Account writer,
+      String accept,
+      String fields) {
     String authCookie = TestUsers.authCookie(TestUsers.login(http, contract, writer));
     TestUsers.OpenForm open = TestUsers.openLoginForm(http, contract);
     return http.send(
         HttpMethod.POST,
         form,
-        TestUsers.fields("_csrf", open.token(), "text", text),
+        TestUsers.fields("_csrf", open.token()) + "&" + fields,
         HttpHeaders.CONTENT_TYPE,
         MediaType.APPLICATION_FORM_URLENCODED_VALUE,
         HttpHeaders.ACCEPT,

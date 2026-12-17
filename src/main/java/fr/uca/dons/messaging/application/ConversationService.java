@@ -131,10 +131,32 @@ public class ConversationService {
   @Transactional
   public ListedMessage send(CurrentUser author, UUID conversationId, String text) {
     find(author, conversationId);
-    Message message =
-        new Message(UUID.randomUUID(), conversationId, author.id(), text, clock.instant());
-    messages.add(message);
-    return messages.find(conversationId, message.id()).orElseThrow();
+    return store(UUID.randomUUID(), conversationId, author, text);
+  }
+
+  /**
+   * A browser can post one form twice, also at the same time: the second post gets the message of
+   * the first. The message id comes from the client, so it never gives access to the message of
+   * another author and never blocks a new text.
+   */
+  @Transactional
+  public ListedMessage sendOnce(
+      CurrentUser author, UUID conversationId, UUID messageId, String text) {
+    find(author, conversationId);
+    messages.lockConversation(conversationId);
+    return messages
+        .find(conversationId, messageId)
+        .filter(sent -> sent.message().authorId().equals(author.id()))
+        .filter(sent -> sent.message().text().equals(text))
+        .orElseGet(() -> {
+          UUID id = messages.exists(messageId) ? UUID.randomUUID() : messageId;
+          return store(id, conversationId, author, text);
+        });
+  }
+
+  private ListedMessage store(UUID id, UUID conversationId, CurrentUser author, String text) {
+    messages.add(new Message(id, conversationId, author.id(), text, clock.instant()));
+    return messages.find(conversationId, id).orElseThrow();
   }
 
   private Opening openingOf(
