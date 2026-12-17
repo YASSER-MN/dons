@@ -28,11 +28,11 @@ Status values: `planned`, `done`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| T-01 | The application is one executable JAR with an embedded web server. | planned |
-| T-02 | In the `dev` profile the database is embedded and in memory. `java -jar` with no argument starts this profile with demo data. | planned |
-| T-03 | In the `prod` profile the application uses a database server through environment variables. Startup fails when one is missing. | planned |
+| T-01 | The application is one executable JAR with an embedded web server. | done |
+| T-02 | In the `dev` profile the database is embedded and in memory. `java -jar` with no argument starts this profile with demo data. | done |
+| T-03 | In the `prod` profile the application uses a database server through environment variables. Startup fails when one is missing. | done |
 | T-04 | The application keeps no server-side session. Any instance can answer any request. | done |
-| T-05 | Behind a reverse proxy, links, redirects and cookies use the public scheme, host and port. Configuration alone enables this. | planned |
+| T-05 | Behind a reverse proxy, links, redirects and cookies use the public scheme, host and port. Configuration alone enables this. | done |
 | T-06 | The application works under a URL prefix with no code change. | done |
 | T-07 | The web interface is server-rendered HTML that works with no JavaScript. | done |
 | T-08 | Each resource has one URL. HTML and hypermedia JSON are two representations of that URL, selected by `Accept`. | done |
@@ -79,8 +79,8 @@ Status values: `planned`, `done`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| L-01 | `./mvnw verify` builds the application and runs all tests on JDK 21 or later. | planned |
-| L-02 | `./mvnw spring-boot:run` starts the application. | planned |
+| L-01 | `./mvnw verify` builds the application and runs all tests on JDK 21 or later. | done |
+| L-02 | `./mvnw spring-boot:run` starts the application. | done |
 | L-03 | Unit tests and functional tests exist for each resource. | done |
 | L-04 | The archive holds the source, the `.git` folder and the PDF report. A build from the unzipped folder passes. | planned |
 | L-05 | The PDF report explains the architecture, the data model and the approach. For each resource type it gives the representations, the URL scheme and the methods. It names the author. | planned |
