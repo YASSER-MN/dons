@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
@@ -7,8 +8,6 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +15,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * An error answer describes no representation of the failed handler: a cache or a client that kept
@@ -73,13 +71,8 @@ class FailedHandlerHeadersTest extends FunctionalTest {
     Http.Response response = http.get(refusing, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
     assertThat(response.code()).isEqualTo(303);
-    // The server writes the slash of the target percent-encoded.
     assertThat(response.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-                .queryParam("ref", URLEncoder.encode(refusing, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), refusing));
     for (String handlerHeader : REPRESENTATION_HEADERS) {
       assertThat(response.headerValues(handlerHeader)).as(handlerHeader).isEmpty();
     }

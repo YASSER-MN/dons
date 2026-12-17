@@ -33,10 +33,7 @@ class ListingGivenTest extends FunctionalTest {
          "condition": "very-good", "zone": "03", "delivery": "shipping", "keywords": [],
          "given": true}
         """),
-    PATCH(
-        HttpMethod.PATCH,
-        "application/merge-patch+json",
-        "{\"title\": \"Lampe, correctif refusé\"}");
+    PATCH(HttpMethod.PATCH, MERGE_PATCH, "{\"title\": \"Lampe, correctif refusé\"}");
 
     private final HttpMethod method;
     private final String contentType;

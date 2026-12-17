@@ -37,8 +37,7 @@ class UnsupportedMediaTypeTest extends FunctionalTest {
             MediaType.APPLICATION_JSON_VALUE);
 
     assertThat(response.code()).isEqualTo(415);
-    assertThat(response.headerValues(HttpHeaders.ACCEPT_PATCH))
-        .containsExactly(PutAndPatchController.MERGE_PATCH);
+    assertThat(response.headerValues(HttpHeaders.ACCEPT_PATCH)).containsExactly(MERGE_PATCH);
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(response.headerValues(HttpHeaders.CONTENT_LANGUAGE)).containsExactly("fr");
     if (BROWSER_ACCEPT.equals(accept)) {

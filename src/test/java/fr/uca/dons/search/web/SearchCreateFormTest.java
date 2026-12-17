@@ -7,12 +7,8 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
-import fr.uca.dons.support.TestSearches;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestUsers;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,15 +27,11 @@ class SearchCreateFormTest extends FunctionalTest {
 
   private static final Pattern FORM = Pattern.compile("<form .*?</form>", Pattern.DOTALL);
 
-  /** A search that a test saved through the form, deleted after the test by its owner. */
-  private record Saved(TestUsers.Account owner, String location) {}
-
-  private final List<Saved> saved = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
   void deleteSavedSearches() {
-    saved.forEach(search ->
-        TestSearches.delete(http, search.owner(), URI.create(search.location()).getPath()));
+    saved.deleteAll(http);
   }
 
   @Test
@@ -193,7 +185,7 @@ class SearchCreateFormTest extends FunctionalTest {
             "true");
 
     assertThat(answer.code()).isEqualTo(303);
-    saved.add(new Saved(owner.account(), answer.header(HttpHeaders.LOCATION)));
+    saved.add(answer.header(HttpHeaders.LOCATION), owner.account());
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
 
@@ -285,7 +277,7 @@ class SearchCreateFormTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.headerValues(HttpHeaders.LOCATION)).hasSize(1);
-    saved.add(new Saved(owner.account(), answer.header(HttpHeaders.LOCATION)));
+    saved.add(answer.header(HttpHeaders.LOCATION), owner.account());
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
     assertThat(textsOf(owner)).containsExactly("a".repeat(100));
@@ -371,7 +363,8 @@ class SearchCreateFormTest extends FunctionalTest {
     Http.Response answer = post(form, open.cookie(), "_csrf", open.token(), "text", "Buffet");
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(Refusals.loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -488,14 +481,6 @@ class SearchCreateFormTest extends FunctionalTest {
         BROWSER_ACCEPT,
         HttpHeaders.COOKIE,
         cookies);
-  }
-
-  // The server writes the slash of the target percent-encoded.
-  private String loginWithRef(String target) {
-    return UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-        .queryParam("ref", URLEncoder.encode(target, StandardCharsets.UTF_8))
-        .build(true)
-        .toUriString();
   }
 
   private String camille() {

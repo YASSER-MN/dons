@@ -1,6 +1,7 @@
 package fr.uca.dons.search.web;
 
 import static fr.uca.dons.support.Refusals.assertRefused;
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static fr.uca.dons.support.TestSearches.CAMILLE_SEARCH_ID;
 import static fr.uca.dons.support.TestSearches.DOMINIQUE_SEARCH_ID;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,17 +9,15 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.AllowHeader;
+import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -30,29 +29,14 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class SearchApiTest extends FunctionalTest {
 
-  /** RFC 9110, section 8.8.3: a strong entity tag is a quoted string with no `W/` prefix. */
-  private static final Pattern STRONG_TAG = Pattern.compile("\"[^\"]+\"");
-
-  /** RFC 7396, section 4: the media type of a merge patch document. */
-  private static final String MERGE_PATCH = "application/merge-patch+json";
-
-  private static final String LAMP_SEARCH =
-      """
-      {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": %s}
-      """;
-
-  /** A search that a test created, deleted after the test by its owner. */
-  private record Created(TestUsers.Account owner, String path) {}
-
-  private final List<Created> created = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
-  void deleteCreatedSearches() {
-    created.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+  void deleteSavedSearches() {
+    saved.deleteAll(http);
   }
 
   /**
@@ -64,7 +48,7 @@ class SearchApiTest extends FunctionalTest {
   @Req("F-08")
   void changesNotifyWhenPatched(boolean notifies) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "patcher");
-    String path = createSearch(owner, LAMP_SEARCH.formatted(!notifies));
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(!notifies));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response patched =
@@ -93,7 +77,7 @@ class SearchApiTest extends FunctionalTest {
     assertThat(JsonPath.<List<String>>read(patched.body(), "$.keywords"))
         .containsExactly("lampe", "bureau");
     String tag = patched.header(HttpHeaders.ETAG);
-    assertThat(tag).matches(STRONG_TAG).isNotEqualTo(tagBefore);
+    assertThat(tag).matches(EntityTags.STRONG).isNotEqualTo(tagBefore);
     Http.Response after = read(owner, path);
     assertThat(after.header(HttpHeaders.ETAG)).isEqualTo(tag);
     assertThat(JsonPath.<Boolean>read(after.body(), "$.notify")).isEqualTo(notifies);
@@ -107,7 +91,7 @@ class SearchApiTest extends FunctionalTest {
   @ValueSource(strings = {"Lampe", "  Lampe  "})
   void acceptsReadRepresentationAsPatch(String text) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "sendback");
-    String path = createSearch(owner, LAMP_SEARCH.formatted(true));
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     Http.Response before = read(owner, path);
     String tagBefore = before.header(HttpHeaders.ETAG);
     String patch = before.body().replace("\"Lampe\"", "\"" + text + "\"");
@@ -141,7 +125,7 @@ class SearchApiTest extends FunctionalTest {
   @Test
   void returns204WhenDeleted() {
     TestUsers.Registered owner = TestUsers.register(http, contract, "deleter");
-    String path = TestSearches.create(http, contract, owner, LAMP_SEARCH.formatted(true));
+    String path = TestSearches.create(http, contract, owner, TestSearches.lampSearch(true));
     String tag = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response deleted = delete(owner, path, tag, MediaType.APPLICATION_JSON_VALUE);
@@ -163,7 +147,7 @@ class SearchApiTest extends FunctionalTest {
   @Req({"H-01", "H-11"})
   void returns404WhenDeletedSearchIsDeletedAgain(String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "deletetwice");
-    String path = TestSearches.create(http, contract, owner, LAMP_SEARCH.formatted(true));
+    String path = TestSearches.create(http, contract, owner, TestSearches.lampSearch(true));
     String tag = read(owner, path).header(HttpHeaders.ETAG);
     assertThat(delete(owner, path, tag, MediaType.APPLICATION_JSON_VALUE).code()).isEqualTo(204);
 
@@ -204,12 +188,6 @@ class SearchApiTest extends FunctionalTest {
         owner.account().basic());
   }
 
-  private String createSearch(TestUsers.Registered owner, String body) {
-    String path = TestSearches.create(http, contract, owner, body);
-    created.add(new Created(owner.account(), path));
-    return path;
-  }
-
   private Http.Response read(TestUsers.Registered owner, String path) {
     return http.get(
         path,
@@ -237,7 +215,7 @@ class SearchApiTest extends FunctionalTest {
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("private, no-cache");
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(response.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(response.header(HttpHeaders.ETAG)).matches(EntityTags.STRONG);
     assertThat(response.headerValues(HttpHeaders.LINK))
         .singleElement()
         .satisfies(link ->
@@ -282,14 +260,14 @@ class SearchApiTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
     assertThat(response.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("private, no-cache");
-    assertThat(response.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(response.header(HttpHeaders.ETAG)).matches(EntityTags.STRONG);
     assertThat(JsonPath.<Boolean>read(response.body(), "$.notify")).isTrue();
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
         .containsOnlyKeys("default", "delete");
     assertThat(JsonPath.<String>read(response.body(), "$._templates.default.method"))
         .isEqualTo("PATCH");
     assertThat(JsonPath.<String>read(response.body(), "$._templates.default.contentType"))
-        .isEqualTo("application/merge-patch+json");
+        .isEqualTo(MERGE_PATCH);
     assertThat(
             JsonPath.<List<String>>read(response.body(), "$._templates.default.properties[*].name"))
         .containsExactly("notify");
@@ -403,11 +381,7 @@ class SearchApiTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-                .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), path));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.body()).isEmpty();

@@ -38,6 +38,13 @@ public final class TestSearches {
 
   private TestSearches() {}
 
+  public static String lampSearch(boolean notifies) {
+    return """
+    {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": %s}
+    """
+        .formatted(notifies);
+  }
+
   /** Saves the JSON body as a search of the owner and returns the path of the new search. */
   public static String create(
       Http http, Contract contract, TestUsers.Registered owner, String body) {
@@ -58,11 +65,11 @@ public final class TestSearches {
     return URI.create(created.header(HttpHeaders.LOCATION)).getPath();
   }
 
-  /** Deletes the search at this path with its current tag, as its owner. */
-  public static void delete(Http http, TestUsers.Account owner, String path) {
+  /** Deletes the search with this path or URL with its current tag, as its owner. */
+  public static void delete(Http http, TestUsers.Account owner, String location) {
     Http.Response read =
         http.get(
-            path,
+            location,
             HttpHeaders.ACCEPT,
             MediaTypes.HAL_JSON_VALUE,
             HttpHeaders.AUTHORIZATION,
@@ -70,14 +77,14 @@ public final class TestSearches {
     Http.Response deleted =
         http.send(
             HttpMethod.DELETE,
-            path,
+            location,
             null,
             HttpHeaders.IF_MATCH,
             read.header(HttpHeaders.ETAG),
             HttpHeaders.AUTHORIZATION,
             owner.basic());
     if (deleted.code() != 204) {
-      throw new AssertionError("The delete of " + path + " gave " + deleted.code());
+      throw new AssertionError("The delete of " + location + " gave " + deleted.code());
     }
   }
 }

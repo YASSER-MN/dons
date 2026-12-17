@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -114,9 +115,10 @@ class LotsPagingTest extends FunctionalTest {
   }
 
   /** Each token is one that the application wrote, so only their pair is refused. */
-  @Test
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   @Req({"H-13", "H-15"})
-  void returns400WhenQueryHasBothCursors() {
+  void returns400WhenQueryHasBothCursors(String accept) {
     String next =
         JsonPath.read(readAsHal(contract.path("lots", owner.id())).body(), "$._links.next.href");
     String token =
@@ -127,11 +129,7 @@ class LotsPagingTest extends FunctionalTest {
             .queryParam("before", token)
             .toUriString();
 
-    assertRefused(
-        read(path, MediaType.APPLICATION_JSON_VALUE),
-        MediaType.APPLICATION_JSON_VALUE,
-        400,
-        "Requête incorrecte");
+    assertRefused(read(path, accept), accept, 400, "Requête incorrecte");
   }
 
   private static List<String> selves(Http.Response page) {

@@ -1,5 +1,6 @@
 package fr.uca.dons.identity.web;
 
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
@@ -7,8 +8,6 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -45,7 +44,7 @@ class MeTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(loginWithRefMe(http.url(contract.path("login"))));
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), me()));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -146,7 +145,7 @@ class MeTest extends FunctionalTest {
         .isEqualTo(publicUrl(contract.path("user", TestUsers.CAMILLE_ID)));
     assertThat(browser.code()).isEqualTo(303);
     assertThat(browser.header(HttpHeaders.LOCATION))
-        .isEqualTo(loginWithRefMe(publicUrl(contract.path("login"))));
+        .isEqualTo(loginWithRef(publicUrl(contract.path("login")), me()));
   }
 
   private static String publicUrl(String path) {
@@ -154,14 +153,6 @@ class MeTest extends FunctionalTest {
         .scheme("https")
         .host("dons.example")
         .path(path)
-        .toUriString();
-  }
-
-  // The server writes the slash of the target percent-encoded.
-  private String loginWithRefMe(String loginUrl) {
-    return UriComponentsBuilder.fromUriString(loginUrl)
-        .queryParam("ref", URLEncoder.encode(me(), StandardCharsets.UTF_8))
-        .build(true)
         .toUriString();
   }
 

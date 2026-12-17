@@ -3,10 +3,10 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
@@ -103,7 +103,7 @@ class ConversationCreateFormTest extends FunctionalTest {
     assertThat(location).isEqualTo(http.url(contract.path("conversation", id)));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).containsExactly(location);
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).containsExactly(location);
     assertThat(textsOf(location)).containsExactly("Bonjour,\nest-ce disponible ?");
   }
 
@@ -146,7 +146,7 @@ class ConversationCreateFormTest extends FunctionalTest {
         formAboutListing(plates),
         "Est-ce &lt;encore&gt; disponible ?");
     assertThat(answer.body()).doesNotContain("Voir la conversation");
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).isEmpty();
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).isEmpty();
   }
 
   @Test
@@ -178,7 +178,7 @@ class ConversationCreateFormTest extends FunctionalTest {
             TestConversations.bodyAboutLot(Urls.lastSegment(request), "Je passe ?"));
 
     Http.Response answer =
-        ConversationForms.open(http, formAboutLot(request), donor.account(), BROWSER_ACCEPT);
+        MessagingRequests.open(http, formAboutLot(request), donor.account(), BROWSER_ACCEPT);
 
     assertThatItLeadsTo(existing, answer);
   }
@@ -198,7 +198,7 @@ class ConversationCreateFormTest extends FunctionalTest {
         formAboutListing(plates),
         "Une &lt;autre&gt; question");
     assertThat(answer.body()).contains("<a href=\"" + existing + "\">Voir la conversation</a>");
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).containsExactly(existing);
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).containsExactly(existing);
   }
 
   @Test
@@ -209,7 +209,7 @@ class ConversationCreateFormTest extends FunctionalTest {
     Http.Response answer = submit(form, " \n ");
 
     assertThatItShowsTheError(answer, 422, "Le message est obligatoire.", form, "");
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).isEmpty();
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).isEmpty();
   }
 
   @Test
@@ -225,7 +225,7 @@ class ConversationCreateFormTest extends FunctionalTest {
         "Le message compte au plus 4000 caractères.",
         form,
         "&lt;b&gt;" + "m".repeat(3998));
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).isEmpty();
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).isEmpty();
   }
 
   private void assertThatItIsAForm(Http.Response page, String form) {
@@ -264,7 +264,7 @@ class ConversationCreateFormTest extends FunctionalTest {
   private void assertThatItHoldsTheForm(Http.Response page, String form, String text) {
     assertThat(page.body())
         .contains(
-            "<form method=\"post\" action=\"" + ConversationForms.hrefOf(http, form) + "\">",
+            "<form method=\"post\" action=\"" + MessagingRequests.hrefOf(http, form) + "\">",
             "<label for=\"text\">Votre message</label>\n"
                 + "<textarea id=\"text\" name=\"text\" maxlength=\"4000\" required>"
                 + text
@@ -280,11 +280,11 @@ class ConversationCreateFormTest extends FunctionalTest {
   }
 
   private String formAboutListing(String listing) {
-    return ConversationForms.formAbout(contract, "listing", Urls.lastSegment(listing));
+    return MessagingRequests.formAbout(contract, "listing", Urls.lastSegment(listing));
   }
 
   private String formAboutLot(String lot) {
-    return ConversationForms.formAbout(contract, "lot", Urls.lastSegment(lot));
+    return MessagingRequests.formAbout(contract, "lot", Urls.lastSegment(lot));
   }
 
   private String publish(String title) {
@@ -311,10 +311,10 @@ class ConversationCreateFormTest extends FunctionalTest {
   }
 
   private Http.Response open(String form) {
-    return ConversationForms.open(http, form, reader.account(), BROWSER_ACCEPT);
+    return MessagingRequests.open(http, form, reader.account(), BROWSER_ACCEPT);
   }
 
   private Http.Response submit(String form, String text) {
-    return ConversationForms.submit(http, contract, form, reader.account(), BROWSER_ACCEPT, text);
+    return MessagingRequests.submit(http, contract, form, reader.account(), BROWSER_ACCEPT, text);
   }
 }

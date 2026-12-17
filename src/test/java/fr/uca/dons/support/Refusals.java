@@ -51,14 +51,20 @@ public final class Refusals {
   /** The 303 of an anonymous browser to the login page, which leads back to the path. */
   public static void assertLeadsToTheLogin(Http.Response answer, String loginUrl, String path) {
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(loginUrl)
-                .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(loginUrl, path));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.body()).isEmpty();
+  }
+
+  /**
+   * The URL of the login page that leads back to the path after the login. The server writes the
+   * slash of the path percent-encoded.
+   */
+  public static String loginWithRef(String loginUrl, String path) {
+    return UriComponentsBuilder.fromUriString(loginUrl)
+        .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
+        .build(true)
+        .toUriString();
   }
 
   public static void assertRefused(Http.Response refused, String accept, int status, String title) {

@@ -5,8 +5,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import fr.uca.dons.shared.web.Choice;
 import fr.uca.dons.shared.web.GoldenPages;
 import fr.uca.dons.support.Contract;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestLots;
 import java.time.Instant;
@@ -38,7 +38,7 @@ class ListingGoldenTest extends FunctionalTest {
           .build()
           .toUriString();
   private static final String CONVERSATION_FORM =
-      ConversationForms.formAbout(PATHS, "listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
+      MessagingRequests.formAbout(PATHS, "listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
   private static final String OFFER = PATHS.path("lot", TestLots.CAMILLE_OFFER_ID);
 
   /** Characters that the page must escape. */

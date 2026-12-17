@@ -474,7 +474,7 @@ class ListingReplaceTest extends FunctionalTest {
             edited(),
             withTitle("Chaise pliante, envoyée en patch"),
             HttpHeaders.CONTENT_TYPE,
-            "application/merge-patch+json",
+            MERGE_PATCH,
             HttpHeaders.ACCEPT,
             accept,
             HttpHeaders.IF_MATCH,

@@ -3,9 +3,9 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.StartedConversation;
 import fr.uca.dons.support.TestUsers;
@@ -110,7 +110,7 @@ class MessageCreateFormTest extends FunctionalTest {
     String messageId = messageIdOf(open(conversation.donor()));
 
     Http.Response answer =
-        ConversationForms.submitReply(
+        MessagingRequests.submitReply(
             http, contract, form, conversation.donor().account(), messageId, " ");
 
     assertThatItShowsTheError(answer, "Le message est obligatoire.", "");
@@ -189,12 +189,12 @@ class MessageCreateFormTest extends FunctionalTest {
   }
 
   private Http.Response open(TestUsers.Registered reader) {
-    return ConversationForms.open(http, form, reader.account(), BROWSER_ACCEPT);
+    return MessagingRequests.open(http, form, reader.account(), BROWSER_ACCEPT);
   }
 
   /** The donor answers the first message, which the taker wrote. */
   private Http.Response submit(String text) {
-    return ConversationForms.submit(
+    return MessagingRequests.submit(
         http, contract, form, conversation.donor().account(), BROWSER_ACCEPT, text);
   }
 }

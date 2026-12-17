@@ -1,6 +1,7 @@
 package fr.uca.dons.social.web;
 
 import static fr.uca.dons.support.Refusals.assertRefused;
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.FunctionalTest;
@@ -9,15 +10,12 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestFavorites;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class FavoritesPageTest extends FunctionalTest {
 
@@ -133,11 +131,7 @@ class FavoritesPageTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-                .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), path));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.body()).isEmpty();

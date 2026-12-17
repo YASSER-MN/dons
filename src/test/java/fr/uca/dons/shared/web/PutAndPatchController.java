@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import fr.uca.dons.support.FunctionalTest;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,15 +15,12 @@ public class PutAndPatchController {
 
   static final String PATH = "/put-and-patch";
 
-  /** RFC 7396, section 4. */
-  static final String MERGE_PATCH = "application/merge-patch+json";
-
   @PutMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
   ResponseEntity<Void> replace() {
     return ResponseEntity.noContent().build();
   }
 
-  @PatchMapping(path = PATH, consumes = MERGE_PATCH)
+  @PatchMapping(path = PATH, consumes = FunctionalTest.MERGE_PATCH)
   ResponseEntity<Void> patch() {
     return ResponseEntity.noContent().build();
   }

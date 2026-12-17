@@ -2,9 +2,9 @@ package fr.uca.dons.listing.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -238,8 +238,8 @@ class ListingPageTest extends FunctionalTest {
     assertThat(page.body())
         .containsOnlyOnce(
             "<p><a href=\""
-                + ConversationForms.hrefOf(
-                    http, ConversationForms.formAbout(contract, "listing", TestListings.BICYCLE_ID))
+                + MessagingRequests.hrefOf(
+                    http, MessagingRequests.formAbout(contract, "listing", TestListings.BICYCLE_ID))
                 + "\">Commencer une conversation</a></p>");
   }
 

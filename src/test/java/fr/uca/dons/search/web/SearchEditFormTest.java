@@ -5,13 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
@@ -23,7 +21,6 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class SearchEditFormTest extends FunctionalTest {
 
@@ -32,12 +29,11 @@ class SearchEditFormTest extends FunctionalTest {
   /** A search that a test saved for its own user: its item path and the path of its edit form. */
   private record Owned(TestUsers.Registered owner, String path, String form) {}
 
-  private final List<Owned> created = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
 
-  /** A test that deleted its search removes it from the list, so only the others are deleted. */
   @AfterEach
-  void deleteCreatedSearches() {
-    created.forEach(search -> TestSearches.delete(http, search.owner().account(), search.path()));
+  void deleteSavedSearches() {
+    saved.deleteAll(http);
   }
 
   @Test
@@ -188,7 +184,7 @@ class SearchEditFormTest extends FunctionalTest {
             HttpHeaders.AUTHORIZATION,
             search.owner().account().basic());
     assertThat(gone.code()).isEqualTo(404);
-    created.remove(search);
+    saved.forget(search.path());
   }
 
   @Test
@@ -502,7 +498,8 @@ class SearchEditFormTest extends FunctionalTest {
     Http.Response answer = anonymous(HttpMethod.valueOf(method), form, BROWSER_ACCEPT);
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(Refusals.loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -531,12 +528,10 @@ class SearchEditFormTest extends FunctionalTest {
   private Owned save(String prefix, boolean notifies) {
     TestUsers.Registered owner = TestUsers.register(http, contract, prefix);
     String path =
-        TestSearches.create(
+        saved.create(
             http, contract, owner, "{\"text\":\"Armoire\",\"notify\":%s}".formatted(notifies));
     String searchId = path.substring(path.lastIndexOf('/') + 1);
-    Owned search = new Owned(owner, path, contract.path("search-edit-form", owner.id(), searchId));
-    created.add(search);
-    return search;
+    return new Owned(owner, path, contract.path("search-edit-form", owner.id(), searchId));
   }
 
   /** The search through the API, as its owner. */
@@ -602,13 +597,5 @@ class SearchEditFormTest extends FunctionalTest {
 
   private String camilleForm() {
     return contract.path("search-edit-form", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID);
-  }
-
-  // The server writes the slash of the target percent-encoded.
-  private String loginWithRef(String target) {
-    return UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-        .queryParam("ref", URLEncoder.encode(target, StandardCharsets.UTF_8))
-        .build(true)
-        .toUriString();
   }
 }

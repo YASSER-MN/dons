@@ -1,6 +1,7 @@
 package fr.uca.dons.social.web;
 
 import static fr.uca.dons.support.Refusals.assertRefused;
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
@@ -9,8 +10,6 @@ import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class FavoriteFormTest extends FunctionalTest {
 
@@ -164,7 +162,8 @@ class FavoriteFormTest extends FunctionalTest {
         http.send(HttpMethod.valueOf(method), form, null, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -181,7 +180,8 @@ class FavoriteFormTest extends FunctionalTest {
     Http.Response answer = post(form, open.cookie(), "_csrf", open.token());
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -474,14 +474,6 @@ class FavoriteFormTest extends FunctionalTest {
         BROWSER_ACCEPT,
         HttpHeaders.COOKIE,
         cookies);
-  }
-
-  // The server writes the slash of the target percent-encoded.
-  private String loginWithRef(String target) {
-    return UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-        .queryParam("ref", URLEncoder.encode(target, StandardCharsets.UTF_8))
-        .build(true)
-        .toUriString();
   }
 
   private String camille() {

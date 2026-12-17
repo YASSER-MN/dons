@@ -3,9 +3,9 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.AllowHeader;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.StartedConversation;
@@ -156,7 +156,7 @@ class MessageCreateFormRefusalTest extends FunctionalTest {
   @Req("H-12")
   void returns401ToAnAnonymousApiClientThatSendsTheForm() {
     Http.Response refused =
-        ConversationForms.submitAnonymously(http, contract, form, MediaType.APPLICATION_JSON_VALUE);
+        MessagingRequests.submitAnonymously(http, contract, form, MediaType.APPLICATION_JSON_VALUE);
 
     Refusals.assertChallenged(refused, MediaType.APPLICATION_JSON_VALUE);
     assertThatNothingWasSent(refused);
@@ -166,7 +166,7 @@ class MessageCreateFormRefusalTest extends FunctionalTest {
   @Req("H-12")
   void leadsAnAnonymousBrowserThatSendsTheFormToTheLoginAndBack() {
     Http.Response answer =
-        ConversationForms.submitAnonymously(http, contract, form, BROWSER_ACCEPT);
+        MessagingRequests.submitAnonymously(http, contract, form, BROWSER_ACCEPT);
 
     Refusals.assertLeadsToTheLogin(answer, http.url(contract.path("login")), form);
     conversation.assertThatOnlyTheFirstMessageExists(http, contract);
@@ -189,14 +189,14 @@ class MessageCreateFormRefusalTest extends FunctionalTest {
 
   private Http.Response request(String method, String target, TestUsers.Account user) {
     return switch (method) {
-      case GET -> ConversationForms.open(http, target, user, BROWSER_ACCEPT);
+      case GET -> MessagingRequests.open(http, target, user, BROWSER_ACCEPT);
       case POST -> submit(target, user, BROWSER_ACCEPT, "Bonjour");
       default -> throw new IllegalArgumentException(method);
     };
   }
 
   private Http.Response submit(String target, TestUsers.Account user, String accept, String text) {
-    return ConversationForms.submit(http, contract, target, user, accept, text);
+    return MessagingRequests.submit(http, contract, target, user, accept, text);
   }
 
   private Http.Response sendAsTheDonor(

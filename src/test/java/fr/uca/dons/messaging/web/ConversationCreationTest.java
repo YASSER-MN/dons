@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
@@ -294,7 +294,7 @@ class ConversationCreationTest extends FunctionalTest {
         "Conversation existante");
     assertThat(refused.headerValues(HttpHeaders.LINK))
         .containsExactly("<" + existing + ">;rel=\"related\"");
-    assertThat(ConversationForms.conversationsOf(http, contract, reader)).containsExactly(existing);
+    assertThat(MessagingRequests.conversationsOf(http, contract, reader)).containsExactly(existing);
   }
 
   private void assertThatItIsAbout(Http.Response answer, String lot) {

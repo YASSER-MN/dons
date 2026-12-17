@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
@@ -192,7 +192,7 @@ class MessageCreationTest extends FunctionalTest {
   }
 
   private List<String> conversationsOf(TestUsers.Registered participant) {
-    return ConversationForms.conversationsOf(http, contract, participant);
+    return MessagingRequests.conversationsOf(http, contract, participant);
   }
 
   private List<String> textsReadBy(TestUsers.Registered participant) {

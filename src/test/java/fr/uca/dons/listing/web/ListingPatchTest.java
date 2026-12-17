@@ -27,9 +27,6 @@ import tools.jackson.databind.node.JsonNodeFactory;
 
 class ListingPatchTest extends FunctionalTest {
 
-  /** RFC 7396, section 4: the media type of a merge patch document. */
-  private static final String MERGE_PATCH = "application/merge-patch+json";
-
   /**
    * RFC 5789, section 2: the answer to a PATCH may carry the entity tag of the patched state, so
    * the client can send it as the precondition of its next write.

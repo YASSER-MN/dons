@@ -3,9 +3,9 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.messaging.application.ConcurrentReply;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.StartedConversation;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -55,7 +55,7 @@ class ReplyRaceTest extends FunctionalTest {
   }
 
   private Http.Response reply(String messageId) {
-    return ConversationForms.submitReply(
+    return MessagingRequests.submitReply(
         http,
         contract,
         contract.path("message-create-form", conversation.id()),

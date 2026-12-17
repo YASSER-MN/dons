@@ -3,9 +3,9 @@ package fr.uca.dons.social.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.Alternates;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
@@ -153,8 +153,8 @@ class LotPageTest extends FunctionalTest {
     assertThat(page.body())
         .containsOnlyOnce(
             "<p><a href=\""
-                + ConversationForms.hrefOf(
-                    http, ConversationForms.formAbout(contract, "lot", starter.lotId))
+                + MessagingRequests.hrefOf(
+                    http, MessagingRequests.formAbout(contract, "lot", starter.lotId))
                 + "\">Commencer une conversation</a></p>");
   }
 

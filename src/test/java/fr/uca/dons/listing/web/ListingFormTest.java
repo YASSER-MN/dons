@@ -5,11 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,7 +25,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class ListingFormTest extends FunctionalTest {
 
@@ -1052,7 +1050,8 @@ class ListingFormTest extends FunctionalTest {
         http.send(HttpMethod.valueOf(method), form, null, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(Refusals.loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -1109,7 +1108,8 @@ class ListingFormTest extends FunctionalTest {
             "on");
 
     assertThat(answer.code()).isEqualTo(303);
-    assertThat(answer.header(HttpHeaders.LOCATION)).isEqualTo(loginWithRef(form));
+    assertThat(answer.header(HttpHeaders.LOCATION))
+        .isEqualTo(Refusals.loginWithRef(http.url(contract.path("login")), form));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
@@ -1394,14 +1394,6 @@ class ListingFormTest extends FunctionalTest {
         BROWSER_ACCEPT,
         HttpHeaders.COOKIE,
         cookies);
-  }
-
-  // The server writes the slash of the target percent-encoded.
-  private String loginWithRef(String target) {
-    return UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-        .queryParam("ref", URLEncoder.encode(target, StandardCharsets.UTF_8))
-        .build(true)
-        .toUriString();
   }
 
   private static List<String> forms(String body) {

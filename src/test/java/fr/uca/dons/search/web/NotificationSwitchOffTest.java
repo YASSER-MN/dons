@@ -7,7 +7,7 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
-import fr.uca.dons.support.TestSearches;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestUsers;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -35,12 +35,11 @@ class NotificationSwitchOffTest extends FunctionalTest {
       """;
 
   private final PublishedListings published = new PublishedListings();
-  private TestUsers.Registered owner;
-  private String search;
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
   void deleteSearchAndListing() {
-    TestSearches.delete(http, owner.account(), search);
+    saved.deleteAll(http);
     published.deleteAll(http, TestUsers.CAMILLE);
   }
 
@@ -48,8 +47,8 @@ class NotificationSwitchOffTest extends FunctionalTest {
   @Test
   @Req("F-09")
   void listsNoNotificationWhenNotificationsAreDisabled() {
-    owner = TestUsers.register(http, contract, "switchoff");
-    search = TestSearches.create(http, contract, owner, CANDLESTICK_SEARCH);
+    TestUsers.Registered owner = TestUsers.register(http, contract, "switchoff");
+    saved.create(http, contract, owner, CANDLESTICK_SEARCH);
 
     published.publish(http, contract, TestUsers.CAMILLE, CANDLESTICK_LISTING);
 

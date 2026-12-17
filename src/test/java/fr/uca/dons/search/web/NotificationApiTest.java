@@ -1,6 +1,7 @@
 package fr.uca.dons.search.web;
 
 import static fr.uca.dons.support.Refusals.assertRefused;
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -10,14 +11,11 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import fr.uca.dons.support.Urls;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +26,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class NotificationApiTest extends FunctionalTest {
 
@@ -48,14 +45,11 @@ class NotificationApiTest extends FunctionalTest {
       """;
 
   private final PublishedListings published = new PublishedListings();
-  private final List<Saved> saved = new ArrayList<>();
-
-  /** A search that a test saved, deleted after the test by its owner with its notifications. */
-  private record Saved(TestUsers.Account owner, String path) {}
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
   void deleteSearchesAndListings() {
-    saved.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+    saved.deleteAll(http);
     published.deleteAll(http, TestUsers.CAMILLE);
   }
 
@@ -141,8 +135,7 @@ class NotificationApiTest extends FunctionalTest {
   @Req({"H-11", "H-12", "H-13"})
   void returns404WhenNotificationIsOfSearchOfAnother(String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "notifiedother");
-    String search = TestSearches.create(http, contract, owner, LANTERN_SEARCH);
-    saved.add(new Saved(owner.account(), search));
+    String search = saved.create(http, contract, owner, LANTERN_SEARCH);
     String listing = published.publish(http, contract, TestUsers.CAMILLE, LANTERN_LISTING);
 
     Http.Response refused =
@@ -199,11 +192,7 @@ class NotificationApiTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-                .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), path));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.body()).isEmpty();

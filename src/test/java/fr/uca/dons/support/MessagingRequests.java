@@ -11,10 +11,13 @@ import org.springframework.http.MediaType;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** The form that starts a conversation and the form that answers it, as a user sends them. */
-public final class ConversationForms {
+/**
+ * The form that starts a conversation and the form that answers it, as a user sends them, and the
+ * read of the list of conversations of a user.
+ */
+public final class MessagingRequests {
 
-  private ConversationForms() {}
+  private MessagingRequests() {}
 
   /** The form about one subject. The parameter is {@code listing} or {@code lot}. */
   public static String formAbout(Contract contract, String parameter, String subjectId) {

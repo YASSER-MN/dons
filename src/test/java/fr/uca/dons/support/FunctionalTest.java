@@ -20,6 +20,9 @@ public abstract class FunctionalTest {
   public static final String BROWSER_ACCEPT =
       "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
+  /** RFC 7396, section 4: the media type of a merge patch document. */
+  public static final String MERGE_PATCH = "application/merge-patch+json";
+
   @LocalServerPort private int port;
 
   @Value("${server.servlet.context-path:}")

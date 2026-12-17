@@ -3,9 +3,9 @@ package fr.uca.dons.messaging.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.StartedConversation;
 import fr.uca.dons.support.TestConversations;
 import fr.uca.dons.support.TestLots;
@@ -75,7 +75,7 @@ class RepeatedReplyTest extends FunctionalTest {
   @Test
   void storesANewMessageWhenTheIdIsMissing() {
     Http.Response answer =
-        ConversationForms.submit(
+        MessagingRequests.submit(
             http,
             contract,
             formOf(conversation.id()),
@@ -105,7 +105,7 @@ class RepeatedReplyTest extends FunctionalTest {
   void storesANewMessageWhenTheIdIsOfAnotherConversation() {
     String otherConversation = startAnotherConversationOfTheSameUsers();
     locationOf(
-        ConversationForms.submitReply(
+        MessagingRequests.submitReply(
             http,
             contract,
             formOf(otherConversation),
@@ -139,7 +139,7 @@ class RepeatedReplyTest extends FunctionalTest {
   }
 
   private Http.Response reply(TestUsers.Registered writer, String id, String text) {
-    return ConversationForms.submitReply(
+    return MessagingRequests.submitReply(
         http, contract, formOf(conversation.id()), writer.account(), id, text);
   }
 

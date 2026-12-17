@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.PublishedListings;
@@ -35,9 +36,6 @@ class ListingPublishTest extends FunctionalTest {
 
   private static final Pattern LISTING_ID = Pattern.compile("/([0-9a-f-]{36})$");
 
-  /** RFC 9110, section 8.8.3: a strong entity tag is a quoted string with no `W/` prefix. */
-  private static final Pattern STRONG_TAG = Pattern.compile("\"[^\"]+\"");
-
   private static final String SINGLE_LINE_TITLE =
       "Le titre tient sur une ligne, sans caractère de contrôle ni caractère invalide.";
 
@@ -68,7 +66,7 @@ class ListingPublishTest extends FunctionalTest {
     assertThat(created.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(created.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(created.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(created.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(created.header(HttpHeaders.ETAG)).matches(EntityTags.STRONG);
     assertThat(created.headerValues(HttpHeaders.CONTENT_LOCATION)).isEmpty();
     assertThat(JsonPath.<String>read(created.body(), "$._links.self.href")).isEqualTo(location);
     assertThat(JsonPath.<String>read(created.body(), "$._links.author.href"))

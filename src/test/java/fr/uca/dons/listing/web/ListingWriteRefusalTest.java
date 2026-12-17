@@ -43,10 +43,7 @@ class ListingWriteRefusalTest extends FunctionalTest {
          "condition": "good", "zone": "15", "delivery": "shipping", "keywords": [],
          "given": false}
         """),
-    PATCH(
-        HttpMethod.PATCH,
-        "application/merge-patch+json",
-        "{\"title\": \"Bureau, correctif refusé\"}"),
+    PATCH(HttpMethod.PATCH, MERGE_PATCH, "{\"title\": \"Bureau, correctif refusé\"}"),
     DELETE(HttpMethod.DELETE, null, null);
 
     private final HttpMethod method;
@@ -327,11 +324,7 @@ class ListingWriteRefusalTest extends FunctionalTest {
         .flatMap(accept ->
             Stream.of(
                 arguments(HttpMethod.PUT, MediaType.APPLICATION_JSON_VALUE, blankTitle, accept),
-                arguments(
-                    HttpMethod.PATCH,
-                    "application/merge-patch+json",
-                    "{\"title\": \"  \"}",
-                    accept)));
+                arguments(HttpMethod.PATCH, MERGE_PATCH, "{\"title\": \"  \"}", accept)));
   }
 
   /** RFC 9110, section 13.2.1: the preconditions are evaluated before the content is processed. */

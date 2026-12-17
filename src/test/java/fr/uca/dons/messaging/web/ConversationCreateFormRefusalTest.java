@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.AllowHeader;
 import fr.uca.dons.support.Browser;
-import fr.uca.dons.support.ConversationForms;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
@@ -66,7 +66,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @ParameterizedTest
   @CsvSource({"GET,listing", "GET,lot", "POST,listing", "POST,lot"})
   void returns400WhenTheSubjectIsNoId(String method, String parameter) {
-    String form = ConversationForms.formAbout(contract, parameter, "verre");
+    String form = MessagingRequests.formAbout(contract, parameter, "verre");
 
     assertThatItIsRefused(request(method, form, reader), 400, "Requête incorrecte", reader);
   }
@@ -82,7 +82,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @CsvSource({"GET,listing", "GET,lot", "POST,listing", "POST,lot"})
   @Req("H-11")
   void returns404WhenTheSubjectIsUnknown(String method, String parameter) {
-    String form = ConversationForms.formAbout(contract, parameter, TestListings.NO_SUCH_ID);
+    String form = MessagingRequests.formAbout(contract, parameter, TestListings.NO_SUCH_ID);
 
     assertThatItIsRefused(request(method, form, reader), 404, "Non trouvé", reader);
   }
@@ -91,7 +91,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @ValueSource(strings = {GET, POST})
   @Req({"S-05", "H-11", "H-12"})
   void returns404WhenTheLotIsARequestOfOthers(String method) {
-    String form = ConversationForms.formAbout(contract, "lot", TestLots.DOMINIQUE_REQUEST_ID);
+    String form = MessagingRequests.formAbout(contract, "lot", TestLots.DOMINIQUE_REQUEST_ID);
 
     assertThatItIsRefused(request(method, form, reader), 404, "Non trouvé", reader);
   }
@@ -102,7 +102,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @Test
   @Req({"S-05", "H-11", "H-12"})
   void returns404WhenABlankTextIsSentAboutARequestOfOthers() {
-    String form = ConversationForms.formAbout(contract, "lot", TestLots.DOMINIQUE_REQUEST_ID);
+    String form = MessagingRequests.formAbout(contract, "lot", TestLots.DOMINIQUE_REQUEST_ID);
 
     Http.Response refused = submit(form, reader, BROWSER_ACCEPT, " ");
 
@@ -113,7 +113,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @ValueSource(strings = {GET, POST})
   @Req("H-11")
   void returns410WhenTheListingIsDeleted(String method) {
-    String form = ConversationForms.formAbout(contract, "listing", TestListings.DELETED_ID);
+    String form = MessagingRequests.formAbout(contract, "listing", TestListings.DELETED_ID);
 
     assertThatItIsRefused(request(method, form, reader), 410, "Ressource supprimée", reader);
   }
@@ -132,7 +132,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   @Req({"S-05", "H-12"})
   void returns403WhenTheOfferIsTheirs(String method) {
     String offer = lots.create(http, contract, donor, publish("Verres"));
-    String form = ConversationForms.formAbout(contract, "lot", Urls.lastSegment(offer));
+    String form = MessagingRequests.formAbout(contract, "lot", Urls.lastSegment(offer));
 
     assertThatItIsRefused(request(method, form, donor), 403, "Interdit", donor);
   }
@@ -255,7 +255,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
     Http.Response answer = submitAnonymously(form, BROWSER_ACCEPT);
 
     Refusals.assertLeadsToTheLogin(answer, http.url(contract.path("login")), form);
-    assertThat(ConversationForms.conversationsOf(http, contract, donor)).isEmpty();
+    assertThat(MessagingRequests.conversationsOf(http, contract, donor)).isEmpty();
   }
 
   @Test
@@ -277,7 +277,7 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
   }
 
   private Http.Response submitAnonymously(String form, String accept) {
-    return ConversationForms.submitAnonymously(http, contract, form, accept);
+    return MessagingRequests.submitAnonymously(http, contract, form, accept);
   }
 
   private void assertThatItIsRefused(
@@ -289,23 +289,23 @@ class ConversationCreateFormRefusalTest extends FunctionalTest {
 
   private void assertThatNothingWasStarted(Http.Response refused, TestUsers.Registered user) {
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
-    assertThat(ConversationForms.conversationsOf(http, contract, user)).isEmpty();
+    assertThat(MessagingRequests.conversationsOf(http, contract, user)).isEmpty();
   }
 
   private Http.Response request(String method, String form, TestUsers.Registered user) {
     return switch (method) {
-      case GET -> ConversationForms.open(http, form, user.account(), BROWSER_ACCEPT);
+      case GET -> MessagingRequests.open(http, form, user.account(), BROWSER_ACCEPT);
       case POST -> submit(form, user, BROWSER_ACCEPT, "Bonjour");
       default -> throw new IllegalArgumentException(method);
     };
   }
 
   private Http.Response submit(String form, TestUsers.Registered user, String accept, String text) {
-    return ConversationForms.submit(http, contract, form, user.account(), accept, text);
+    return MessagingRequests.submit(http, contract, form, user.account(), accept, text);
   }
 
   private String formAboutListing(String listing) {
-    return ConversationForms.formAbout(contract, "listing", Urls.lastSegment(listing));
+    return MessagingRequests.formAbout(contract, "listing", Urls.lastSegment(listing));
   }
 
   private String publish(String title) {

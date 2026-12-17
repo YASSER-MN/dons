@@ -1,6 +1,7 @@
 package fr.uca.dons.search.web;
 
 import static fr.uca.dons.support.Refusals.assertRefused;
+import static fr.uca.dons.support.Refusals.loginWithRef;
 import static fr.uca.dons.support.TestSearches.CAMILLE_SEARCH_ID;
 import static fr.uca.dons.support.TestSearches.DOMINIQUE_SEARCH_ID;
 import static fr.uca.dons.support.TestSearches.TIE_HIGHER_ID;
@@ -9,15 +10,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -31,28 +30,16 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.web.util.UriComponentsBuilder;
 
 class SearchesApiTest extends FunctionalTest {
 
-  /** RFC 9110, section 8.8.3: a strong entity tag is a quoted string with no `W/` prefix. */
-  private static final Pattern STRONG_TAG = Pattern.compile("\"[^\"]+\"");
-
   private static final Pattern SEARCH_URL = Pattern.compile(".*/([0-9a-f-]{36})$");
 
-  private static final String LAMP_SEARCH =
-      """
-      {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": true}
-      """;
-
-  /** A search that a test saved, deleted after the test by its owner. */
-  private record Saved(TestUsers.Account owner, String path) {}
-
-  private final List<Saved> saved = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
   void deleteSavedSearches() {
-    saved.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+    saved.deleteAll(http);
   }
 
   /** The search goes to a user registered for this test, so no other test reads it. */
@@ -62,18 +49,18 @@ class SearchesApiTest extends FunctionalTest {
     TestUsers.Registered owner = TestUsers.register(http, contract, "saver");
 
     Http.Response created =
-        save(LAMP_SEARCH, MediaTypes.HAL_JSON_VALUE, owner.account(), owner.id());
+        save(TestSearches.lampSearch(true), MediaTypes.HAL_JSON_VALUE, owner.account(), owner.id());
 
     assertThat(created.code()).isEqualTo(201);
     String location = created.header(HttpHeaders.LOCATION);
-    saved.add(new Saved(owner.account(), URI.create(location).getPath()));
+    saved.add(location, owner.account());
     assertThat(location).matches(SEARCH_URL);
     String searchId = SEARCH_URL.matcher(location).replaceAll("$1");
     assertThat(location).isEqualTo(http.url(contract.path("search", owner.id(), searchId)));
     assertThat(created.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(created.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(created.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(created.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(created.header(HttpHeaders.ETAG)).matches(EntityTags.STRONG);
     assertThat(JsonPath.<String>read(created.body(), "$._links.self.href")).isEqualTo(location);
     assertThat(JsonPath.<String>read(created.body(), "$.text")).isEqualTo("Lampe");
     assertThat(JsonPath.<String>read(created.body(), "$.zone")).isEqualTo("63");
@@ -93,7 +80,7 @@ class SearchesApiTest extends FunctionalTest {
         http.send(
             HttpMethod.POST,
             contract.path("searches", TestUsers.CAMILLE_ID),
-            LAMP_SEARCH,
+            TestSearches.lampSearch(true),
             HttpHeaders.CONTENT_TYPE,
             MediaType.APPLICATION_JSON_VALUE,
             HttpHeaders.ACCEPT,
@@ -119,7 +106,7 @@ class SearchesApiTest extends FunctionalTest {
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   @Req({"H-11", "H-12", "H-13"})
   void returns404WhenUserIsAnother(String accept) {
-    Http.Response refused = save(LAMP_SEARCH, accept, TestUsers.DOMINIQUE);
+    Http.Response refused = save(TestSearches.lampSearch(true), accept, TestUsers.DOMINIQUE);
 
     assertRefused(refused, accept, 404, "Non trouvé");
     assertThat(refused.headerValues(HttpHeaders.LOCATION)).isEmpty();
@@ -170,11 +157,7 @@ class SearchesApiTest extends FunctionalTest {
 
     assertThat(answer.code()).isEqualTo(303);
     assertThat(answer.header(HttpHeaders.LOCATION))
-        .isEqualTo(
-            UriComponentsBuilder.fromUriString(http.url(contract.path("login")))
-                .queryParam("ref", URLEncoder.encode(path, StandardCharsets.UTF_8))
-                .build(true)
-                .toUriString());
+        .isEqualTo(loginWithRef(http.url(contract.path("login")), path));
     assertThat(answer.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(answer.headerValues(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     assertThat(answer.body()).isEmpty();
@@ -294,7 +277,7 @@ class SearchesApiTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
     assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(page.header(HttpHeaders.ETAG)).matches(STRONG_TAG);
+    assertThat(page.header(HttpHeaders.ETAG)).matches(EntityTags.STRONG);
     assertThat(JsonPath.<String>read(page.body(), "$._links.self.href"))
         .isEqualTo(http.url(searches));
     List<String> selves = JsonPath.read(page.body(), "$._embedded.item[*]._links.self.href");

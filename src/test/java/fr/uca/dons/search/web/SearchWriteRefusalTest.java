@@ -8,6 +8,7 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import java.util.ArrayList;
@@ -29,22 +30,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 /** The refusals of a write to one saved search. Each test works on a search that it creates. */
 class SearchWriteRefusalTest extends FunctionalTest {
 
-  /** RFC 7396, section 4: the media type of a merge patch document. */
-  private static final String MERGE_PATCH = "application/merge-patch+json";
-
-  private static final String LAMP_SEARCH =
-      """
-      {"text": "Lampe", "zone": "63", "keywords": ["lampe", "bureau"], "notify": true}
-      """;
-
-  /** A search that a test created, deleted after the test by its owner. */
-  private record Created(TestUsers.Account owner, String path) {}
-
-  private final List<Created> created = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
 
   @AfterEach
-  void deleteCreatedSearches() {
-    created.forEach(search -> TestSearches.delete(http, search.owner(), search.path()));
+  void deleteSavedSearches() {
+    saved.deleteAll(http);
   }
 
   /**
@@ -69,7 +59,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req("H-13")
   void returns422WhenPatchChangesFilter(String patch, String pointer, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "fixedfilter");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused = patch(owner, path, patch, accept, tagBefore);
@@ -100,7 +90,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req("H-13")
   void returns422WhenNotifyIsNull(String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "nullnotify");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused = patch(owner, path, "{\"notify\": null}", accept, tagBefore);
@@ -141,7 +131,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req("H-13")
   void returns400WhenPatchIsMalformed(String body, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "badpatch");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused = patch(owner, path, body, accept, tagBefore);
@@ -177,7 +167,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-12", "H-13"})
   void returns401WhenWriterHasNoCredentials(HttpMethod method, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "anonwrite");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
     String body = method == HttpMethod.PATCH ? "{\"notify\": false}" : null;
 
@@ -206,7 +196,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-09", "H-13"})
   void returns428WhenIfMatchIsMissing(HttpMethod method, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "noifmatch");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused = write(method, owner, path, accept);
@@ -224,7 +214,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-09", "H-13"})
   void returns428WhenOnlyIfUnmodifiedSinceIsSent(HttpMethod method, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "onlydate");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused =
@@ -246,7 +236,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-09", "H-13"})
   void returns412WhenIfMatchIsStale(HttpMethod method, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "staletag");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String stale = read(owner, path).header(HttpHeaders.ETAG);
     Http.Response other =
         patch(owner, path, "{\"notify\": false}", MediaTypes.HAL_JSON_VALUE, stale);
@@ -280,7 +270,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"F-08", "H-11", "H-12", "H-13", "S-05"})
   void returns404WhenSearchIsNotTheWriters(Foreign foreign, HttpMethod method, String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "ownedsearch");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
     String searchId = UriComponentsBuilder.fromPath(path).build().getPathSegments().getLast();
     TestUsers.Registered other = TestUsers.register(http, contract, "otherwriter");
@@ -315,7 +305,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-05", "H-13"})
   void returns406WhenNoRepresentationIsAccepted() {
     TestUsers.Registered owner = TestUsers.register(http, contract, "htmlpatch");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused =
@@ -348,7 +338,7 @@ class SearchWriteRefusalTest extends FunctionalTest {
   @Req({"H-06", "H-13"})
   void returns415WithAcceptPatchWhenContentTypeIsNotTaken(String accept) {
     TestUsers.Registered owner = TestUsers.register(http, contract, "jsonpatch");
-    String path = createSearch(owner);
+    String path = saved.create(http, contract, owner, TestSearches.lampSearch(true));
     String tagBefore = read(owner, path).header(HttpHeaders.ETAG);
 
     Http.Response refused =
@@ -411,12 +401,6 @@ class SearchWriteRefusalTest extends FunctionalTest {
         tag,
         HttpHeaders.AUTHORIZATION,
         owner.account().basic());
-  }
-
-  private String createSearch(TestUsers.Registered owner) {
-    String path = TestSearches.create(http, contract, owner, LAMP_SEARCH);
-    created.add(new Created(owner.account(), path));
-    return path;
   }
 
   private Http.Response read(TestUsers.Registered owner, String path) {

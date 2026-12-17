@@ -157,7 +157,7 @@ class ListingOffersTest extends FunctionalTest {
             listing,
             "{\"title\": \"Assiettes creuses\"}",
             HttpHeaders.CONTENT_TYPE,
-            "application/merge-patch+json",
+            MERGE_PATCH,
             HttpHeaders.ACCEPT,
             MediaTypes.HAL_JSON_VALUE,
             HttpHeaders.IF_MATCH,

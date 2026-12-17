@@ -7,9 +7,8 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
-import fr.uca.dons.support.TestSearches;
+import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestUsers;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,20 +37,20 @@ class SearchesPagingTest extends FunctionalTest {
   private static final int SEARCHES = 21;
 
   private final List<String> searches = new ArrayList<>();
+  private final SavedSearches saved = new SavedSearches();
   private TestUsers.Registered owner;
 
   @BeforeEach
   void saveTwentyOneSearches() {
     owner = TestUsers.register(http, contract, "paging");
     for (int number = 1; number <= SEARCHES; number++) {
-      searches.add(save(number));
+      searches.add(saved.add(save(number), owner.account()));
     }
   }
 
   @AfterEach
   void deleteSavedSearches() {
-    searches.forEach(
-        search -> TestSearches.delete(http, owner.account(), URI.create(search).getPath()));
+    saved.deleteAll(http);
   }
 
   @Test

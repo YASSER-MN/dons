@@ -2,7 +2,6 @@ package fr.uca.dons.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.uca.dons.shared.web.MergePatch;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
@@ -49,7 +48,7 @@ public final class PublishedListings {
             location,
             "{\"given\": true}",
             HttpHeaders.CONTENT_TYPE,
-            MergePatch.MEDIA_TYPE,
+            FunctionalTest.MERGE_PATCH,
             HttpHeaders.ACCEPT,
             MediaType.APPLICATION_JSON_VALUE,
             HttpHeaders.IF_MATCH,
