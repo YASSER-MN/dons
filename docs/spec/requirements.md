@@ -37,7 +37,7 @@ Status values: `planned`, `done`.
 | T-07 | The web interface is server-rendered HTML that works with no JavaScript. | done |
 | T-08 | Each resource has one URL. HTML and hypermedia JSON are two representations of that URL, selected by `Accept`. | done |
 | T-09 | A client that knows only the root URL and the link relations can reach every function. | planned |
-| T-10 | The interface exists in French (default) and in English, selected by `Accept-Language`. | planned |
+| T-10 | The interface exists in French (default) and in English, selected by `Accept-Language`. | done |
 
 ## HTTP
 
