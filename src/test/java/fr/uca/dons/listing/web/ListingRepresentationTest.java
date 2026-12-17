@@ -194,12 +194,25 @@ class ListingRepresentationTest extends FunctionalTest {
     assertThat(donor.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
     assertThat(donor.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates"))
-        .containsOnlyKeys("default", "delete", "favorite");
+        .containsOnlyKeys("default", "patch", "delete", "favorite");
     assertThat(JsonPath.<String>read(donor.body(), "$._templates.default.method")).isEqualTo("PUT");
     assertThat(JsonPath.<String>read(donor.body(), "$._templates.default.contentType"))
         .isEqualTo("application/json");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.default"))
         .doesNotContainKey("target");
+    assertThat(JsonPath.<String>read(donor.body(), "$._templates.patch.method")).isEqualTo("PATCH");
+    assertThat(JsonPath.<String>read(donor.body(), "$._templates.patch.contentType"))
+        .isEqualTo(MERGE_PATCH);
+    assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.patch"))
+        .doesNotContainKey("target");
+    assertThat(JsonPath.<List<String>>read(donor.body(), "$._templates.patch.properties[*].name"))
+        .containsExactlyInAnyOrder(
+            "title", "description", "condition", "zone", "delivery", "keywords", "given");
+    assertThat(
+            JsonPath.<List<Object>>read(
+                donor.body(), "$._templates.patch.properties[?(@.required == true)]"))
+        .as("a merge patch names only the members that change")
+        .isEmpty();
     assertThat(JsonPath.<String>read(donor.body(), "$._templates.delete.method"))
         .isEqualTo("DELETE");
     assertThat(JsonPath.<Map<String, Object>>read(donor.body(), "$._templates.delete"))

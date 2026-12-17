@@ -21,6 +21,7 @@ import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
 import fr.uca.dons.shared.web.LotLinks;
+import fr.uca.dons.shared.web.MergePatch;
 import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
@@ -330,6 +331,10 @@ class ListingModelAssembler {
           .afford(HttpMethod.PUT)
           .withInput(InputRecordMetadata.of(ListingInput.class))
           .withInputMediaType(MediaType.APPLICATION_JSON)
+          .andAfford(HttpMethod.PATCH)
+          .withInput(InputRecordMetadata.of(ListingInput.class))
+          .withInputMediaType(MediaType.parseMediaType(MergePatch.MEDIA_TYPE))
+          .withName("patch")
           .andAfford(HttpMethod.DELETE)
           .withName("delete")
           .toLink();

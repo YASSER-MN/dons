@@ -86,7 +86,7 @@ class ListingPatchTest extends FunctionalTest {
     assertThat(JsonPath.<String>read(response.body(), "$.title"))
         .isEqualTo("Chaise pliante, patch avec ses formulaires");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._templates"))
-        .containsOnlyKeys("default", "delete", "favorite");
+        .containsOnlyKeys("default", "patch", "delete", "favorite");
     Http.Response read =
         http.get(
             edited(),
