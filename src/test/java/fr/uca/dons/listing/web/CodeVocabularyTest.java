@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.jayway.jsonpath.JsonPath;
+import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
@@ -11,6 +12,8 @@ import fr.uca.dons.support.TestUsers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,12 +27,15 @@ import org.springframework.web.util.UriComponentsBuilder;
 class CodeVocabularyTest extends FunctionalTest {
 
   /**
-   * A list of codes: its two contract rows, its French title, its codes in order with their French
-   * labels, and a value that matches the path pattern of a code but is no code of the list.
+   * A list of codes: its two contract rows with the path of each, its French title, its codes in
+   * order with their French labels, and a value that matches the path pattern of a code but is no
+   * code of the list.
    */
   record Vocabulary(
       String list,
       String item,
+      Function<Contract, String> listPath,
+      BiFunction<Contract, String, String> itemPath,
       String title,
       List<String> codes,
       List<String> labels,
@@ -46,6 +52,8 @@ class CodeVocabularyTest extends FunctionalTest {
         new Vocabulary(
             "zones",
             "zone",
+            contract -> contract.path("zones"),
+            (contract, code) -> contract.path("zone", code),
             "Zones",
             List.of("03", "15", "43", "63"),
             List.of("Allier (03)", "Cantal (15)", "Haute-Loire (43)", "Puy-de-Dôme (63)"),
@@ -53,6 +61,8 @@ class CodeVocabularyTest extends FunctionalTest {
         new Vocabulary(
             "conditions",
             "condition",
+            contract -> contract.path("conditions"),
+            (contract, code) -> contract.path("condition", code),
             "États",
             List.of("new", "very-good", "good", "fair", "for-parts"),
             List.of("Neuf", "Très bon état", "Bon état", "État correct", "Pour pièces"),
@@ -60,6 +70,8 @@ class CodeVocabularyTest extends FunctionalTest {
         new Vocabulary(
             "deliveries",
             "delivery",
+            contract -> contract.path("deliveries"),
+            (contract, code) -> contract.path("delivery", code),
             "Modes de remise",
             List.of("hand", "shipping"),
             List.of("Remise en main propre uniquement", "Envoi possible"),
@@ -71,7 +83,8 @@ class CodeVocabularyTest extends FunctionalTest {
   @Req({"F-04", "T-08"})
   void returnsTheCodesInHalWithTheirLabelAndLink(Vocabulary vocabulary) {
     Http.Response response =
-        http.get(contract.path(vocabulary.list()), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+        http.get(
+            vocabulary.listPath().apply(contract), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
@@ -81,7 +94,7 @@ class CodeVocabularyTest extends FunctionalTest {
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
         .containsOnlyKeys("self");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
-        .isEqualTo(http.url(contract.path(vocabulary.list())));
+        .isEqualTo(http.url(vocabulary.listPath().apply(contract)));
     assertThat(JsonPath.<List<String>>read(response.body(), "$._embedded.item[*].code"))
         .containsExactlyElementsOf(vocabulary.codes());
     assertThat(JsonPath.<List<String>>read(response.body(), "$._embedded.item[*].label"))
@@ -89,7 +102,7 @@ class CodeVocabularyTest extends FunctionalTest {
     assertThat(JsonPath.<List<String>>read(response.body(), "$._embedded.item[*]._links.self.href"))
         .containsExactlyElementsOf(
             vocabulary.codes().stream()
-                .map(code -> http.url(contract.path(vocabulary.item(), code)))
+                .map(code -> http.url(vocabulary.itemPath().apply(contract, code)))
                 .toList());
   }
 
@@ -105,7 +118,9 @@ class CodeVocabularyTest extends FunctionalTest {
 
     Http.Response response =
         http.get(
-            contract.path(vocabulary.item(), code), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+            vocabulary.itemPath().apply(contract, code),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE);
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
@@ -116,9 +131,9 @@ class CodeVocabularyTest extends FunctionalTest {
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
         .containsOnlyKeys("self", "collection", "dons:listings", "curies");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
-        .isEqualTo(http.url(contract.path(vocabulary.item(), code)));
+        .isEqualTo(http.url(vocabulary.itemPath().apply(contract, code)));
     assertThat(JsonPath.<String>read(response.body(), "$._links.collection.href"))
-        .isEqualTo(http.url(contract.path(vocabulary.list())));
+        .isEqualTo(http.url(vocabulary.listPath().apply(contract)));
     String listings = JsonPath.read(response.body(), "$._links['dons:listings'].href");
     assertThat(listings).isEqualTo(filtered);
 
@@ -133,7 +148,7 @@ class CodeVocabularyTest extends FunctionalTest {
   @MethodSource("vocabularies")
   @Req({"H-11", "H-13"})
   void returns404InBothFormatsForAnUnknownCode(Vocabulary vocabulary) {
-    String path = contract.path(vocabulary.item(), vocabulary.unknownCode());
+    String path = vocabulary.itemPath().apply(contract, vocabulary.unknownCode());
 
     Http.Response api = http.get(path);
     Http.Response browser = http.get(path, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
@@ -173,8 +188,8 @@ class CodeVocabularyTest extends FunctionalTest {
       Vocabulary vocabulary, String row, String accept, String tagStart) {
     String path =
         row.equals(vocabulary.list())
-            ? contract.path(row)
-            : contract.path(row, vocabulary.codes().getFirst());
+            ? vocabulary.listPath().apply(contract)
+            : vocabulary.itemPath().apply(contract, vocabulary.codes().getFirst());
     Http.Response first = http.get(path, HttpHeaders.ACCEPT, accept);
     String tag = first.header(HttpHeaders.ETAG);
 
@@ -223,7 +238,7 @@ class CodeVocabularyTest extends FunctionalTest {
     }
 
     Http.Response response =
-        http.get(contract.path(vocabulary.list()), headers.toArray(String[]::new));
+        http.get(vocabulary.listPath().apply(contract), headers.toArray(String[]::new));
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
@@ -237,7 +252,7 @@ class CodeVocabularyTest extends FunctionalTest {
   @MethodSource("vocabularies")
   @Req("H-05")
   void returns406WhenOnlyHalFormsIsAcceptable(Vocabulary vocabulary) {
-    String path = contract.path(vocabulary.item(), vocabulary.codes().getFirst());
+    String path = vocabulary.itemPath().apply(contract, vocabulary.codes().getFirst());
 
     Http.Response response = http.get(path, HttpHeaders.ACCEPT, MediaTypes.HAL_FORMS_JSON_VALUE);
 
@@ -265,10 +280,10 @@ class CodeVocabularyTest extends FunctionalTest {
   @MethodSource("vocabularies")
   @Req({"F-04", "T-07"})
   void returnsThePageOfTheCodesForABrowser(Vocabulary vocabulary) {
-    String list = http.url(contract.path(vocabulary.list()));
+    String list = http.url(vocabulary.listPath().apply(contract));
 
     Http.Response response =
-        http.get(contract.path(vocabulary.list()), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+        http.get(vocabulary.listPath().apply(contract), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
@@ -284,7 +299,8 @@ class CodeVocabularyTest extends FunctionalTest {
             IntStream.range(0, vocabulary.codes().size())
                 .mapToObj(index ->
                     "<li><a href=\""
-                        + http.url(contract.path(vocabulary.item(), vocabulary.codes().get(index)))
+                        + http.url(
+                            vocabulary.itemPath().apply(contract, vocabulary.codes().get(index)))
                         + "\">"
                         + vocabulary.labels().get(index)
                         + "</a></li>")
