@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.TestUsers;
 import java.net.URI;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,10 +58,11 @@ class RootRepresentationUnderContextPathTest extends RootRepresentationTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("public, max-age=300");
     assertThat(page.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
-    assertThat(Pages.main(page.body()))
+    assertThat(page.body())
         .containsOnlyOnce("<a href=\"" + http.url("/dons/login") + "\">")
+        .doesNotContain("_csrf");
+    assertThat(Pages.main(page.body()))
         .containsOnlyOnce("<a href=\"" + http.url("/dons/users/form") + "\">");
-    assertThat(page.body()).doesNotContain("_csrf");
   }
 
   @Test
@@ -71,7 +73,8 @@ class RootRepresentationUnderContextPathTest extends RootRepresentationTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-store");
     assertThat(page.body())
-        .containsOnlyOnce("<a href=\"" + http.url("/dons/me") + "\">")
+        .containsOnlyOnce(
+            "<a href=\"" + http.url("/dons/users/" + TestUsers.CAMILLE_ID) + "\">Mon profil</a>")
         .containsOnlyOnce("<form method=\"post\" action=\"" + http.url("/dons/logout") + "\">");
   }
 }

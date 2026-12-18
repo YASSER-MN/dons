@@ -23,21 +23,28 @@
 
 @layer tokens {
   :root {
-    --bg: #fbfaf7;
+    --bg: #f6f5f1;
+    --surface: #ffffff;
+    --sunken: #edebe5;
     --text: #1c1b19;
-    --muted: #5c5a55;
+    --muted: #5a5853;
+    --line: #dcd8cf;
+    --border: #858279;
     --accent: #0d5c54;
+    --accent-strong: #08433d;
     --on-accent: #ffffff;
     --error: #a4221c;
-    --border: #8a877f;
-    --surface: #f0eee8;
+    --error-soft: #fbeeec;
 
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 
-    --size-legend: 1.2rem;
-    --size-subtitle: 1.44rem;
-    --size-title: 2.074rem;
+    --size-small: 0.875rem;
+    --size-lead: 1.125rem;
+    --size-small-heading: 1.25rem;
+    --size-subtitle: 1.5625rem;
+    --size-title: 1.953rem;
+    --size-display: 2.441rem;
 
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -49,19 +56,24 @@
 
     --measure: 68ch;
     --page: 48rem;
-    --radius: 4px;
+    --radius: 6px;
+    --control: 2.75rem;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #161514;
+      --bg: #121211;
+      --surface: #1c1b19;
+      --sunken: #262522;
       --text: #ecebe7;
-      --muted: #a9a69f;
+      --muted: #aaa79f;
+      --line: #36342f;
+      --border: #807d76;
       --accent: #5cc8b4;
-      --on-accent: #161514;
+      --accent-strong: #8adccc;
+      --on-accent: #121211;
       --error: #ff8a80;
-      --border: #7c7973;
-      --surface: #22211f;
+      --error-soft: #2b1816;
     }
   }
 }
@@ -95,7 +107,7 @@
   }
 
   :where(legend) {
-    font-size: var(--size-legend);
+    font-size: var(--size-small-heading);
   }
 
   :where(p, li, dd) {
@@ -112,7 +124,7 @@
     list-style: none;
   }
 
-  :where(dt, time) {
+  :where(dt) {
     color: var(--muted);
   }
 
@@ -123,14 +135,10 @@
 }
 
 @layer layout {
-  :where(body > header, main) {
+  :where(main) {
     max-inline-size: var(--page);
     margin-inline: auto;
-    padding-inline: var(--space-4);
-  }
-
-  :where(main) {
-    padding-block: var(--space-6) var(--space-7);
+    padding: var(--space-6) var(--space-4) var(--space-7);
   }
 
   :where(main > * + *) {
@@ -141,12 +149,16 @@
     margin-block-start: var(--space-5);
   }
 
-  :where(main > form, main > nav) {
+  :where(main > form, main > nav, main > h2, main > dl, main > ol, main > ul) {
     margin-block-start: var(--space-6);
   }
 
   :where(.back + h1) {
     margin-block-start: var(--space-2);
+  }
+
+  :where(h1 + .status, h1 + .meta, .status + .meta) {
+    margin-block-start: var(--space-3);
   }
 
   :where(form > * + *, fieldset > * + *) {
@@ -160,7 +172,7 @@
   :where(dl) {
     display: grid;
     grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-    gap: var(--space-1) var(--space-5);
+    gap: var(--space-2) var(--space-5);
   }
 
   :where(dt) {
@@ -173,26 +185,20 @@
 }
 
 @layer components {
-  /* The results of the search: the only ordered list. */
-  :where(ol > li) {
-    padding-block-end: var(--space-4);
-    border-block-end: 1px solid var(--border);
-  }
-
-  :where(ol > li + li) {
-    margin-block-start: var(--space-4);
-  }
-
+  /* The page header: a band across the window, its content on the column of the page. */
   :where(body > header) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-2) var(--space-6);
     padding-block: var(--space-4);
-    border-block-end: 1px solid var(--border);
+    padding-inline: max(var(--space-4), calc((100% - var(--page)) / 2 + var(--space-4)));
+    border-block-end: 1px solid var(--line);
+    background-color: var(--surface);
   }
 
   :where(body > header > a) {
+    color: var(--text);
     font-family: var(--serif);
     font-size: var(--size-subtitle);
     font-weight: 600;
@@ -202,18 +208,144 @@
   :where(header nav ul) {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-1) var(--space-4);
   }
 
   :where(header nav li) {
     margin-block-start: 0;
   }
 
+  :where(header nav a) {
+    display: inline-block;
+    padding-block: var(--space-1);
+    color: var(--muted);
+    text-decoration: none;
+  }
+
   :where([aria-current]) {
-    border-block-end: 2px solid;
+    border-block-end: 2px solid var(--accent);
     color: var(--text);
     font-weight: 600;
+  }
+
+  :where(.back) {
+    font-size: var(--size-small);
+  }
+
+  :where(.lead) {
+    color: var(--muted);
+    font-size: var(--size-lead);
+  }
+
+  :where(h1:has(+ .lead)) {
+    font-size: var(--size-display);
+  }
+
+  :where(.meta) {
+    color: var(--muted);
+    font-size: var(--size-small);
+  }
+
+  :where(.status, .tags li) {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--sunken);
+    font-size: var(--size-small);
+  }
+
+  :where(.status) {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  :where(ul.tags[role="list"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  :where(.tags li) {
+    margin-block-start: 0;
+  }
+
+  /* Cards. */
+  :where(main > :is(ol, ul)[role="list"] > li, main > dl, main > form[method="post"]:has(label)) {
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+  }
+
+  :where(main > :is(ol, ul)[role="list"]) {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  :where(main > :is(ol, ul)[role="list"] > li) {
+    margin-block-start: 0;
+    max-inline-size: none;
+  }
+
+  :where(main > :is(ol, ul)[role="list"] > li:hover) {
+    border-color: var(--border);
+  }
+
+  :where(li > h2) {
+    font-size: var(--size-small-heading);
+  }
+
+  /* The criteria of the home page: a grid of tiles. */
+  :where(main > h2 + ul[role="list"]) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+    margin-block-start: var(--space-4);
+  }
+
+  :where(main > h2 + ul[role="list"] > li) {
+    padding: 0;
+  }
+
+  :where(main > h2 + ul[role="list"] a) {
+    display: block;
+    padding: var(--space-4);
+    font-weight: 600;
     text-decoration: none;
+  }
+
+  :where(.actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  :where(.actions > *) {
+    margin-block-start: 0;
+  }
+
+  /* Buttons, and the links that act as one. */
+  :where(button, .actions a, a[rel="create-form"], main > nav a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background-color: transparent;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  :where(button, a[rel="create-form"], .actions > :first-child > a) {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :where(form[action$="logout"] button) {
+    background-color: transparent;
+    color: var(--accent);
   }
 
   :where(main > nav) {
@@ -226,18 +358,15 @@
     margin-inline-start: auto;
   }
 
-  :where(a[rel="create-form"], a[rel="edit-form"]) {
-    font-weight: 600;
-  }
-
   :where(form[method="get"]) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     align-items: end;
     gap: var(--space-4);
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    background-color: var(--surface);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--sunken);
   }
 
   :where(form[method="get"] > *) {
@@ -246,7 +375,8 @@
 
   :where(fieldset) {
     padding: var(--space-4);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
   }
 
   :where(legend) {
@@ -261,11 +391,11 @@
 
   :where(input, select, textarea) {
     inline-size: 100%;
-    min-block-size: 2.75rem;
+    min-block-size: var(--control);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background-color: var(--bg);
+    background-color: var(--surface);
     color: var(--text);
   }
 
@@ -288,21 +418,12 @@
     vertical-align: middle;
   }
 
-  :where(button) {
-    min-block-size: 2.75rem;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background-color: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
   :where(ul[role="alert"], p[role="alert"]) {
     padding: var(--space-3) var(--space-4);
-    border-inline-start: var(--space-1) solid var(--error);
-    background-color: var(--surface);
+    border: 1px solid var(--error);
+    border-inline-start-width: var(--space-1);
+    border-radius: var(--radius);
+    background-color: var(--error-soft);
     color: var(--error);
   }
 
@@ -316,9 +437,21 @@
     text-decoration-thickness: 2px;
   }
 
-  :where(button:hover) {
-    background-color: var(--bg);
-    color: var(--accent);
+  :where(header nav a:hover) {
+    color: var(--text);
+  }
+
+  :where(button, a[rel="create-form"], .actions > :first-child > a):hover {
+    border-color: var(--accent-strong);
+    background-color: var(--accent-strong);
+  }
+
+  :where(.actions > :not(:first-child) > a, main > nav a, form[action$="logout"] button):hover {
+    background-color: var(--sunken);
+  }
+
+  :where(main > h2 + ul[role="list"] a:hover) {
+    text-decoration: underline;
   }
 
   :where(:focus-visible) {
@@ -327,7 +460,7 @@
   }
 
   @media (forced-colors: active) {
-    :where(input, select, textarea, button) {
+    :where(input, select, textarea, button, .actions a, a[rel="create-form"], main > nav a) {
       border: 1px solid ButtonText;
     }
 

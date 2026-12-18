@@ -1,43 +1,49 @@
 {{>layout/head}}
-<title>{{page.title}}{{>layout/title-end}}
-<link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
+<title>{{page.listing.title}}{{>layout/title-end}}
+<link rel="alternate" type="{{page.listing.alternateType}}" href="{{page.listing.self}}">
 </head>
 {{>layout/header}}
-<p class="back"><a rel="collection" href="{{page.collection}}">{{#t}}listing.collection{{/t}}</a></p>
-<h1>{{page.title}}</h1>
-{{#page.given}}
-<p>{{#t}}listing.given{{/t}}</p>
-{{/page.given}}
-<p>{{page.description}}</p>
+<p class="back"><a rel="collection" href="{{page.listing.collection}}">{{#t}}listing.collection{{/t}}</a></p>
+<h1>{{page.listing.title}}</h1>
+{{#page.listing.given}}
+<p class="status">{{#t}}listing.status.given{{/t}}</p>
+{{/page.listing.given}}
+<p class="meta">{{#t}}listing.publishedOn{{/t}} <time datetime="{{page.listing.publishedAt}}">{{#date}}{{page.listing.publishedAt}}{{/date}}</time> <span aria-hidden="true">&middot;</span> <a rel="author" href="{{page.listing.author}}">{{#t}}listing.author{{/t}}</a></p>
+<p>{{page.listing.description}}</p>
 <dl>
 <dt>{{#t}}listing.field.condition{{/t}}</dt>
-<dd>{{#t}}listing.condition.{{page.condition}}{{/t}}</dd>
+<dd>{{#t}}listing.condition.{{page.listing.condition}}{{/t}}</dd>
 <dt>{{#t}}listing.field.zone{{/t}}</dt>
-<dd>{{#t}}listing.zone.{{page.zone}}{{/t}}</dd>
+<dd>{{#t}}listing.zone.{{page.listing.zone}}{{/t}}</dd>
 <dt>{{#t}}listing.field.delivery{{/t}}</dt>
-<dd>{{#t}}listing.delivery.{{page.delivery}}{{/t}}</dd>
+<dd>{{#t}}listing.delivery.{{page.listing.delivery}}{{/t}}</dd>
 <dt>{{#t}}listing.field.keywords{{/t}}</dt>
-<dd><ul>
-{{#page.keywords}}
+<dd><ul role="list" class="tags">
+{{#page.listing.keywords}}
 <li>{{.}}</li>
-{{/page.keywords}}
+{{/page.listing.keywords}}
 </ul></dd>
 </dl>
-<p>{{#t}}listing.publishedOn{{/t}} <time datetime="{{page.publishedAt}}">{{#date}}{{page.publishedAt}}{{/date}}</time></p>
-<p><a rel="author" href="{{page.author}}">{{#t}}listing.author{{/t}}</a></p>
-{{#page.canEdit}}
-<p><a rel="edit-form" href="{{page.editForm}}">{{#t}}listing.edit.title{{/t}}</a></p>
-{{/page.canEdit}}
-{{#page.favoriteForm}}
-<p><a href="{{.}}">{{#page.isFavorite}}{{#t}}favorite.form.remove{{/t}}{{/page.isFavorite}}{{^page.isFavorite}}{{#t}}favorite.form.add{{/t}}{{/page.isFavorite}}</a></p>
-{{/page.favoriteForm}}
-{{#page.lotCreateForm}}
-<p><a href="{{.}}">{{#t}}listing.createLot{{/t}}</a></p>
-{{/page.lotCreateForm}}
-{{#page.conversationForm}}
+{{#page.hasActions}}
+<div class="actions">
+{{#page.loginToContact}}
+<p><a href="{{.}}">{{#t}}listing.loginToContact{{/t}}</a></p>
+{{/page.loginToContact}}
+{{#page.listing.conversationForm}}
 <p><a href="{{.}}">{{#t}}conversation.create.title{{/t}}</a></p>
-{{/page.conversationForm}}
-{{#page.offers}}
+{{/page.listing.conversationForm}}
+{{#page.listing.canEdit}}
+<p><a rel="edit-form" href="{{page.listing.editForm}}">{{#t}}listing.edit.title{{/t}}</a></p>
+{{/page.listing.canEdit}}
+{{#page.listing.favoriteForm}}
+<p><a href="{{.}}">{{#page.listing.isFavorite}}{{#t}}favorite.form.remove{{/t}}{{/page.listing.isFavorite}}{{^page.listing.isFavorite}}{{#t}}favorite.form.add{{/t}}{{/page.listing.isFavorite}}</a></p>
+{{/page.listing.favoriteForm}}
+{{#page.listing.lotCreateForm}}
+<p><a href="{{.}}">{{#t}}listing.createLot{{/t}}</a></p>
+{{/page.listing.lotCreateForm}}
+</div>
+{{/page.hasActions}}
+{{#page.listing.offers}}
 <p><a href="{{.}}">{{#t}}listing.offer{{/t}}</a></p>
-{{/page.offers}}
+{{/page.listing.offers}}
 {{>layout/foot}}

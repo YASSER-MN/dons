@@ -4,16 +4,15 @@ import java.util.List;
 
 /**
  * The entry point of the site: the links that a client starts from. Every request gets `listings`
- * and the four vocabularies; an anonymous one gets the links `login` and `registration`, an
- * authenticated one gets `me` and `logout`; the others are null.
+ * and the four vocabularies; an anonymous one gets the link `registration`, an authenticated one
+ * gets `listingCreateForm` and `logout`; the others are null.
  */
 record RootView(
     String self,
     String listings,
     List<Vocabulary> vocabularies,
-    String me,
-    String login,
     String registration,
+    String listingCreateForm,
     String logout,
     boolean isAnonymous,
     boolean isAuthenticated) {

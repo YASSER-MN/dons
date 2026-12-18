@@ -42,6 +42,12 @@ class ListingSearchTest extends FunctionalTest {
       Pattern.compile("<a rel=\"create-form\"[^>]*>[^<]*</a>");
   private static final Pattern SAVE_FORM_LINK =
       Pattern.compile("<a href=\"([^\"]*)\">Enregistrer une recherche</a>");
+  private static final Pattern RESULT = Pattern.compile("<li>\n<h2>.*?</li>", Pattern.DOTALL);
+  private static final Pattern FACTS =
+      Pattern.compile(
+          "<p class=\"meta\">[^<]+ <span aria-hidden=\"true\">&middot;</span> [^<]+"
+              + " <span aria-hidden=\"true\">&middot;</span> Publiée le"
+              + " <time datetime=\"[^\"]+\">[^<]+</time></p>");
 
   /** An anonymous user has no template on the collection, so a wildcard resolves to HAL. */
   @ParameterizedTest
@@ -122,19 +128,77 @@ class ListingSearchTest extends FunctionalTest {
             "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.TIE_HIGHER_ID))
                 + "\">Table de jardin</a></h2>",
-            "<p>Cantal (15), Bon état</p>",
-            "<p>Publiée le <time datetime=\"2026-06-01T09:00:00Z\">1 juin 2026</time></p>",
+            "<p class=\"meta\">Cantal (15) <span aria-hidden=\"true\">&middot;</span> Bon état"
+                + " <span aria-hidden=\"true\">&middot;</span> Publiée le"
+                + " <time datetime=\"2026-06-01T09:00:00Z\">1 juin 2026</time></p>",
             "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.TIE_LOWER_ID))
                 + "\">Chaise de jardin</a></h2>",
-            "<p>Cantal (15), État correct</p>")
+            "<p class=\"meta\">Cantal (15) <span aria-hidden=\"true\">&middot;</span> État correct ")
         .containsSubsequence(
             "<h2><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.LAMP_ID))
                 + "\">Lampe de bureau</a></h2>",
-            "<p>Allier (03), Très bon état</p>",
-            "<p>Publiée le <time datetime=\"2026-02-10T08:00:00Z\">10 février 2026</time></p>",
-            "<p>Cet objet a déjà été donné.</p>");
+            "<p class=\"meta\">Allier (03) <span aria-hidden=\"true\">&middot;</span> Très bon état"
+                + " <span aria-hidden=\"true\">&middot;</span> Publiée le"
+                + " <time datetime=\"2026-02-10T08:00:00Z\">10 février 2026</time></p>",
+            "<p class=\"status\">Donné</p>");
+  }
+
+  @Test
+  @Req("F-02")
+  void showsOneLineOfFactsForEachResult() {
+    Http.Response page = http.get(listings(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(results(page))
+        .isNotEmpty()
+        .allSatisfy(result -> assertThat(FACTS.matcher(result).results()).as(result).hasSize(1));
+  }
+
+  @Test
+  @Req("F-13")
+  void marksAGivenResult() {
+    Http.Response page = http.get(listings(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(result(page, TestListings.LAMP_ID))
+        .containsOnlyOnce("<p class=\"status\">Donné</p>");
+    assertThat(result(page, TestListings.TIE_HIGHER_ID))
+        .doesNotContain("class=\"status\"", "Donné");
+  }
+
+  @Test
+  void groupsTheActionsOfASignedInUser() {
+    Http.Response page =
+        http.get(
+            listings(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a rel=\"create-form\" href=\""
+                + http.url(contract.path("listing-create-form"))
+                + "\">Publier une annonce</a></p>",
+            "<p><a href=\""
+                + http.url(contract.path("search-create-form", TestUsers.CAMILLE_ID))
+                + "\">Enregistrer une recherche</a></p>");
+  }
+
+  @Test
+  void holdsNoActionBlockForAVisitor() {
+    Http.Response page = http.get(listings(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body()).contains("<h1>").doesNotContain(Pages.ACTIONS_START);
   }
 
   @Test
@@ -755,6 +819,18 @@ class ListingSearchTest extends FunctionalTest {
 
   private static boolean isHal(String accept) {
     return accept.equals(MediaTypes.HAL_JSON_VALUE);
+  }
+
+  /** The markup of each result of a page, in order. */
+  private static List<String> results(Http.Response page) {
+    return RESULT.matcher(page.body()).results().map(MatchResult::group).toList();
+  }
+
+  private String result(Http.Response page, String listingId) {
+    String link = "href=\"" + http.url(contract.path("listing", listingId)) + "\"";
+    List<String> found = results(page).stream().filter(result -> result.contains(link)).toList();
+    assertThat(found).as("results with the link of the listing").hasSize(1);
+    return found.get(0);
   }
 
   /** The URL of each listing of a page, in order. */

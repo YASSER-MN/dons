@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.MessagingRequests;
+import fr.uca.dons.support.Pages;
+import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -172,16 +174,9 @@ class ListingPageTest extends FunctionalTest {
     }
   }
 
-  /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */
   @ParameterizedTest
   @EnumSource(LotCreator.class)
   void linksTheLotCreateFormForAnAuthenticatedUser(LotCreator reader) {
-    String form =
-        UriComponentsBuilder.fromUriString(http.url(contract.path("lot-create-form", reader.id)))
-            .queryParam("listing", TestListings.BICYCLE_ID)
-            .build()
-            .toUriString();
-
     Http.Response page =
         http.get(
             bicycle(),
@@ -193,11 +188,7 @@ class ListingPageTest extends FunctionalTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.header(HttpHeaders.CACHE_CONTROL)).isEqualTo("private, no-cache");
-    assertThat(page.body())
-        .containsOnlyOnce(
-            "<p><a href=\""
-                + form.replace("=", "&#x3D;")
-                + "\">Créer un lot avec cette annonce</a></p>");
+    assertThat(page.body()).containsOnlyOnce(lotAction(reader.id));
   }
 
   @Test
@@ -283,7 +274,7 @@ class ListingPageTest extends FunctionalTest {
 
   @Test
   @Req("F-13")
-  void showsThatAGivenListingIsGiven() {
+  void marksAGivenListing() {
     Http.Response given =
         http.get(
             contract.path("listing", TestListings.LAMP_ID), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
@@ -292,10 +283,148 @@ class ListingPageTest extends FunctionalTest {
     assertThat(given.code()).isEqualTo(200);
     assertThat(given.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(given.body())
-        .contains("<h1>Lampe de bureau</h1>")
-        .containsOnlyOnce("<p>Cet objet a déjà été donné.</p>");
+        .containsOnlyOnce("<h1>Lampe de bureau</h1>\n<p class=\"status\">Donné</p>");
     assertThat(available.code()).isEqualTo(200);
-    assertThat(available.body()).doesNotContain("déjà été donné");
+    assertThat(available.body()).doesNotContain("class=\"status\"", "Donné");
+  }
+
+  @Test
+  void showsTheDateAndTheDonorOnOneLine() {
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<p class=\"meta\">Publiée le"
+                + " <time datetime=\"2026-03-02T09:15:00Z\">2 mars 2026</time>"
+                + " <span aria-hidden=\"true\">&middot;</span> <a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Profil du donateur</a></p>");
+  }
+
+  @Test
+  @Req("F-02")
+  void showsTheKeywordsAsTags() {
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<dt>Mots-clés</dt>\n"
+                + "<dd><ul role=\"list\" class=\"tags\">\n"
+                + "<li>velo</li>\n"
+                + "<li>cadre-acier</li>\n"
+                + "<li>ville</li>\n"
+                + "</ul></dd>");
+  }
+
+  @Test
+  void ordersTheActionsOfTheDonor() {
+    Http.Response page =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a rel=\"edit-form\" href=\""
+                + http.url(contract.path("listing-edit-form", TestListings.BICYCLE_ID))
+                + "\">Modifier l&#39;annonce</a></p>",
+            favoriteAction(TestUsers.CAMILLE_ID),
+            lotAction(TestUsers.CAMILLE_ID));
+  }
+
+  @Test
+  void putsTheContactLinkFirstForAnotherUser() {
+    Http.Response page =
+        http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, dominique());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\""
+                + MessagingRequests.hrefOf(
+                    http, MessagingRequests.formAbout(contract, "listing", TestListings.BICYCLE_ID))
+                + "\">Commencer une conversation</a></p>",
+            favoriteAction(TestUsers.DOMINIQUE_ID),
+            lotAction(TestUsers.DOMINIQUE_ID));
+  }
+
+  @Test
+  void linksAVisitorToTheLoginPageWithTheListingAsTarget() {
+    String login = Refusals.loginWithRef(http.url(contract.path("login")), bicycle());
+
+    Http.Response page = http.get(bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
+        .containsExactly("public, max-age=60, s-maxage=60");
+    assertThat(page.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\""
+                + login.replace("=", "&#x3D;")
+                + "\">Se connecter pour contacter le donateur</a></p>");
+  }
+
+  @Test
+  void holdsNoActionBlockWhenAVisitorReadsAGivenListing() {
+    Http.Response page =
+        http.get(
+            contract.path("listing", TestListings.LAMP_ID), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body()).contains("<h1>").doesNotContain(Pages.ACTIONS_START);
+  }
+
+  /** A reader for whom the login leads to no contact with the donor. */
+  enum ReaderWithNoUseOfTheLogin {
+    SIGNED_IN_USER,
+    VISITOR_OF_A_GIVEN_LISTING
+  }
+
+  @ParameterizedTest
+  @EnumSource(ReaderWithNoUseOfTheLogin.class)
+  void holdsNoLoginLinkForAReaderWhoCannotUseIt(ReaderWithNoUseOfTheLogin reader) {
+    Http.Response page =
+        switch (reader) {
+          case SIGNED_IN_USER ->
+              http.get(
+                  bicycle(), HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, dominique());
+          case VISITOR_OF_A_GIVEN_LISTING ->
+              http.get(
+                  contract.path("listing", TestListings.LAMP_ID),
+                  HttpHeaders.ACCEPT,
+                  BROWSER_ACCEPT);
+        };
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.main(page.body()))
+        .doesNotContain(contract.path("login"), "Se connecter pour contacter le donateur");
+  }
+
+  private String favoriteAction(String readerId) {
+    return "<p><a href=\""
+        + http.url(contract.path("favorite-form", readerId, TestListings.BICYCLE_ID))
+        + "\">Ajouter aux favoris</a></p>";
+  }
+
+  /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */
+  private String lotAction(String readerId) {
+    String form =
+        UriComponentsBuilder.fromUriString(http.url(contract.path("lot-create-form", readerId)))
+            .queryParam("listing", TestListings.BICYCLE_ID)
+            .build()
+            .toUriString();
+    return "<p><a href=\""
+        + form.replace("=", "&#x3D;")
+        + "\">Créer un lot avec cette annonce</a></p>";
   }
 
   @Test

@@ -82,13 +82,13 @@ class ListingController {
       HttpServletRequest servletRequest,
       HttpServletResponse response) {
     Listing listing = lookUp(() -> listings.find(id));
-    ListingView view = assembler.toView(listing, isDonor(user, listing), user);
+    ListingPageView view = assembler.toPageView(listing, isDonor(user, listing), user);
     RepresentationHeaders.describe(
         response,
         locale,
         Credentials.cachePolicy(servletRequest, CACHE_POLICY),
-        view.self(),
-        view.alternateType());
+        view.listing().self(),
+        view.listing().alternateType());
     if (isNotModified(
         request, validators.page(listing.version(), view, locale, user), listing, user)) {
       return null;

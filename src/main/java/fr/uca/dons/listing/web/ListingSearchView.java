@@ -32,4 +32,8 @@ record ListingSearchView(
     createForm = List.copyOf(createForm);
     saveForm = List.copyOf(saveForm);
   }
+
+  boolean hasActions() {
+    return !createForm.isEmpty() || !saveForm.isEmpty();
+  }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.PageHeader;
 import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
@@ -562,11 +563,73 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("public, max-age=300");
     assertThat(page.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
-    assertThat(Pages.main(page.body()))
+    assertThat(page.body())
         .containsOnlyOnce("<a href=\"" + http.url(contract.path("login")) + "\">Se connecter</a>")
+        .doesNotContain("_csrf", "<form", "Mon profil", "Se déconnecter");
+    assertThat(Pages.main(page.body()))
         .containsOnlyOnce(
             "<a href=\"" + http.url(contract.path("user-create-form")) + "\">Créer un compte</a>");
-    assertThat(page.body()).doesNotContain("_csrf", "<form", "Mon profil", "Se déconnecter");
+  }
+
+  @Test
+  void offersTheListingsThenTheRegistrationToAVisitor() {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\"" + http.url(contract.path("listings")) + "\">Voir les annonces</a></p>",
+            "<p><a href=\""
+                + http.url(contract.path("user-create-form"))
+                + "\">Créer un compte</a></p>");
+  }
+
+  @Test
+  void offersTheListingsThenTheCreateFormToASignedInUser() {
+    Http.Response page = asCamille(BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\"" + http.url(contract.path("listings")) + "\">Voir les annonces</a></p>",
+            "<p><a href=\""
+                + http.url(contract.path("listing-create-form"))
+                + "\">Publier une annonce</a></p>");
+  }
+
+  @Test
+  void holdsTheLoginLinkInTheHeaderOnly() {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(PageHeader.of(page.body()).html()).contains(">Se connecter</a>");
+    assertThat(Pages.main(page.body())).doesNotContain("Se connecter");
+  }
+
+  @Test
+  void holdsTheProfileLinkInTheHeaderOnly() {
+    Http.Response page = asCamille(BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(PageHeader.of(page.body()).html()).contains(">Mon profil</a>");
+    assertThat(Pages.main(page.body())).doesNotContain("Mon profil");
+  }
+
+  @Test
+  void listsTheVocabulariesUnderAHeading() {
+    Http.Response page = http.get(root(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.main(page.body()))
+        .containsOnlyOnce(
+            "<h2>Parcourir par critère</h2>\n<ul role=\"list\">\n<li><a href=\""
+                + http.url(contract.path("keywords"))
+                + "\">Mots-clés</a></li>\n");
   }
 
   @Test
@@ -578,7 +641,10 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-store");
     assertThat(page.body())
-        .containsOnlyOnce("<a href=\"" + http.url(contract.path("me")) + "\">Mon profil</a>")
+        .containsOnlyOnce(
+            "<a href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Mon profil</a>")
         .containsOnlyOnce(
             "<form method=\"post\" action=\"" + http.url(contract.path("logout")) + "\">")
         .containsOnlyOnce("<button type=\"submit\">Se déconnecter</button>")

@@ -1,5 +1,8 @@
 package fr.uca.dons.listing.web;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
@@ -7,6 +10,7 @@ import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,6 +39,10 @@ class ListingCreateFormController {
     this.listings = listings;
     this.assembler = assembler;
     this.formErrors = formErrors;
+  }
+
+  static URI url() {
+    return linkTo(methodOn(ListingCreateFormController.class).form(null, null)).toUri();
   }
 
   /** A ModelAndView: the link builder cannot record a call of a method that returns a String. */

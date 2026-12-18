@@ -4,6 +4,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.shared.web.ListingLinks;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,5 +74,10 @@ class ListingFeatureLinks implements ListingLinks {
   public Link toTheListing(UUID id, LinkRelation relation) {
     return linkTo(methodOn(ListingController.class).page(id, null, null, null, null, null))
         .withRel(relation);
+  }
+
+  @Override
+  public URI ofTheCreateForm() {
+    return ListingCreateFormController.url();
   }
 }

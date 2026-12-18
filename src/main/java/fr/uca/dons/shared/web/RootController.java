@@ -56,7 +56,7 @@ public class RootController {
       HttpServletRequest servletRequest,
       HttpServletResponse response,
       Model model) {
-    RootView view = view(currentUser(servletRequest));
+    RootView view = view(servletRequest);
     describe(response, servletRequest, locale, view, MediaTypes.HAL_FORMS_JSON);
     if (request.checkNotModified(validators.page(VERSION, view, locale, reader))) {
       return null;
@@ -77,8 +77,7 @@ public class RootController {
       NativeWebRequest request,
       HttpServletRequest servletRequest,
       HttpServletResponse response) {
-    Link me = currentUser(servletRequest);
-    RootView view = view(me);
+    RootView view = view(servletRequest);
     // The registration template exists for every user, so HAL-FORMS always exists here.
     MediaType selected =
         representations
@@ -94,32 +93,27 @@ public class RootController {
     model.add(listings.toTheListings());
     model.add(listings.toTheSearch());
     model.add(listings.toTheVocabularies());
-    if (me != null) {
-      model.add(me);
+    // A link appears only when the user can follow it.
+    if (view.isAuthenticated()) {
+      model.add(accounts.toTheCurrentUser());
     }
     return ResponseEntity.ok().contentType(selected).body(model);
   }
 
-  /** A link appears only when the user can follow it: an anonymous request gets none. */
-  private Link currentUser(HttpServletRequest request) {
-    return request.getUserPrincipal() == null ? null : accounts.toTheCurrentUser();
-  }
-
-  private RootView view(Link me) {
+  private RootView view(HttpServletRequest request) {
     String self = url().toString();
     String collection = listings.toTheListings().getHref();
     List<RootView.Vocabulary> vocabularies =
         listings.toTheVocabularies().stream()
             .map(link -> new RootView.Vocabulary(link.getRel().value(), link.getHref()))
             .toList();
-    if (me == null) {
+    if (request.getUserPrincipal() == null) {
       return new RootView(
           self,
           collection,
           vocabularies,
-          null,
-          accounts.ofTheLoginPage().toString(),
           accounts.ofTheRegistrationForm().toString(),
+          null,
           null,
           true,
           false);
@@ -128,9 +122,8 @@ public class RootController {
         self,
         collection,
         vocabularies,
-        me.getHref(),
         null,
-        null,
+        listings.ofTheCreateForm().toString(),
         accounts.ofTheLogoutAction().toString(),
         false,
         true);

@@ -133,8 +133,9 @@ class ListingCreateFormTest extends FunctionalTest {
             "<dd>Très bon état</dd>",
             "<dd>Cantal (15)</dd>",
             "<dd>Envoi possible</dd>",
-            "<dd><ul>\n<li>armoire</li>\n<li>merisier</li>\n</ul></dd>")
-        .doesNotContain("Cet objet a déjà été donné.");
+            "<dd><ul role=\"list\" class=\"tags\">\n"
+                + "<li>armoire</li>\n<li>merisier</li>\n</ul></dd>")
+        .doesNotContain("<p class=\"status\">Donné</p>");
   }
 
   @Test

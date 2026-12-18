@@ -34,21 +34,31 @@ class StylesheetTest {
       List.of(
           new Pair("text", "bg"),
           new Pair("text", "surface"),
+          new Pair("text", "sunken"),
           new Pair("muted", "bg"),
           new Pair("muted", "surface"),
+          new Pair("muted", "sunken"),
           new Pair("accent", "bg"),
           new Pair("accent", "surface"),
+          new Pair("accent", "sunken"),
           new Pair("error", "bg"),
           new Pair("error", "surface"),
-          new Pair("on-accent", "accent"));
+          new Pair("error", "error-soft"),
+          new Pair("on-accent", "accent"),
+          new Pair("on-accent", "accent-strong"));
 
-  /** The focus outline has the accent colour. */
+  /**
+   * The focus outline has the accent colour. The token {@code --line} has no pair: it is
+   * decorative, and no information depends on it (WCAG 2.2, criterion 1.4.11).
+   */
   private static final List<Pair> BORDER_AND_FOCUS_PAIRS =
       List.of(
           new Pair("border", "bg"),
           new Pair("border", "surface"),
+          new Pair("border", "sunken"),
           new Pair("accent", "bg"),
-          new Pair("accent", "surface"));
+          new Pair("accent", "surface"),
+          new Pair("accent", "sunken"));
 
   private static final Pattern COLOUR_PROPERTY =
       Pattern.compile(
@@ -85,6 +95,13 @@ class StylesheetTest {
           "SelectedItem",
           "SelectedItemText",
           "VisitedText");
+
+  /** A whole word of the value, so that a size computed from a token does not match. */
+  private static final Pattern SIZE_TOKEN =
+      Pattern.compile("(?<!\\S)var\\(--size-[\\w-]+\\)(?![^\\s/])");
+
+  /** A class, an id or a longer name that holds the word does not match. */
+  private static final Pattern DATE_ELEMENT = Pattern.compile("(?<![\\w.#-])time(?![\\w-])");
 
   private String source;
   private String css;
@@ -168,6 +185,27 @@ class StylesheetTest {
         .filteredOn(declaration -> COLOUR_PROPERTY.matcher(declaration.property()).matches())
         .isNotEmpty()
         .allSatisfy(declaration -> assertThat(coloursTypedIn(declaration)).isEmpty());
+  }
+
+  /** The shorthand holds a size too, unless its whole value is a keyword such as `inherit`. */
+  @Test
+  void takesEachFontSizeFromAToken() {
+    assertThat(declarations)
+        .filteredOn(declaration ->
+            declaration.property().equals("font-size")
+                || (declaration.property().equals("font")
+                    && !declaration.value().equals("inherit")))
+        .isNotEmpty()
+        .allSatisfy(declaration -> assertThat(declaration.value()).containsPattern(SIZE_TOKEN));
+  }
+
+  @Test
+  void keepsTheColourOfADateOutsideTheQuietLine() {
+    assertThat(declarations)
+        .filteredOn(declaration -> declaration.property().equals("color"))
+        .extracting(Declaration::context)
+        .isNotEmpty()
+        .allSatisfy(selector -> assertThat(selector).doesNotContainPattern(DATE_ELEMENT));
   }
 
   @Test

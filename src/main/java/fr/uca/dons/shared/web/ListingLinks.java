@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.hateoas.Link;
@@ -26,4 +27,7 @@ public interface ListingLinks {
 
   /** One listing, with the relation that the linking representation gives it. */
   Link toTheListing(UUID id, LinkRelation relation);
+
+  /** The page with the form that publishes a listing: only an authenticated user can open it. */
+  URI ofTheCreateForm();
 }

@@ -7,6 +7,7 @@ import fr.uca.dons.shared.web.GoldenPages;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.MessagingRequests;
+import fr.uca.dons.support.Refusals;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestLots;
 import java.time.Instant;
@@ -39,6 +40,7 @@ class ListingGoldenTest extends FunctionalTest {
           .toUriString();
   private static final String CONVERSATION_FORM =
       MessagingRequests.formAbout(PATHS, "listing", "2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08");
+  private static final String LOGIN = Refusals.loginWithRef(PATHS.path("login"), PAGE);
   private static final String OFFER = PATHS.path("lot", TestLots.CAMILLE_OFFER_ID);
 
   /** Characters that the page must escape. */
@@ -61,22 +63,22 @@ class ListingGoldenTest extends FunctionalTest {
             "listing-for-the-donor",
             GoldenPages.Reader.SIGNED_IN,
             "listing/show",
-            listing("application/prs.hal-forms+json", true, List.of(), false)),
+            listing("application/prs.hal-forms+json", true, List.of(), List.of(), false)),
         arguments(
             "listing-for-others",
             GoldenPages.Reader.VISITOR,
             "listing/show",
-            listing("application/hal+json", false, List.of(), false)),
+            listing("application/hal+json", false, List.of(LOGIN), List.of(), false)),
         arguments(
             "listing-for-a-reader",
             GoldenPages.Reader.SIGNED_IN,
             "listing/show",
-            listing("application/hal+json", false, List.of(CONVERSATION_FORM), false)),
+            listing("application/hal+json", false, List.of(), List.of(CONVERSATION_FORM), false)),
         arguments(
             "listing-given",
             GoldenPages.Reader.VISITOR,
             "listing/show",
-            listing("application/hal+json", false, List.of(), true)),
+            listing("application/hal+json", false, List.of(), List.of(), true)),
         arguments(
             "listing-edit-form",
             GoldenPages.Reader.SIGNED_IN,
@@ -127,31 +129,37 @@ class ListingGoldenTest extends FunctionalTest {
     pages.assertMatchesGoldenFile(name, reader, template, view);
   }
 
-  private static ListingView listing(
-      String alternateType, boolean canEdit, List<String> conversationForm, boolean given) {
-    return new ListingView(
-        PAGE,
-        alternateType,
-        AUTHOR,
-        COLLECTION,
-        canEdit,
-        FORM,
-        canEdit,
-        List.of(),
-        List.of(),
-        false,
-        canEdit ? List.of(LOT_CREATE_FORM) : List.of(),
-        conversationForm,
-        canEdit ? List.of(OFFER) : List.of(),
-        UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
-        TITLE,
-        DESCRIPTION,
-        "very-good",
-        "63",
-        "shipping",
-        List.of("chaise", "hetre", "atelier"),
-        PUBLISHED_AT,
-        given);
+  private static ListingPageView listing(
+      String alternateType,
+      boolean canEdit,
+      List<String> loginToContact,
+      List<String> conversationForm,
+      boolean given) {
+    return new ListingPageView(
+        new ListingView(
+            PAGE,
+            alternateType,
+            AUTHOR,
+            COLLECTION,
+            canEdit,
+            FORM,
+            canEdit,
+            List.of(),
+            List.of(),
+            false,
+            canEdit ? List.of(LOT_CREATE_FORM) : List.of(),
+            conversationForm,
+            canEdit ? List.of(OFFER) : List.of(),
+            UUID.fromString("2c7d9e41-8b3a-4f6e-9d1c-7a5b3e2f1d08"),
+            TITLE,
+            DESCRIPTION,
+            "very-good",
+            "63",
+            "shipping",
+            List.of("chaise", "hetre", "atelier"),
+            PUBLISHED_AT,
+            given),
+        loginToContact);
   }
 
   private static ListingCreateFormView createForm(

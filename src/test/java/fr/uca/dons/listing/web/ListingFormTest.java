@@ -200,7 +200,7 @@ class ListingFormTest extends FunctionalTest {
             "<dd>Haute-Loire (43)</dd>",
             "<dd>Envoi possible</dd>",
             "<li>chaise</li>\n<li>hetre</li>")
-        .doesNotContain("Cet objet a déjà été donné.");
+        .doesNotContain("<p class=\"status\">Donné</p>");
   }
 
   @Test
@@ -327,7 +327,7 @@ class ListingFormTest extends FunctionalTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.body())
         .contains(
-            "<dd><ul>\n"
+            "<dd><ul role=\"list\" class=\"tags\">\n"
                 + "<li>chaise</li>\n"
                 + "<li>pliante</li>\n"
                 + "<li>bois</li>\n"
@@ -371,7 +371,7 @@ class ListingFormTest extends FunctionalTest {
     assertThat(answer.code()).isEqualTo(303);
     Http.Response page = http.get(listing, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
     assertThat(page.code()).isEqualTo(200);
-    assertThat(page.body()).contains("<p>Cet objet a déjà été donné.</p>");
+    assertThat(page.body()).contains("<p class=\"status\">Donné</p>");
   }
 
   @Test

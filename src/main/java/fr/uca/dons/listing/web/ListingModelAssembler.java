@@ -20,12 +20,14 @@ import fr.uca.dons.shared.web.FavoriteLinks;
 import fr.uca.dons.shared.web.FavoriteState;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputRecordMetadata;
+import fr.uca.dons.shared.web.LoginPage;
 import fr.uca.dons.shared.web.LotLinks;
 import fr.uca.dons.shared.web.MergePatch;
 import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.Representations;
 import fr.uca.dons.shared.web.SearchLinks;
+import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -51,6 +53,7 @@ class ListingModelAssembler {
   private final SearchLinks searchLinks;
   private final LotLinks lotLinks;
   private final ConversationLinks conversationLinks;
+  private final LoginPage loginPage;
   private final AtomFeeds atomFeeds;
 
   ListingModelAssembler(
@@ -60,6 +63,7 @@ class ListingModelAssembler {
       SearchLinks searchLinks,
       LotLinks lotLinks,
       ConversationLinks conversationLinks,
+      LoginPage loginPage,
       AtomFeeds atomFeeds) {
     this.accountLinks = accountLinks;
     this.favoriteLinks = favoriteLinks;
@@ -67,6 +71,7 @@ class ListingModelAssembler {
     this.searchLinks = searchLinks;
     this.lotLinks = lotLinks;
     this.conversationLinks = conversationLinks;
+    this.loginPage = loginPage;
     this.atomFeeds = atomFeeds;
   }
 
@@ -74,6 +79,21 @@ class ListingModelAssembler {
     return linkTo(methodOn(ListingController.class).page(id, null, null, null, null, null))
         .toUri()
         .toString();
+  }
+
+  ListingPageView toPageView(Listing listing, boolean isDonor, CurrentUser viewer) {
+    return new ListingPageView(
+        toView(listing, isDonor, viewer), loginToContactFor(listing, viewer));
+  }
+
+  /** After the login, the page of an available listing offers the contact with its donor. */
+  private List<String> loginToContactFor(Listing listing, CurrentUser viewer) {
+    if (viewer != null || listing.given()) {
+      return List.of();
+    }
+    // The login follows a path of this site only, never an absolute URL (S-06).
+    String target = URI.create(pageOf(listing.id())).getRawPath();
+    return List.of(loginPage.leadingBackTo(target).toString());
   }
 
   ListingView toView(Listing listing, boolean isDonor, CurrentUser viewer) {
@@ -155,7 +175,7 @@ class ListingModelAssembler {
    */
   ListingCreateFormView toCreateForm(PublicationFormInput values, List<String> errors) {
     return new ListingCreateFormView(
-        createForm(),
+        ListingCreateFormController.url().toString(),
         collection(),
         Objects.requireNonNullElse(values.title(), ""),
         ListingInput.TITLE_MAX_LENGTH,
@@ -196,7 +216,7 @@ class ListingModelAssembler {
         String.join(" ", criteria.keywords()),
         listings,
         pagination(criteria, page),
-        authenticated ? List.of(createForm()) : List.of(),
+        authenticated ? List.of(ListingCreateFormController.url().toString()) : List.of(),
         authenticated
             ? List.of(
                 searchLinks.toTheSaveForm(
@@ -275,10 +295,6 @@ class ListingModelAssembler {
     return linkTo(methodOn(ListingFormController.class).form(id, null, null, null))
         .toUri()
         .toString();
-  }
-
-  private static String createForm() {
-    return linkTo(methodOn(ListingCreateFormController.class).form(null, null)).toUri().toString();
   }
 
   /**

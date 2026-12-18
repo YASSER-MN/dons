@@ -244,6 +244,25 @@ class HtmlJourneyTest extends FunctionalTest {
   }
 
   @Test
+  @Req({"F-12", "F-14"})
+  void returnsToTheListingAfterTheLogin() throws IOException {
+    published.publish(http, contract, donor, TestLots.listingTitled("Miroir du parcours"));
+
+    try (Browser browser = openTheRoot("fr")) {
+      browser
+          .follow("Voir les annonces")
+          .follow("Miroir du parcours")
+          .follow("Se connecter pour contacter le donateur")
+          .type("Identifiant", reader.account().username())
+          .type("Mot de passe", reader.account().password())
+          .press("Se connecter");
+
+      assertThat(browser.heading()).isEqualTo("Miroir du parcours");
+      assertThat(browser.hasLink("Commencer une conversation")).isTrue();
+    }
+  }
+
+  @Test
   @Req("T-07")
   void logsOut() throws IOException {
     try (Browser browser = logIn(reader.account())) {
