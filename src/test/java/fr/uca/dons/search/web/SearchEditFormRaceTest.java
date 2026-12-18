@@ -6,11 +6,11 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.search.application.ConcurrentSearchWrite;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Import;
@@ -24,9 +24,6 @@ import org.springframework.http.MediaType;
  */
 @Import(ConcurrentSearchWrite.class)
 class SearchEditFormRaceTest extends FunctionalTest {
-
-  private static final Pattern VERSION_FIELD =
-      Pattern.compile("<input type=\"hidden\" name=\"version\" value=\"([^\"]*)\">");
 
   /**
    * The edit form sends the box on, which the stored search does not have, so the request reaches
@@ -100,7 +97,7 @@ class SearchEditFormRaceTest extends FunctionalTest {
   }
 
   private static String version(String page) {
-    Matcher field = VERSION_FIELD.matcher(page);
+    Matcher field = Pages.VERSION_FIELD.matcher(page);
     assertThat(field.find()).as("the hidden version field").isTrue();
     return field.group(1);
   }

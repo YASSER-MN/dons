@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestApplication;
 import fr.uca.dons.support.TestUsers;
@@ -363,7 +364,7 @@ class UserProfileTest extends FunctionalTest {
 
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
-    assertThat(page.body())
+    assertThat(Pages.main(page.body()))
         .contains(
             "<a href=\""
                 + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
@@ -411,7 +412,7 @@ class UserProfileTest extends FunctionalTest {
     String conversations = http.url(contract.path("user-conversations", TestUsers.CAMILLE_ID));
     assertThat(owner.code()).isEqualTo(200);
     assertThat(owner.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
-    assertThat(owner.body())
+    assertThat(Pages.main(owner.body()))
         .containsOnlyOnce("<a href=\"" + conversations + "\">Mes conversations</a>");
     assertThat(other.code()).isEqualTo(200);
     assertThat(other.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
@@ -429,7 +430,7 @@ class UserProfileTest extends FunctionalTest {
 
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
-    assertThat(page.body())
+    assertThat(Pages.main(page.body()))
         .containsOnlyOnce(
             "<a href=\""
                 + http.url(contract.path(resource, TestUsers.CAMILLE_ID))
@@ -448,7 +449,7 @@ class UserProfileTest extends FunctionalTest {
 
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
-    assertThat(page.body()).doesNotContain("<a ");
+    assertThat(Pages.main(page.body())).doesNotContain("<a ");
   }
 
   @ParameterizedTest

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.TestConversations;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
@@ -60,7 +61,7 @@ class UserConversationsPageTest extends FunctionalTest {
     Http.Response page = pageOf(contract.path("user-conversations", user.id()), user.account());
 
     assertThatItIsAPage(page);
-    assertThat(page.body())
+    assertThat(Pages.main(page.body()))
         .contains("<p>Aucune conversation pour le moment.</p>")
         .doesNotContain("<li>");
   }

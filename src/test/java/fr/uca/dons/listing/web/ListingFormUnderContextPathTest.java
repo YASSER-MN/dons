@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -23,8 +24,6 @@ import org.springframework.test.context.TestPropertySource;
 class ListingFormUnderContextPathTest extends FunctionalTest {
 
   private static final Pattern FORM = Pattern.compile("<form .*?</form>", Pattern.DOTALL);
-  private static final Pattern VERSION_FIELD =
-      Pattern.compile("<input type=\"hidden\" name=\"version\" value=\"([^\"]*)\">");
 
   @Test
   @Req({"T-06", "F-13"})
@@ -134,7 +133,7 @@ class ListingFormUnderContextPathTest extends FunctionalTest {
   }
 
   private static String version(String page) {
-    Matcher field = VERSION_FIELD.matcher(page);
+    Matcher field = Pages.VERSION_FIELD.matcher(page);
     assertThat(field.find()).as("the hidden version field").isTrue();
     return field.group(1);
   }
