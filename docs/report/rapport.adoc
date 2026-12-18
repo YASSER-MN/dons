@@ -158,6 +158,7 @@ Un client part de `/` et suit les liens.
 
 Une étiquette a la forme `"<version>-<empreinte>"`.
 L'empreinte vient des 12 premiers octets d'un SHA-256 sur quatre valeurs : l'identifiant du build, le type de média, la langue et le modèle de vue.
+Pour une page HTML, l'empreinte couvre aussi le lecteur, son identifiant ou aucun, parce que l'en-tête de la page dépend de lui.
 Chaque représentation a donc sa propre étiquette, et la classe `Validators` porte cette règle.
 Une étiquette JSON est forte : le corps reste identique octet par octet tant que l'étiquette ne change pas.
 Les étiquettes HTML et Atom sont faibles.
@@ -265,9 +266,9 @@ Les mêmes tests tournent sur PostgreSQL avec le profil Maven `postgres`.
 `IndexUseTest` lit les plans d'exécution des requêtes réelles pour vérifier l'usage des index.
 `JarIT` démarre le JAR construit, et `JarOnPostgresIT` démarre le profil `prod` sur PostgreSQL.
 
-Le dernier build par défaut, sur H2, exécute 2623 tests sans échec : 2616 tests puis les 7 tests de `JarIT`.
-Les 2616 tests couvrent 4347 des 4361 lignes du code principal et 997 de ses 1014 branches.
-Le build avec le profil `postgres` exécute 2636 tests sans échec : 2628 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
+Le dernier build par défaut, sur H2, exécute 2705 tests sans échec : 2698 tests puis les 7 tests de `JarIT`.
+Les 2698 tests couvrent 4417 des 4431 lignes du code principal et 1013 de ses 1030 branches.
+Le build avec le profil `postgres` exécute 2718 tests sans échec : 2710 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
 
 == Démarche suivie
 
