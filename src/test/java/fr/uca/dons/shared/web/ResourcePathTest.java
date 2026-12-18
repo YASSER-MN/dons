@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ResourcePathTest {
 
   /** The fixed segments that name one thing, not a collection (H-14). */
-  private static final Set<String> NOUNS = Set.of("me", "form", "login", "logout");
+  private static final Set<String> NOUNS = Set.of("me", "form", "login", "logout", "style");
 
   private final Contract contract = new Contract("");
 

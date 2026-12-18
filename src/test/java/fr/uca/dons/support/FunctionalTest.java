@@ -59,4 +59,8 @@ public abstract class FunctionalTest {
     all.addAll(List.of(headers));
     return all.toArray(String[]::new);
   }
+
+  protected Http.Response readAsTheOwner(Contract.Resource resource, String... headers) {
+    return http.get(contract.examplePath(resource), withOwnerCredentials(resource, true, headers));
+  }
 }

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
 import java.net.URI;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
@@ -26,6 +28,24 @@ class RootRepresentationUnderContextPathTest extends RootRepresentationTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.body()).contains("<h1>Utilisateur authentifié</h1>");
+  }
+
+  @Test
+  @Req("T-06")
+  void followsTheStylesheetLinkUnderTheContextPath() {
+    Http.Response page = http.get(contract.path("root"), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+    Matcher link =
+        Pattern.compile("<link rel=\"stylesheet\" href=\"([^\"]*)\">").matcher(page.body());
+
+    assertThat(link.find()).as("a stylesheet link in the page").isTrue();
+    URI target = URI.create(link.group(1));
+    Http.Response stylesheet = http.get(target.getRawPath(), HttpHeaders.ACCEPT, "text/css");
+
+    assertThat(target).hasToString(http.url("/dons/style"));
+    assertThat(stylesheet.code()).isEqualTo(200);
+    assertThat(stylesheet.headerValues(HttpHeaders.CONTENT_TYPE))
+        .containsExactly("text/css;charset=UTF-8");
+    assertThat(stylesheet.body()).contains(":where(body)");
   }
 
   @Test

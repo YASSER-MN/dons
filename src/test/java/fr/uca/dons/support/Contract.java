@@ -150,8 +150,8 @@ public final class Contract {
     }
 
     /**
-     * The file gives one value for the HTML page and one for the JSON family. The Atom feed is not
-     * JSON, and the proxy may compress it, so it takes the value of the HTML page.
+     * The Atom feed takes the value of the HTML page, because the proxy may compress it. The proxy
+     * may compress the stylesheet too, but no write needs its tag in If-Match, so it stays strong.
      */
     public String tagStrength(MediaType type) {
       return isHtml(type) || MediaType.APPLICATION_ATOM_XML.equalsTypeAndSubtype(type)
@@ -237,6 +237,21 @@ public final class Contract {
 
   public List<Resource> done() {
     return resources.stream().filter(Resource::done).toList();
+  }
+
+  /**
+   * The done rows that a GET reads in this type; at least one, so that a sweep checks something.
+   */
+  public List<Resource> readableRowsWith(MediaType type) {
+    List<Resource> rows =
+        done().stream()
+            .filter(row -> row.methods().contains(HttpMethod.GET))
+            .filter(row -> row.media().contains(type))
+            .toList();
+    if (rows.isEmpty()) {
+      throw new IllegalArgumentException("No done row with " + type);
+    }
+    return rows;
   }
 
   public Resource resource(String name) {

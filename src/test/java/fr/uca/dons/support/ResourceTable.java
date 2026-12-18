@@ -37,6 +37,8 @@ public final class ResourceTable {
       Map.of(
           MediaType.TEXT_HTML,
           "HTML",
+          Stylesheet.MEDIA_TYPE,
+          "CSS",
           MediaTypes.HAL_FORMS_JSON,
           "HAL-FORMS",
           MediaTypes.HAL_JSON,

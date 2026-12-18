@@ -16,7 +16,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 /** The two languages on every row of the contract, so that a new page or form is covered too. */
@@ -25,7 +24,7 @@ class LanguagesTest extends FunctionalTest {
   @Test
   @Req("T-10")
   void rendersEachPageInEnglishWhenAccepted() {
-    for (Resource resource : readableRowsWith(MediaType.TEXT_HTML)) {
+    for (Resource resource : contract.readableRowsWith(MediaType.TEXT_HTML)) {
       Http.Response page =
           readAsTheOwner(
               resource, HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.ACCEPT_LANGUAGE, "en");
@@ -37,7 +36,7 @@ class LanguagesTest extends FunctionalTest {
   @Test
   @Req("T-10")
   void rendersEachPageInFrenchByDefault() {
-    for (Resource resource : readableRowsWith(MediaType.TEXT_HTML)) {
+    for (Resource resource : contract.readableRowsWith(MediaType.TEXT_HTML)) {
       Http.Response page = readAsTheOwner(resource, HttpHeaders.ACCEPT, BROWSER_ACCEPT);
 
       assertPageIn("fr", resource, page);
@@ -50,7 +49,7 @@ class LanguagesTest extends FunctionalTest {
   void everyTemplatePropertyHasAPromptInBothLanguages(String language) {
     SoftAssertions prompts = new SoftAssertions();
     List<Object> checked = new ArrayList<>();
-    for (Resource resource : readableRowsWith(MediaTypes.HAL_FORMS_JSON)) {
+    for (Resource resource : contract.readableRowsWith(MediaTypes.HAL_FORMS_JSON)) {
       Http.Response response =
           readAsTheOwner(
               resource,
@@ -80,19 +79,5 @@ class LanguagesTest extends FunctionalTest {
     assertThat(page.code()).as(resource.name()).isEqualTo(200);
     assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).as(resource.name()).isEqualTo(language);
     assertThat(page.body()).as(resource.name()).contains("<html lang=\"" + language + "\">");
-  }
-
-  private List<Resource> readableRowsWith(MediaType type) {
-    List<Resource> rows =
-        contract.done().stream()
-            .filter(row -> row.methods().contains(HttpMethod.GET))
-            .filter(row -> row.media().contains(type))
-            .toList();
-    assertThat(rows).as("rows with %s", type).isNotEmpty();
-    return rows;
-  }
-
-  private Http.Response readAsTheOwner(Resource resource, String... headers) {
-    return http.get(contract.examplePath(resource), withOwnerCredentials(resource, true, headers));
   }
 }

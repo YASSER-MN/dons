@@ -1,5 +1,8 @@
 package fr.uca.dons.shared.web;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
 import com.samskivert.mustache.Escapers;
 import com.samskivert.mustache.Mustache;
 import java.time.Instant;
@@ -15,8 +18,9 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
- * Gives each template its language tag, the lambda "t" (a message key becomes its text) and the
- * lambda "date" (an ISO instant becomes a date in the language and the time zone of the site).
+ * Gives each template its language tag, the link to the stylesheet, the lambda "t" (a message key
+ * becomes its text) and the lambda "date" (an ISO instant becomes a date in the language and the
+ * time zone of the site).
  */
 @ControllerAdvice
 class TemplateLambdas {
@@ -44,6 +48,11 @@ class TemplateLambdas {
     Mustache.Lambda date =
         (fragment, out) ->
             out.write(Escapers.HTML.escape(dates.format(Instant.parse(fragment.execute().trim()))));
-    return Map.of("lang", locale.toLanguageTag(), "t", text, "date", date);
+    String stylesheet =
+        linkTo(methodOn(StyleController.class).stylesheet(null, null, null, null))
+            .toUri()
+            .toString();
+    return Map.of(
+        "lang", locale.toLanguageTag(), "stylesheet", stylesheet, "t", text, "date", date);
   }
 }

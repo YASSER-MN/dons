@@ -84,7 +84,8 @@ class ResourceTestsTest {
               "message-create-form",
               new ResourceTests("MessageCreateFormTest", "ConversationTest")),
           Map.entry("relation", new ResourceTests("RelationTest", "MessageBundlesTest")),
-          Map.entry("problem", new ResourceTests("ProblemTypeTest", "ProblemTypesTest")));
+          Map.entry("problem", new ResourceTests("ProblemTypeTest", "ProblemTypesTest")),
+          Map.entry("style", new ResourceTests("StyleTest", "StylesheetTest")));
 
   private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("fr.uca.dons");
 

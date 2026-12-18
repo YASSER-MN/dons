@@ -7,6 +7,7 @@ import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.Req;
+import fr.uca.dons.support.Stylesheet;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
 import java.net.URI;
@@ -150,6 +151,10 @@ class CrawlTest extends FunctionalTest {
     }
     if (answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)) {
       return htmlLinks(page, answer.body());
+    }
+    // The stylesheet holds no link: StylesheetTest refuses url().
+    if (answer.contentType().equalsTypeAndSubtype(Stylesheet.MEDIA_TYPE)) {
+      return List.of();
     }
     List<URI> links = halLinks(page, answer.body(), crawl);
     links.addAll(templateTargets(page, answer.body(), submission, crawl));

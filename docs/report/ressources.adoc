@@ -398,4 +398,14 @@ private, no-cache
 private, no-cache
 |public +
 –
+
+|+/style+
+|GET, HEAD
+|CSS
+|–
+|200, 304, 406
+|no-cache +
+private, no-cache
+|public +
+–
 |===

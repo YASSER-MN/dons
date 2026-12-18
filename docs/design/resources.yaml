@@ -13,7 +13,7 @@
 #   auth           public | user (any authenticated user) | owner. A map gives one rule for reads and one for writes.
 #   owner          who the owner is, when a rule says "owner"
 #   cache          Cache-Control for an anonymous user and for an authenticated user ("none" = the audience cannot read it)
-#   etag           strong | weak | none, for the HTML representation and for the JSON family. The Atom feed takes the HTML value.
+#   etag           strong | weak | none, for the HTML representation and for the JSON family. The Atom feed takes the HTML value, the stylesheet the JSON value.
 #   templates      owner: HAL-FORMS exists only for the owner. user: HAL-FORMS exists only for an authenticated user. No key: every user has the same representations.
 #   preconditions  required: a write needs If-Match or If-Unmodified-Since (428, 412). none: the write is a set membership.
 #   statuses       the status codes that the resource can answer
@@ -544,4 +544,16 @@ resources:
     cache: *vocabulary
     etag: *none
     statuses: [200, 404, 406]
+    status: done
+
+  # Stylesheet of the HTML pages
+
+  - name: style
+    path: /style
+    methods: [GET, HEAD]
+    media: [text/css]
+    auth: public
+    cache: {anonymous: "no-cache", authenticated: "private, no-cache"}
+    etag: *item
+    statuses: [200, 304, 406]
     status: done
