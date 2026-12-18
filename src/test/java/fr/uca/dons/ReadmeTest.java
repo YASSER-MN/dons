@@ -101,12 +101,12 @@ class ReadmeTest {
     all(INLINE_CODE, prose()).stream()
         .filter(code -> PATH.matcher(code).matches() && !code.equals(ARCHIVED_REPORT))
         .forEach(paths::add);
-    List<String> outputs = List.of(PackagedApplication.JAR.toString(), report());
+    List<Path> outputs = List.of(PackagedApplication.JAR, Path.of(report()));
 
     assertThat(paths)
         .allMatch(path ->
             path.startsWith(BUILD_FOLDER + "/")
-                ? outputs.contains(path)
+                ? outputs.contains(Path.of(path))
                 : Files.exists(Path.of(path)));
   }
 
