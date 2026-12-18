@@ -5,7 +5,7 @@
 </head>
 {{>layout/header}}
 <h1>{{#t}}notifications.title{{/t}}</h1>
-<ul>
+<ul role="list">
 {{#page.items}}
 <li><a rel="related" href="{{listing}}">{{listingTitle}}</a> {{#t}}notifications.publishedOn{{/t}} <time datetime="{{createdAt}}">{{#date}}{{createdAt}}{{/date}}</time> <a href="{{search}}">{{#t}}notifications.search{{/t}}</a></li>
 {{/page.items}}

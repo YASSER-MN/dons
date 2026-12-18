@@ -48,8 +48,9 @@ class StylesheetTest {
           new Pair("on-accent", "accent-strong"));
 
   /**
-   * The focus outline has the accent colour. The token {@code --line} has no pair: it is
-   * decorative, and no information depends on it (WCAG 2.2, criterion 1.4.11).
+   * The focus outline has the accent colour, and the button that deletes has a border of the error
+   * colour. The token {@code --line} has no pair: it is decorative, and no information depends on
+   * it (WCAG 2.2, criterion 1.4.11).
    */
   private static final List<Pair> BORDER_AND_FOCUS_PAIRS =
       List.of(
@@ -58,7 +59,8 @@ class StylesheetTest {
           new Pair("border", "sunken"),
           new Pair("accent", "bg"),
           new Pair("accent", "surface"),
-          new Pair("accent", "sunken"));
+          new Pair("accent", "sunken"),
+          new Pair("error", "bg"));
 
   private static final Pattern COLOUR_PROPERTY =
       Pattern.compile(

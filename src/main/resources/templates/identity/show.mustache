@@ -4,12 +4,15 @@
 </head>
 {{>layout/header}}
 <h1>{{page.displayName}}</h1>
-<p>{{#t}}user.registeredOn{{/t}} <time datetime="{{page.registeredAt}}">{{#date}}{{page.registeredAt}}{{/date}}</time></p>
+<p class="meta">{{#t}}user.registeredOn{{/t}} <time datetime="{{page.registeredAt}}">{{#date}}{{page.registeredAt}}{{/date}}</time></p>
 {{#page.ownerLinks}}
-<p><a href="{{notifications.href}}">{{#t}}notifications.title{{/t}}</a></p>
-<p><a href="{{favorites.href}}">{{#t}}favorites.title{{/t}}</a></p>
-<p><a href="{{searches.href}}">{{#t}}searches.title{{/t}}</a></p>
-<p><a href="{{lots.href}}">{{#t}}lot.collection{{/t}}</a></p>
-<p><a href="{{conversations.href}}">{{#t}}conversation.collection{{/t}}</a></p>
+<h2>{{#t}}user.mySpace{{/t}}</h2>
+<ul role="list">
+<li><a href="{{notifications.href}}">{{#t}}notifications.title{{/t}}</a></li>
+<li><a href="{{favorites.href}}">{{#t}}favorites.title{{/t}}</a></li>
+<li><a href="{{searches.href}}">{{#t}}searches.title{{/t}}</a></li>
+<li><a href="{{lots.href}}">{{#t}}lot.collection{{/t}}</a></li>
+<li><a href="{{conversations.href}}">{{#t}}conversation.collection{{/t}}</a></li>
+</ul>
 {{/page.ownerLinks}}
 {{>layout/foot}}

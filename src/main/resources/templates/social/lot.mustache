@@ -5,6 +5,7 @@
 {{>layout/header}}
 <p class="back"><a rel="collection" href="{{page.back}}">{{#t}}{{page.backKey}}{{/t}}</a></p>
 <h1>{{#t}}lot.title{{/t}}</h1>
+<p class="meta"><a rel="author" href="{{page.lot.author}}">{{#t}}lot.creator{{/t}}</a> <span aria-hidden="true">&middot;</span> <a href="{{page.lot.donor}}">{{#t}}lot.donor{{/t}}</a></p>
 <dl>
 <dt>{{#t}}lot.kind{{/t}}</dt><dd>{{#t}}lot.kind.{{page.lot.kind}}{{/t}}</dd>
 <dt>{{#t}}lot.createdOn{{/t}}</dt><dd><time datetime="{{page.lot.createdAt}}">{{#date}}{{page.lot.createdAt}}{{/date}}</time></dd>
@@ -14,12 +15,12 @@
 <li><a rel="item" href="{{listing}}">{{title}}</a>{{#given}} ({{#t}}lot.item.given{{/t}}){{/given}}</li>
 {{/page.lot.items}}
 </ul>
-<p><a rel="author" href="{{page.lot.author}}">{{#t}}lot.creator{{/t}}</a></p>
-<p><a href="{{page.lot.donor}}">{{#t}}lot.donor{{/t}}</a></p>
+<div class="actions">
 {{#page.lot.editForm}}
 <p><a rel="edit-form" href="{{.}}">{{#t}}lot.edit.title{{/t}}</a></p>
 {{/page.lot.editForm}}
 {{#page.lot.conversationForm}}
 <p><a href="{{.}}">{{#t}}conversation.create.title{{/t}}</a></p>
 {{/page.lot.conversationForm}}
+</div>
 {{>layout/foot}}

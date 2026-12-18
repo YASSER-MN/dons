@@ -270,7 +270,7 @@
     margin-block-start: 0;
   }
 
-  /* Cards. */
+  /* A card: each result, each item of a collection, the facts of one item, a form with fields. */
   :where(main > :is(ol, ul)[role="list"] > li, main > dl, main > form[method="post"]:has(label)) {
     padding: var(--space-4) var(--space-5);
     border: 1px solid var(--line);
@@ -296,21 +296,55 @@
     font-size: var(--size-small-heading);
   }
 
-  /* The criteria of the home page: a grid of tiles. */
-  :where(main > h2 + ul[role="list"]) {
+  /* A list whose items hold one link each, and nothing else: a grid of tiles. */
+  :where(main > ul[role="list"]:has(> li > a:only-child)) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  }
+
+  :where(main > h2 + ul[role="list"]) {
     margin-block-start: var(--space-4);
   }
 
-  :where(main > h2 + ul[role="list"] > li) {
+  :where(main > ul[role="list"] > li:has(> a:only-child)) {
     padding: 0;
   }
 
-  :where(main > h2 + ul[role="list"] a) {
+  :where(main > ul[role="list"] > li > a:only-child) {
     display: block;
     padding: var(--space-4);
     font-weight: 600;
     text-decoration: none;
+  }
+
+  /* The link of a card to its item. */
+  :where(main > ul[role="list"] > li > a[rel="item"]) {
+    display: inline-block;
+    font-weight: 600;
+  }
+
+  :where(main > ul[role="list"] > li > * + a[rel="item"]) {
+    margin-block-start: var(--space-3);
+  }
+
+  /* An item of a lot form: its name, then its button on the same line. */
+  :where(main > ul[role="list"] > li > form > p) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: none;
+    margin-block-start: 0;
+  }
+
+  :where(main > ul[role="list"] > li > form > p > button) {
+    margin-inline-start: auto;
+  }
+
+  /* The form that deletes the item of the page. */
+  :where(main > form:has(input[name="action"][value="delete"])) {
+    margin-block-start: var(--space-7);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--line);
   }
 
   :where(.actions) {
@@ -343,9 +377,15 @@
     color: var(--on-accent);
   }
 
-  :where(form[action$="logout"] button) {
+  :where(form[action$="logout"] button, form:has(input[name="action"][value="remove"]) button) {
     background-color: transparent;
     color: var(--accent);
+  }
+
+  :where(form:has(input[name="action"][value="delete"]) button) {
+    border-color: var(--error);
+    background-color: transparent;
+    color: var(--error);
   }
 
   :where(main > nav) {
@@ -446,11 +486,18 @@
     background-color: var(--accent-strong);
   }
 
-  :where(.actions > :not(:first-child) > a, main > nav a, form[action$="logout"] button):hover {
+  :where(.actions > :not(:first-child) > a, main > nav a):hover,
+  :where(form[action$="logout"] button, form:has(input[name="action"][value="remove"]) button):hover {
+    border-color: var(--accent);
     background-color: var(--sunken);
   }
 
-  :where(main > h2 + ul[role="list"] a:hover) {
+  :where(form:has(input[name="action"][value="delete"]) button):hover {
+    border-color: var(--error);
+    background-color: var(--error-soft);
+  }
+
+  :where(main > ul[role="list"] > li > a:only-child):hover {
     text-decoration: underline;
   }
 

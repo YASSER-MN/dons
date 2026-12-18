@@ -68,7 +68,7 @@ class LotEditFormTest extends FunctionalTest {
         .contains(
             "<html lang=\"fr\">",
             "<h1>Modifier le lot</h1>",
-            "<ul>\n" + item(lot, plates, "Assiettes") + "</ul>",
+            "<ul role=\"list\">\n" + item(lot, plates, "Assiettes") + "</ul>",
             additions(
                 lot,
                 choice(jug, "Carafe", false) + choice(glasses, "Verres &lt;à pied&gt;", false)),

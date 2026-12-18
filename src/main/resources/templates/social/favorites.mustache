@@ -4,7 +4,7 @@
 </head>
 {{>layout/header}}
 <h1>{{#t}}favorites.title{{/t}}</h1>
-<ul>
+<ul role="list">
 {{#page.items}}
 <li><a rel="item" href="{{listing}}">{{title}}</a> {{#t}}favorites.addedOn{{/t}} <time datetime="{{addedAt}}">{{#date}}{{addedAt}}{{/date}}</time></li>
 {{/page.items}}

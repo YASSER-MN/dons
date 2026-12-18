@@ -6,6 +6,7 @@ import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.CreatedLots;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.TestConversations;
 import fr.uca.dons.support.TestListings;
@@ -83,6 +84,24 @@ class ConversationPageTest extends FunctionalTest {
                 + http.url(
                     contract.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID))
                 + "\">Écrire un message</a>");
+  }
+
+  @Test
+  void holdsTheReplyThenTheMessages() {
+    Http.Response page =
+        pageOf(
+            contract.path("conversation", TestConversations.ABOUT_A_LISTING_ID), TestUsers.CAMILLE);
+
+    assertThatItIsAPage(page);
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\""
+                + http.url(
+                    contract.path("message-create-form", TestConversations.ABOUT_A_LISTING_ID))
+                + "\">Écrire un message</a></p>",
+            "<p><a href=\""
+                + http.url(contract.path("messages", TestConversations.ABOUT_A_LISTING_ID))
+                + "\">Messages de la conversation</a></p>");
   }
 
   /** The page of the listing answers 410, so its title is no longer shown here either. */

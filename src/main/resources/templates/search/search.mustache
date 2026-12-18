@@ -10,7 +10,9 @@
 {{>search/filters}}
 <dt>{{#t}}search.notify{{/t}}</dt><dd>{{#page.notifies}}{{#t}}search.notify.on{{/t}}{{/page.notifies}}{{^page.notifies}}{{#t}}search.notify.off{{/t}}{{/page.notifies}}</dd>
 </dl>
-<a href="{{results}}">{{#t}}searches.results{{/t}}</a>
 {{/page.search}}
+<div class="actions">
+<p><a href="{{page.search.results}}">{{#t}}searches.results{{/t}}</a></p>
 <p><a rel="edit-form" href="{{page.editForm}}">{{#t}}search.edit.title{{/t}}</a></p>
+</div>
 {{>layout/foot}}

@@ -5,7 +5,10 @@
 {{>layout/header}}
 <p class="back"><a rel="up" href="{{page.conversation}}">{{#t}}conversations.show{{/t}}</a></p>
 <h1>{{#t}}message.collection{{/t}}</h1>
-<ul>
+<div class="actions">
+<p><a href="{{page.replyForm}}">{{#t}}message.create.title{{/t}}</a></p>
+</div>
+<ul role="list">
 {{#page.items}}
 <li>
 {{>messaging/message-content}}
@@ -16,5 +19,4 @@
 {{#page.pagination}}
 {{>layout/pager}}
 {{/page.pagination}}
-<p><a href="{{page.replyForm}}">{{#t}}message.create.title{{/t}}</a></p>
 {{>layout/foot}}

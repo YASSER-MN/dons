@@ -78,10 +78,7 @@ class KeywordTest extends FunctionalTest {
   @Req("F-04")
   void returnsAKeywordWithItsCollectionAndItsListingsLink() {
     String slug = TestListings.LASTING_KEYWORDS.getFirst();
-    String filtered =
-        UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
-            .queryParam("keyword", slug)
-            .toUriString();
+    String filtered = listingsWith(slug);
 
     Http.Response response =
         http.get(contract.path("keyword", slug), HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
@@ -109,6 +106,12 @@ class KeywordTest extends FunctionalTest {
     assertThat(JsonPath.<List<List<String>>>read(page.body(), "$._embedded.item[*].keywords"))
         .isNotEmpty()
         .allSatisfy(keywords -> assertThat(keywords).contains(slug));
+  }
+
+  private String listingsWith(String slug) {
+    return UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
+        .queryParam("keyword", slug)
+        .toUriString();
   }
 
   @Test
@@ -217,10 +220,6 @@ class KeywordTest extends FunctionalTest {
   @Req("F-04")
   void returnsThePageOfAKeywordForABrowser() {
     String slug = TestListings.LASTING_KEYWORDS.getFirst();
-    String filtered =
-        UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
-            .queryParam("keyword", slug)
-            .toUriString();
 
     Http.Response response =
         http.get(contract.path("keyword", slug), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
@@ -231,14 +230,32 @@ class KeywordTest extends FunctionalTest {
     assertThat(response.body())
         .containsOnlyOnce("<h1>" + slug + "</h1>")
         .contains(
-            "<a href=\""
-                + filtered.replace("=", "&#x3D;")
-                + "\">Voir les annonces correspondantes</a>",
+            linkToTheListingsWith(slug),
             "<a rel=\"collection\" href=\""
                 + http.url(contract.path("keywords"))
                 + "\">Mots-clés</a>",
             "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
                 + http.url(contract.path("keyword", slug))
                 + "\">");
+  }
+
+  @Test
+  void holdsTheLinkToTheListingsAsTheOnlyAction() {
+    String slug = TestListings.LASTING_KEYWORDS.getFirst();
+
+    Http.Response page =
+        http.get(contract.path("keyword", slug), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly("<p>" + linkToTheListingsWith(slug) + "</p>");
+  }
+
+  /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */
+  private String linkToTheListingsWith(String slug) {
+    return "<a href=\""
+        + listingsWith(slug).replace("=", "&#x3D;")
+        + "\">Voir les annonces correspondantes</a>";
   }
 }

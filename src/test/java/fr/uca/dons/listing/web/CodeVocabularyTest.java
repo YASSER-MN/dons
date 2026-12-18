@@ -7,6 +7,7 @@ import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
 import java.util.ArrayList;
@@ -111,10 +112,7 @@ class CodeVocabularyTest extends FunctionalTest {
   @Req({"F-04", "T-09"})
   void returnsACodeWithItsCollectionAndItsListingsLink(Vocabulary vocabulary) {
     String code = vocabulary.codes().getLast();
-    String filtered =
-        UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
-            .queryParam(vocabulary.item(), code)
-            .toUriString();
+    String filtered = listingsWith(vocabulary, code);
 
     Http.Response response =
         http.get(
@@ -142,6 +140,12 @@ class CodeVocabularyTest extends FunctionalTest {
     assertThat(page.code()).isEqualTo(200);
     assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(JsonPath.<String>read(page.body(), "$._links.self.href")).isEqualTo(filtered);
+  }
+
+  private String listingsWith(Vocabulary vocabulary, String code) {
+    return UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
+        .queryParam(vocabulary.item(), code)
+        .toUriString();
   }
 
   @ParameterizedTest(name = "{0}")
@@ -305,5 +309,22 @@ class CodeVocabularyTest extends FunctionalTest {
                         + vocabulary.labels().get(index)
                         + "</a></li>")
                 .toList());
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("vocabularies")
+  void holdsTheLinkToTheListingsAsTheOnlyAction(Vocabulary vocabulary) {
+    String code = vocabulary.codes().getFirst();
+
+    Http.Response page =
+        http.get(vocabulary.itemPath().apply(contract, code), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\""
+                + listingsWith(vocabulary, code).replace("=", "&#x3D;")
+                + "\">Voir les annonces correspondantes</a></p>");
   }
 }

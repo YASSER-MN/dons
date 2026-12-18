@@ -6,6 +6,7 @@ import fr.uca.dons.support.Alternates;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.MessagingRequests;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestLots;
@@ -57,6 +58,12 @@ class LotPageTest extends FunctionalTest {
             "<a rel=\"collection\" href=\""
                 + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
                 + "\">Mes lots</a>",
+            "<a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.DOMINIQUE_ID))
+                + "\">Profil du créateur</a>",
+            "<a href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Profil du donateur</a>",
             "<dd>Demande</dd>",
             "<time datetime=\"2026-06-11T08:00:00Z\">11 juin 2026</time>",
             "<li><a rel=\"item\" href=\""
@@ -64,13 +71,7 @@ class LotPageTest extends FunctionalTest {
                 + "\">Jeu de société</a></li>",
             "<li><a rel=\"item\" href=\""
                 + http.url(contract.path("listing", TestListings.LAMP_ID))
-                + "\">Lampe de bureau</a> (objet déjà donné)</li>",
-            "<a rel=\"author\" href=\""
-                + http.url(contract.path("user", TestUsers.DOMINIQUE_ID))
-                + "\">Profil du créateur</a>",
-            "<a href=\""
-                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
-                + "\">Profil du donateur</a>")
+                + "\">Lampe de bureau</a> (objet déjà donné)</li>")
         .doesNotContain(
             http.url(contract.path("listing", TestListings.DELETED_ID)), "<form", "_csrf");
   }
@@ -127,24 +128,78 @@ class LotPageTest extends FunctionalTest {
         .doesNotContain("edit-form", contract.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID));
   }
 
-  enum Starter {
-    READER_OF_AN_OFFER(TestLots.CAMILLE_OFFER_ID, TestUsers.DOMINIQUE),
-    CREATOR_OF_A_REQUEST(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.DOMINIQUE),
-    DONOR_OF_A_REQUEST(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.CAMILLE);
+  @Test
+  void namesTheCreatorAndTheDonorUnderTheTitle() {
+    Http.Response page = pageOf(TestLots.DOMINIQUE_REQUEST_ID, TestUsers.CAMILLE);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.body())
+        .containsOnlyOnce(
+            "<h1>Lot</h1>\n<p class=\"meta\"><a rel=\"author\" href=\""
+                + http.url(contract.path("user", TestUsers.DOMINIQUE_ID))
+                + "\">Profil du créateur</a> <span aria-hidden=\"true\">&middot;</span> <a href=\""
+                + http.url(contract.path("user", TestUsers.CAMILLE_ID))
+                + "\">Profil du donateur</a></p>\n");
+  }
+
+  enum Action {
+    EDIT,
+    START_A_CONVERSATION
+  }
+
+  enum Reader {
+    CREATOR_OF_AN_OFFER(TestLots.CAMILLE_OFFER_ID, TestUsers.CAMILLE, List.of(Action.EDIT)),
+    READER_OF_AN_OFFER(
+        TestLots.CAMILLE_OFFER_ID, TestUsers.DOMINIQUE, List.of(Action.START_A_CONVERSATION)),
+    CREATOR_OF_A_REQUEST(
+        TestLots.DOMINIQUE_REQUEST_ID,
+        TestUsers.DOMINIQUE,
+        List.of(Action.EDIT, Action.START_A_CONVERSATION)),
+    DONOR_OF_A_REQUEST(
+        TestLots.DOMINIQUE_REQUEST_ID, TestUsers.CAMILLE, List.of(Action.START_A_CONVERSATION));
 
     private final String lotId;
     private final TestUsers.Account account;
+    private final List<Action> actions;
 
-    Starter(String lotId, TestUsers.Account account) {
+    Reader(String lotId, TestUsers.Account account, List<Action> actions) {
       this.lotId = lotId;
       this.account = account;
+      this.actions = actions;
     }
   }
 
   @ParameterizedTest
-  @EnumSource(Starter.class)
+  @EnumSource(Reader.class)
+  void holdsTheActionsOfEachReader(Reader reader) {
+    Http.Response page = pageOf(reader.lotId, reader.account);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(Pages.actions(page.body()))
+        .containsExactlyElementsOf(
+            reader.actions.stream().map(action -> lineOf(action, reader.lotId)).toList());
+  }
+
+  private String lineOf(Action action, String lotId) {
+    return switch (action) {
+      case EDIT ->
+          "<p><a rel=\"edit-form\" href=\""
+              + http.url(contract.path("lot-edit-form", lotId))
+              + "\">Modifier le lot</a></p>";
+      case START_A_CONVERSATION ->
+          "<p><a href=\""
+              + MessagingRequests.hrefOf(http, MessagingRequests.formAbout(contract, "lot", lotId))
+              + "\">Commencer une conversation</a></p>";
+    };
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Reader.class, mode = EnumSource.Mode.EXCLUDE, names = "CREATOR_OF_AN_OFFER")
   @Req("F-12")
-  void linksToTheConversationForm(Starter starter) {
+  void linksToTheConversationForm(Reader starter) {
     Http.Response page = pageOf(starter.lotId, starter.account);
 
     assertThat(page.code()).isEqualTo(200);

@@ -439,6 +439,60 @@ class UserProfileTest extends FunctionalTest {
                 + "</a>");
   }
 
+  @Test
+  void groupsTheLinksOfTheOwnerUnderAHeading() {
+    Http.Response page = profileAs(TestUsers.CAMILLE, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(Pages.main(page.body()))
+        .containsOnlyOnce(
+            "<h2>Mon espace</h2>\n<ul role=\"list\">\n"
+                + ownerItem("notifications", "Notifications")
+                + ownerItem("favorites", "Favoris")
+                + ownerItem("searches", "Recherches enregistrées")
+                + ownerItem("lots", "Mes lots")
+                + ownerItem("user-conversations", "Mes conversations")
+                + "</ul>\n");
+  }
+
+  private String ownerItem(String resource, String title) {
+    return "<li><a href=\""
+        + http.url(contract.path(resource, TestUsers.CAMILLE_ID))
+        + "\">"
+        + title
+        + "</a></li>\n";
+  }
+
+  @Test
+  @Req("T-10")
+  void namesTheSpaceOfTheOwnerInEnglish() {
+    Http.Response page =
+        http.get(
+            profile(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            "en",
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
+    assertThat(Pages.main(page.body())).containsOnlyOnce("<h2>My space</h2>");
+  }
+
+  @Test
+  void hidesTheSpaceOfTheOwnerFromAnotherReader() {
+    Http.Response page = profileAs(TestUsers.DOMINIQUE, BROWSER_ACCEPT);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(Pages.main(page.body())).doesNotContain("Mon espace", "<ul");
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
   void showsNoLinkInThePageToAnyoneButTheOwner(boolean asAnotherUser) {

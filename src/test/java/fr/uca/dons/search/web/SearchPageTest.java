@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
@@ -14,10 +15,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 class SearchPageTest extends FunctionalTest {
 
-  /**
-   * JMustache writes {@code &} as {@code &amp;} and {@code =} as {@code &#x3D;} in an attribute
-   * value.
-   */
   @Test
   @Req({"F-06", "H-10", "T-08"})
   void showsFiltersAndNotifyState() {
@@ -40,13 +37,6 @@ class SearchPageTest extends FunctionalTest {
                     "<" + http.url(path) + ">",
                     "rel=\"alternate\"",
                     "type=\"application/prs.hal-forms+json\""));
-    String results =
-        UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
-            .queryParam("q", "vélo")
-            .queryParam("zone", "63")
-            .queryParam("keyword", "velo", "enfant")
-            .encode()
-            .toUriString();
     assertThat(response.body())
         .contains("<html lang=\"fr\">", "<h1>Recherche enregistrée</h1>")
         .containsOnlyOnce("<h1>")
@@ -59,10 +49,43 @@ class SearchPageTest extends FunctionalTest {
             "<dt>Zone</dt><dd>Puy-de-Dôme (63)</dd>",
             "<dt>Mots-clés</dt><dd>velo</dd><dd>enfant</dd>",
             "<dt>Notifications</dt><dd>Activées</dd>",
-            "<a href=\""
-                + results.replace("&", "&amp;").replace("=", "&#x3D;")
-                + "\">Voir les résultats</a>")
+            "<a href=\"" + resultsOfCamille() + "\">Voir les résultats</a>")
         .doesNotContain("<form", "_csrf", "<script");
+  }
+
+  @Test
+  void holdsTheResultsThenTheEditForm() {
+    String path = contract.path("search", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID);
+
+    Http.Response page =
+        http.get(path, HttpHeaders.ACCEPT, BROWSER_ACCEPT, HttpHeaders.COOKIE, camille());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(Pages.actions(page.body()))
+        .containsExactly(
+            "<p><a href=\"" + resultsOfCamille() + "\">Voir les résultats</a></p>",
+            "<p><a rel=\"edit-form\" href=\""
+                + http.url(
+                    contract.path(
+                        "search-edit-form", TestUsers.CAMILLE_ID, TestSearches.CAMILLE_SEARCH_ID))
+                + "\">Modifier la recherche</a></p>");
+  }
+
+  /**
+   * JMustache writes {@code &} as {@code &amp;} and {@code =} as {@code &#x3D;} in an attribute
+   * value.
+   */
+  private String resultsOfCamille() {
+    return UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
+        .queryParam("q", "vélo")
+        .queryParam("zone", "63")
+        .queryParam("keyword", "velo", "enfant")
+        .encode()
+        .toUriString()
+        .replace("&", "&amp;")
+        .replace("=", "&#x3D;");
   }
 
   @Test
