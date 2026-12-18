@@ -1,8 +1,9 @@
 {{>layout/head}}
+<title>{{#t}}conversation.title{{/t}}{{>layout/title-end}}
 <link rel="alternate" type="application/hal+json" href="{{page.conversation.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="collection" href="{{page.conversation.collection}}">{{#t}}conversation.collection{{/t}}</a></p>
 <h1>{{#t}}conversation.title{{/t}}</h1>
 <dl>
 {{#page}}
@@ -13,5 +14,4 @@
 </dl>
 <p><a href="{{page.conversation.messages}}">{{#t}}message.collection{{/t}}</a></p>
 <p><a href="{{page.replyForm}}">{{#t}}message.create.title{{/t}}</a></p>
-<p><a rel="collection" href="{{page.conversation.collection}}">{{#t}}conversation.collection{{/t}}</a></p>
 {{>layout/foot}}

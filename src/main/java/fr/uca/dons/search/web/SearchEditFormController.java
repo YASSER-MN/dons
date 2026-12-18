@@ -3,9 +3,11 @@ package fr.uca.dons.search.web;
 import fr.uca.dons.search.application.SavedSearchService;
 import fr.uca.dons.search.domain.SavedSearch;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.SEARCHES)
 @RequestMapping(
     "/users/{id:" + PathPatterns.UUID + "}/searches/{searchId:" + PathPatterns.UUID + "}/form")
 class SearchEditFormController {

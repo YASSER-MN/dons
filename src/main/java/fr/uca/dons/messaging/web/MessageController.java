@@ -3,10 +3,12 @@ package fr.uca.dons.messaging.web;
 import fr.uca.dons.messaging.application.ConversationService;
 import fr.uca.dons.messaging.application.ListedMessage;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -28,6 +30,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 /** A message never changes, so it carries no version: its tags hold 0. */
 @Controller
+@BelowSection(Section.CONVERSATIONS)
 @RequestMapping(
     "/conversations/{conversationId:"
         + PathPatterns.UUID
@@ -72,7 +75,7 @@ class MessageController {
         Credentials.PRIVATE_POLICY,
         view.message().self(),
         MediaTypes.HAL_JSON_VALUE);
-    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(0, view, locale, user))) {
       return null;
     }
     return new ModelAndView("messaging/message", Map.of("page", view));

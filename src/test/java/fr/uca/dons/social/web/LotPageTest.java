@@ -54,6 +54,9 @@ class LotPageTest extends FunctionalTest {
                 + http.url(path)
                 + "\">")
         .containsSubsequence(
+            "<a rel=\"collection\" href=\""
+                + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
+                + "\">Mes lots</a>",
             "<dd>Demande</dd>",
             "<time datetime=\"2026-06-11T08:00:00Z\">11 juin 2026</time>",
             "<li><a rel=\"item\" href=\""
@@ -67,10 +70,7 @@ class LotPageTest extends FunctionalTest {
                 + "\">Profil du créateur</a>",
             "<a href=\""
                 + http.url(contract.path("user", TestUsers.CAMILLE_ID))
-                + "\">Profil du donateur</a>",
-            "<a rel=\"collection\" href=\""
-                + http.url(contract.path("lots", TestUsers.CAMILLE_ID))
-                + "\">Mes lots</a>")
+                + "\">Profil du donateur</a>")
         .doesNotContain(
             http.url(contract.path("listing", TestListings.DELETED_ID)), "<form", "_csrf");
   }

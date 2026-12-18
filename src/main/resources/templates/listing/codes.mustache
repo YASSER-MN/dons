@@ -1,8 +1,8 @@
 {{>layout/head}}
+<title>{{#t}}vocabulary.{{page.name}}{{/t}}{{>layout/title-end}}
 <link rel="alternate" type="application/hal+json" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
 <h1>{{#t}}vocabulary.{{page.name}}{{/t}}</h1>
 <ul>
 {{#page.items}}

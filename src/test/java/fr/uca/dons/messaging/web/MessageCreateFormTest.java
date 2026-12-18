@@ -165,7 +165,7 @@ class MessageCreateFormTest extends FunctionalTest {
                 + text
                 + "</textarea>",
             "<button type=\"submit\">Envoyer le message</button>",
-            "<a href=\""
+            "<a rel=\"up\" href=\""
                 + http.url(contract.path("conversation", conversation.id()))
                 + "\">Voir la conversation</a>");
     assertThat(TestUsers.CSRF_FIELD.matcher(page.body()).find())

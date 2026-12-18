@@ -2,7 +2,9 @@ package fr.uca.dons.social.web;
 
 import fr.uca.dons.listing.application.AvailableListing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.social.application.LotService;
 import fr.uca.dons.social.web.LotFormSubmission.Refused;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.LOTS)
 @RequestMapping("/users/{id:" + PathPatterns.UUID + "}/lots/form")
 class LotCreateFormController {
 
@@ -105,7 +108,11 @@ class LotCreateFormController {
     response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
     LotCreateFormView view =
         new LotCreateFormView(
-            LotFeatureLinks.createFormOf(id, listing), choices, !errors.isEmpty(), errors);
+            LotFeatureLinks.createFormOf(id, listing),
+            LotFeatureLinks.lotsOf(id, null),
+            choices,
+            !errors.isEmpty(),
+            errors);
     return new ModelAndView("social/lot-create-form", Map.of("page", view));
   }
 }

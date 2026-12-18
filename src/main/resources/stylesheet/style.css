@@ -46,10 +46,9 @@
     --space-5: 1.5rem;
     --space-6: 2rem;
     --space-7: 3rem;
-    --space-8: 4rem;
 
     --measure: 68ch;
-    --page: 72rem;
+    --page: 48rem;
     --radius: 4px;
   }
 
@@ -107,6 +106,12 @@
     padding-inline-start: var(--space-5);
   }
 
+  /* Safari does not expose a list with no marker as a list, unless its role is written. */
+  :where(ol[role="list"], ul[role="list"]) {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
   :where(dt, time) {
     color: var(--muted);
   }
@@ -118,11 +123,14 @@
 }
 
 @layer layout {
-  :where(main) {
+  :where(body > header, main) {
     max-inline-size: var(--page);
     margin-inline: auto;
-    padding-block: var(--space-7) var(--space-8);
     padding-inline: var(--space-4);
+  }
+
+  :where(main) {
+    padding-block: var(--space-6) var(--space-7);
   }
 
   :where(main > * + *) {
@@ -135,6 +143,10 @@
 
   :where(main > form, main > nav) {
     margin-block-start: var(--space-6);
+  }
+
+  :where(.back + h1) {
+    margin-block-start: var(--space-2);
   }
 
   :where(form > * + *, fieldset > * + *) {
@@ -171,7 +183,40 @@
     margin-block-start: var(--space-4);
   }
 
-  :where(nav) {
+  :where(body > header) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-4);
+    border-block-end: 1px solid var(--border);
+  }
+
+  :where(body > header > a) {
+    font-family: var(--serif);
+    font-size: var(--size-subtitle);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  :where(header nav ul) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  :where(header nav li) {
+    margin-block-start: 0;
+  }
+
+  :where([aria-current]) {
+    border-block-end: 2px solid;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  :where(main > nav) {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4);

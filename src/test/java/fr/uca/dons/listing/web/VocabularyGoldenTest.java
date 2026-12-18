@@ -93,7 +93,7 @@ class VocabularyGoldenTest extends FunctionalTest {
   @MethodSource("pages")
   @Req({"T-07", "F-04"})
   void rendersEachVocabularyPageAsItsGoldenFile(String name, String template, Object view) {
-    pages.assertMatchesGoldenFile("vocabulary-" + name, template, view);
+    pages.assertMatchesGoldenFile("vocabulary-" + name, GoldenPages.Reader.VISITOR, template, view);
   }
 
   private static CodeView code(String row, String code, String label) {

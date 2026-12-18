@@ -1,9 +1,9 @@
 {{>layout/head}}
+<title>{{#t}}notifications.title{{/t}}{{>layout/title-end}}
 <link rel="alternate" type="application/hal+json" href="{{page.self}}">
 <link rel="alternate" type="application/atom+xml" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
 <h1>{{#t}}notifications.title{{/t}}</h1>
 <ul>
 {{#page.items}}

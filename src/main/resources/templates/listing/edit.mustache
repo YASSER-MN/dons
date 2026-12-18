@@ -1,7 +1,8 @@
 {{>layout/head}}
+<title>{{#t}}listing.edit.title{{/t}}{{>layout/title-end}}
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="up" href="{{page.back}}">{{#t}}listing.show{{/t}}</a></p>
 <h1>{{#t}}listing.edit.title{{/t}}</h1>
 {{#page.hasErrors}}
 <ul role="alert">

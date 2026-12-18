@@ -26,7 +26,7 @@ class RelationTest extends FunctionalTest {
     assertThat(french.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(french.headerValues(HttpHeaders.ETAG)).isEmpty();
     assertThat(french.body())
-        .contains("<html lang=\"fr\">", "<h1>Utilisateur authentifié</h1>")
+        .contains("<html lang=\"fr\">", "<h1>Relation : Utilisateur authentifié</h1>")
         .containsOnlyOnce("<h1>")
         .contains("<p>Ce lien mène au profil de la personne authentifiée.");
   }
@@ -44,7 +44,7 @@ class RelationTest extends FunctionalTest {
     assertThat(english.body())
         .contains(
             "<html lang=\"en\">",
-            "<h1>Authenticated user</h1>",
+            "<h1>Relation: Authenticated user</h1>",
             "<p>This link leads to the profile of the authenticated person.");
   }
 
@@ -72,7 +72,7 @@ class RelationTest extends FunctionalTest {
         .containsExactly("public, max-age=86400");
     assertThat(french.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(french.body())
-        .contains("<html lang=\"fr\">", "<h1>" + title + "</h1>", "<p>" + text);
+        .contains("<html lang=\"fr\">", "<h1>Relation : " + title + "</h1>", "<p>" + text);
   }
 
   @ParameterizedTest
@@ -101,50 +101,50 @@ class RelationTest extends FunctionalTest {
     assertThat(english.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(english.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("en");
     assertThat(english.body())
-        .contains("<html lang=\"en\">", "<h1>" + title + "</h1>", "<p>" + text);
+        .contains("<html lang=\"en\">", "<h1>Relation: " + title + "</h1>", "<p>" + text);
   }
 
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
       value = {
-        "donor|fr|Donateur|Ce lien mène au profil de la personne qui donne les annonces de ce lot,"
+        "donor|fr|Relation : Donateur|Ce lien mène au profil de la personne qui donne les annonces de ce lot,"
             + " ou l&#39;annonce de cette conversation. Le lien author mène au profil de la"
             + " personne qui a créé le lot.",
-        "donor|en|Donor|This link leads to the profile of the person who gives the listings of this"
+        "donor|en|Relation: Donor|This link leads to the profile of the person who gives the listings of this"
             + " lot, or the listing of this conversation. The author link leads to the profile of"
             + " the person who created the lot.",
-        "lot-item|fr|Annonce du lot|Ce lien mène à une annonce de ce lot, à partir de son"
+        "lot-item|fr|Relation : Annonce du lot|Ce lien mène à une annonce de ce lot, à partir de son"
             + " identifiant. Une requête PUT ajoute cette annonce au lot, une requête DELETE la"
             + " retire. Seule la personne qui a créé le lot reçoit ce lien.",
-        "lot-item|en|Lot item|This link leads to one listing of this lot, given its id. A PUT"
+        "lot-item|en|Relation: Lot item|This link leads to one listing of this lot, given its id. A PUT"
             + " request adds this listing to the lot, a DELETE request removes it. Only the person"
             + " who created the lot receives this link.",
-        "lot|fr|Lot|Ce lien mène à un lot que le donateur de cette annonce propose et qui la"
+        "lot|fr|Relation : Lot|Ce lien mène à un lot que le donateur de cette annonce propose et qui la"
             + " contient. L&#39;annonce porte un lien vers chacun de ses dix lots les plus récents."
             + " Seule une personne authentifiée reçoit ce lien.",
-        "lot|en|Lot|This link leads to a lot that the donor of this listing offers and that holds"
+        "lot|en|Relation: Lot|This link leads to a lot that the donor of this listing offers and that holds"
             + " it. The listing carries one link to each of its ten newest lots. Only an"
             + " authenticated person receives this link.",
-        "conversations|fr|Conversations|Ce lien mène aux conversations de la personne authentifiée,"
+        "conversations|fr|Relation : Conversations|Ce lien mène aux conversations de la personne authentifiée,"
             + " celle dont le dernier message est le plus récent en premier. Seule cette personne"
             + " peut le suivre.",
-        "conversations|en|Conversations|This link leads to the conversations of the authenticated"
+        "conversations|en|Relation: Conversations|This link leads to the conversations of the authenticated"
             + " person, the one with the latest message first. Only that person can follow it.",
-        "start-conversation|fr|Commencer une conversation|Une requête POST vers ce lien crée une"
+        "start-conversation|fr|Relation : Commencer une conversation|Une requête POST vers ce lien crée une"
             + " conversation à propos d&#39;une annonce ou d&#39;un lot, avec son premier message."
             + " Seule une personne authentifiée peut l&#39;envoyer.",
-        "start-conversation|en|Start a conversation|A POST request to this link creates a"
+        "start-conversation|en|Relation: Start a conversation|A POST request to this link creates a"
             + " conversation about a listing or a lot, with its first message. Only an"
             + " authenticated person can send it.",
-        "taker|fr|Preneur|Ce lien mène au profil de la personne qui échange avec le donateur dans"
+        "taker|fr|Relation : Preneur|Ce lien mène au profil de la personne qui échange avec le donateur dans"
             + " cette conversation.",
-        "taker|en|Taker|This link leads to the profile of the person who talks with the donor in"
+        "taker|en|Relation: Taker|This link leads to the profile of the person who talks with the donor in"
             + " this conversation.",
-        "messages|fr|Messages|Ce lien mène aux messages de la conversation, du plus récent au plus"
+        "messages|fr|Relation : Messages|Ce lien mène aux messages de la conversation, du plus récent au plus"
             + " ancien. Une requête POST vers ce lien y envoie un message. Seuls les deux"
             + " participants y ont accès.",
-        "messages|en|Messages|This link leads to the messages of the conversation, from the newest"
+        "messages|en|Relation: Messages|This link leads to the messages of the conversation, from the newest"
             + " to the oldest. A POST request to this link sends a message there. Only the two"
             + " participants have access to them."
       })
@@ -183,7 +183,7 @@ class RelationTest extends FunctionalTest {
     assertThat(authenticated.code()).isEqualTo(200);
     assertThat(authenticated.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("private, no-cache");
-    assertThat(authenticated.body()).contains("<h1>Utilisateur authentifié</h1>");
+    assertThat(authenticated.body()).contains("<h1>Relation : Utilisateur authentifié</h1>");
   }
 
   @Test

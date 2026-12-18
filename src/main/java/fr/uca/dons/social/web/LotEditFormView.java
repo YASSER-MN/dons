@@ -4,6 +4,7 @@ import java.util.List;
 
 record LotEditFormView(
     String action,
+    String back,
     long version,
     String addAction,
     String removeAction,

@@ -29,6 +29,7 @@ class PageGoldenTest extends FunctionalTest {
     return Stream.of(
         arguments(
             "root-anonymous",
+            GoldenPages.Reader.VISITOR,
             "root/show",
             new RootView(
                 root,
@@ -42,6 +43,7 @@ class PageGoldenTest extends FunctionalTest {
                 false)),
         arguments(
             "root-authenticated",
+            GoldenPages.Reader.SIGNED_IN,
             "root/show",
             new RootView(
                 root,
@@ -55,17 +57,23 @@ class PageGoldenTest extends FunctionalTest {
                 true)),
         arguments(
             "relation",
+            GoldenPages.Reader.VISITOR,
             "relation/show",
             new RelationView(
                 "Utilisateur authentifié",
                 "Ce lien mène au profil de l'utilisateur <me> & \"moi\".")),
         arguments(
             "problem-type",
+            GoldenPages.Reader.VISITOR,
             "problem/show",
             new ProblemTypeView(
                 "Requête invalide",
                 "Le membre errors donne le pointeur & la raison <de l'erreur>.")),
-        arguments("error-page", "error/page", new ErrorView(404, "Non trouvé")));
+        arguments(
+            "error-page",
+            GoldenPages.Reader.VISITOR,
+            "error/page",
+            new ErrorView(404, "Non trouvé")));
   }
 
   private static List<RootView.Vocabulary> vocabularies() {
@@ -77,7 +85,8 @@ class PageGoldenTest extends FunctionalTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("pages")
   @Req({"T-07", "S-03"})
-  void rendersEachPageAsItsGoldenFile(String name, String template, Object view) {
-    pages.assertMatchesGoldenFile(name, template, view);
+  void rendersEachPageAsItsGoldenFile(
+      String name, GoldenPages.Reader reader, String template, Object view) {
+    pages.assertMatchesGoldenFile(name, reader, template, view);
   }
 }

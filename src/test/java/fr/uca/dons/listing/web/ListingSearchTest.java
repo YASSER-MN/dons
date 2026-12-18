@@ -6,6 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -582,7 +583,34 @@ class ListingSearchTest extends FunctionalTest {
     assertThat(response.code()).isEqualTo(200);
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(response.headerValues(HttpHeaders.CONTENT_LANGUAGE)).containsExactly(language);
-    assertThat(response.body()).contains("<p>" + sentence + "</p>").doesNotContain("<li>");
+    assertThat(Pages.main(response.body()))
+        .contains("<p>" + sentence + "</p>")
+        .doesNotContain("<li>");
+  }
+
+  @Test
+  void writesTheResultsAsAnOrderedListWithItsRole() {
+    Http.Response response = http.get(filtered().toUriString(), HttpHeaders.ACCEPT, BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body())
+        .containsOnlyOnce("<ol role=\"list\">")
+        .containsOnlyOnce("<ol")
+        .containsOnlyOnce("</ol>");
+  }
+
+  @Test
+  void writesNoListWhenNothingMatches() {
+    Http.Response response =
+        http.get(
+            UriComponentsBuilder.fromPath(listings()).queryParam("q", "zzzzzz").toUriString(),
+            HttpHeaders.ACCEPT,
+            BROWSER_ACCEPT);
+
+    assertThat(response.code()).isEqualTo(200);
+    assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
+    assertThat(response.body()).doesNotContain("<ol").doesNotContain("</ol>");
   }
 
   @ParameterizedTest

@@ -40,6 +40,9 @@ class ConversationPageTest extends FunctionalTest {
                 + http.url(path)
                 + "\">")
         .containsSubsequence(
+            "<a rel=\"collection\" href=\""
+                + http.url(contract.path("user-conversations", TestUsers.CAMILLE_ID))
+                + "\">Mes conversations</a>",
             "<a rel=\"about\" href=\""
                 + http.url(contract.path("listing", TestListings.MARKUP_ID))
                 + "\">Table &lt;script&gt;alert(1)&lt;/script&gt; &amp; chaises</a>",
@@ -48,10 +51,7 @@ class ConversationPageTest extends FunctionalTest {
                 + "\">Dominique Durand</a>",
             "<a href=\""
                 + http.url(contract.path("user", TestUsers.CAMILLE_ID))
-                + "\">Camille Martin</a>",
-            "<a rel=\"collection\" href=\""
-                + http.url(contract.path("user-conversations", TestUsers.CAMILLE_ID))
-                + "\">Mes conversations</a>")
+                + "\">Camille Martin</a>")
         .doesNotContain("<script>");
   }
 

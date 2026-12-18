@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
@@ -56,9 +57,10 @@ class KeywordTest extends FunctionalTest {
     assertThat(response.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(response.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(response.body()).containsOnlyOnce("<h1>Mots-clés</h1>");
+    String main = Pages.main(response.body());
     assertSortedKeywordsWithTheirLinks(
-        PAGE_ITEM.matcher(response.body()).results().map(item -> item.group(2)).toList(),
-        PAGE_ITEM.matcher(response.body()).results().map(item -> item.group(1)).toList());
+        PAGE_ITEM.matcher(main).results().map(item -> item.group(2)).toList(),
+        PAGE_ITEM.matcher(main).results().map(item -> item.group(1)).toList());
   }
 
   private void assertSortedKeywordsWithTheirLinks(List<String> keywords, List<String> links) {
@@ -232,7 +234,9 @@ class KeywordTest extends FunctionalTest {
             "<a href=\""
                 + filtered.replace("=", "&#x3D;")
                 + "\">Voir les annonces correspondantes</a>",
-            "<a href=\"" + http.url(contract.path("keywords")) + "\">Mots-clés</a>",
+            "<a rel=\"collection\" href=\""
+                + http.url(contract.path("keywords"))
+                + "\">Mots-clés</a>",
             "<link rel=\"alternate\" type=\"application/hal+json\" href=\""
                 + http.url(contract.path("keyword", slug))
                 + "\">");

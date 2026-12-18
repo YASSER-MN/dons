@@ -59,6 +59,10 @@ class StylesheetTest {
       Pattern.compile(
           "[\\d.]+(rem|px|em|ch|%)?|solid|none|underline|transparent|currentColor|inherit");
 
+  /** A list in a selector, with the role that follows it when there is one. */
+  private static final Pattern LIST_ELEMENT =
+      Pattern.compile("(?<![\\w.#-])(?:ol|ul|li)(?![\\w-])(\\[role=\"list\"\\])?");
+
   /** CSS Color Module Level 4, section 6.2. */
   private static final Set<String> SYSTEM_COLOURS =
       Set.of(
@@ -131,12 +135,30 @@ class StylesheetTest {
         "(?<![\\w-])visibility\\s*:",
         "(?<![\\w-])content\\s*:",
         "(?<![\\w-])outline(-style|-width)?\\s*:\\s*(none|0)(?![\\w.])",
-        "(?<![\\w-])list-style(-type)?\\s*:[^;}]*\\bnone",
         "(?<![\\w-])font(-size)?\\s*:[^;}]*\\dpx"
       })
   void holdsNoForbiddenConstruct(String construct) {
     assertThat(withTokenValues(css))
         .doesNotContainPattern(Pattern.compile(construct, Pattern.CASE_INSENSITIVE));
+  }
+
+  /** Safari does not expose a list with no marker as a list, unless its role is written. */
+  @Test
+  void hidesListMarkersOnlyOnAListWithItsRole() {
+    List<String> selectors =
+        declarations.stream()
+            .filter(declaration -> declaration.property().startsWith("list-style"))
+            .filter(declaration -> declaration.value().contains("none"))
+            .map(Declaration::context)
+            .toList();
+
+    assertThat(selectors)
+        .anyMatch(selector -> selector.contains("ol[role=\"list\"]"))
+        .allSatisfy(selector ->
+            assertThat(LIST_ELEMENT.matcher(selector).results())
+                .as(selector)
+                .isNotEmpty()
+                .allMatch(list -> "[role=\"list\"]".equals(list.group(1))));
   }
 
   @Test

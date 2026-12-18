@@ -1,8 +1,9 @@
 {{>layout/head}}
+<title>{{#t}}favorite.form.heading{{/t}} {{page.title}}{{>layout/title-end}}
 </head>
-<body>
-<main>
-<h1>{{page.title}}</h1>
+{{>layout/header}}
+<p class="back"><a rel="up" href="{{page.back}}">{{#t}}listing.show{{/t}}</a></p>
+<h1>{{#t}}favorite.form.heading{{/t}} {{page.title}}</h1>
 <form method="post" action="{{page.action}}">
 <input type="hidden" name="{{_csrf.parameterName}}" value="{{_csrf.token}}">
 {{#page.favorite}}

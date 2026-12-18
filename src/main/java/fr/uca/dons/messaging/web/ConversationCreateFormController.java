@@ -6,8 +6,10 @@ import fr.uca.dons.messaging.application.ConversationStart;
 import fr.uca.dons.messaging.application.ListedConversation;
 import fr.uca.dons.messaging.domain.Subject;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.BrokenRules;
 import fr.uca.dons.shared.web.InputValidation;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.CONVERSATIONS)
 @RequestMapping("/conversations/form")
 class ConversationCreateFormController {
 

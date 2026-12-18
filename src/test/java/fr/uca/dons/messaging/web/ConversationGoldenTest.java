@@ -25,7 +25,8 @@ class ConversationGoldenTest extends FunctionalTest {
 
   @Test
   void rendersTheConversationPageAsItsGoldenFile() {
-    pages.assertMatchesGoldenFile("conversation", "messaging/conversation", aboutAListing());
+    pages.assertMatchesGoldenFile(
+        "conversation", GoldenPages.Reader.SIGNED_IN, "messaging/conversation", aboutAListing());
   }
 
   private static ConversationPageView aboutAListing() {

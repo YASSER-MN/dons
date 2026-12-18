@@ -8,6 +8,7 @@ import java.util.List;
  */
 record SearchEditFormView(
     String action,
+    String back,
     String deleteAction,
     Long version,
     SearchesPageView.Item search,

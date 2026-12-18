@@ -1,8 +1,8 @@
 {{>layout/head}}
+<title>{{page.displayName}}{{>layout/title-end}}
 <link rel="alternate" type="application/hal+json" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
 <h1>{{page.displayName}}</h1>
 <p>{{#t}}user.registeredOn{{/t}} <time datetime="{{page.registeredAt}}">{{#date}}{{page.registeredAt}}{{/date}}</time></p>
 {{#page.ownerLinks}}

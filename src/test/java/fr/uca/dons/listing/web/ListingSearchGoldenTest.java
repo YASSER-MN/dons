@@ -43,6 +43,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
     return Stream.of(
         arguments(
             "listing-search-results",
+            GoldenPages.Reader.SIGNED_IN,
             new ListingSearchView(
                 search(TEXT).toUriString(),
                 "application/hal+json",
@@ -64,6 +65,7 @@ class ListingSearchGoldenTest extends FunctionalTest {
                 List.of(filtered(PATHS.path("search-create-form", VIEWER), TEXT).toUriString()))),
         arguments(
             "listing-search-empty",
+            GoldenPages.Reader.VISITOR,
             new ListingSearchView(
                 COLLECTION,
                 "application/hal+json",
@@ -84,8 +86,9 @@ class ListingSearchGoldenTest extends FunctionalTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("pages")
   @Req({"T-07", "F-03"})
-  void rendersEachSearchPageAsItsGoldenFile(String name, ListingSearchView view) {
-    pages.assertMatchesGoldenFile(name, "listing/search", view);
+  void rendersEachSearchPageAsItsGoldenFile(
+      String name, GoldenPages.Reader reader, ListingSearchView view) {
+    pages.assertMatchesGoldenFile(name, reader, "listing/search", view);
   }
 
   private static UriComponentsBuilder search(String text) {

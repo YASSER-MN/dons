@@ -4,9 +4,11 @@ import fr.uca.dons.messaging.application.ConversationService;
 import fr.uca.dons.messaging.application.ListedConversation;
 import fr.uca.dons.messaging.application.ListedMessage;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.BrokenRules;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.CONVERSATIONS)
 @RequestMapping("/conversations/{conversationId:" + PathPatterns.UUID + "}/messages/form")
 class MessageCreateFormController {
 

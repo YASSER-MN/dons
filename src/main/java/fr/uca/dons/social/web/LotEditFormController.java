@@ -1,8 +1,10 @@
 package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import fr.uca.dons.social.application.LotService;
 import fr.uca.dons.social.application.LotService.EditableLot;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.LOTS)
 @RequestMapping("/lots/{lotId:" + PathPatterns.UUID + "}/form")
 class LotEditFormController {
 
@@ -148,6 +151,7 @@ class LotEditFormController {
     LotEditFormView view =
         new LotEditFormView(
             LotFeatureLinks.editFormOf(lot.id()),
+            LotFeatureLinks.lotOf(lot.id()),
             lot.version(),
             ADD,
             REMOVE,

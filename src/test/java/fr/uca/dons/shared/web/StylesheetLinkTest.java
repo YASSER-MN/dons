@@ -40,7 +40,7 @@ class StylesheetLinkTest extends FunctionalTest {
   }
 
   @Test
-  void jsonAndAtomBodiesHoldNoStylesheetLink() {
+  void jsonAndAtomBodiesHoldNoStylesheetLinkAndNoHeader() {
     List<MediaType> checked = new ArrayList<>();
     for (Resource resource : contract.done()) {
       if (!resource.methods().contains(HttpMethod.GET)) {
@@ -56,6 +56,7 @@ class StylesheetLinkTest extends FunctionalTest {
         assertThat(response.contentType().equalsTypeAndSubtype(type)).isTrue();
         assertThat(response.body())
             .as("%s as %s", resource.name(), type)
+            .doesNotContain("<header")
             .doesNotContain("stylesheet")
             .doesNotContain(http.url(contract.path("style")));
         checked.add(type);

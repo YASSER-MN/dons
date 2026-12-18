@@ -3,10 +3,12 @@ package fr.uca.dons.messaging.web;
 import fr.uca.dons.messaging.application.ConversationService;
 import fr.uca.dons.messaging.application.ListedConversation;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.CONVERSATIONS)
 @RequestMapping("/conversations/{conversationId:" + PathPatterns.UUID + "}")
 class ConversationController {
 
@@ -66,7 +69,7 @@ class ConversationController {
         view.conversation().self(),
         MediaTypes.HAL_JSON_VALUE);
     if (request.checkNotModified(
-        validators.weak(found.conversation().version(), view, MediaType.TEXT_HTML, locale))) {
+        validators.page(found.conversation().version(), view, locale, user))) {
       return null;
     }
     return new ModelAndView("messaging/conversation", Map.of("page", view));

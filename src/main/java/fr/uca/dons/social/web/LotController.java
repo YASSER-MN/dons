@@ -1,10 +1,12 @@
 package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.Validators;
 import fr.uca.dons.social.application.LotService;
 import fr.uca.dons.social.domain.Lot;
@@ -32,6 +34,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.LOTS)
 @RequestMapping("/lots/{lotId:" + PathPatterns.UUID + "}")
 class LotController {
 
@@ -65,11 +68,11 @@ class LotController {
     LotView view = assembler.toView(lot, user);
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, view.self(), view.alternateType());
-    if (request.checkNotModified(
-        validators.weak(lot.version(), view, MediaType.TEXT_HTML, locale))) {
+    LotPageView page = assembler.toPageView(view);
+    if (request.checkNotModified(validators.page(lot.version(), page, locale, user))) {
       return null;
     }
-    return new ModelAndView("social/lot", Map.of("page", view));
+    return new ModelAndView("social/lot", Map.of("page", page));
   }
 
   @GetMapping(

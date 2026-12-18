@@ -6,6 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import com.jayway.jsonpath.JsonPath;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.Pages;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestListings;
 import fr.uca.dons.support.TestUsers;
@@ -396,7 +397,7 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("public, max-age=86400");
     assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
-    assertThat(page.body()).contains("<h1>Utilisateur authentifié</h1>");
+    assertThat(page.body()).contains("<h1>Relation : Utilisateur authentifié</h1>");
   }
 
   @ParameterizedTest
@@ -442,7 +443,7 @@ class RootRepresentationTest extends FunctionalTest {
         .containsExactly("public, max-age=86400");
     assertThat(page.body())
         .contains(
-            "<h1>Annonces</h1>",
+            "<h1>Relation : Annonces</h1>",
             "<p>Ce lien mène à la première page des annonces, de la plus récente à la plus"
                 + " ancienne.");
   }
@@ -488,7 +489,7 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL))
         .containsExactly("public, max-age=86400");
-    assertThat(page.body()).containsOnlyOnce("<h1>" + title + "</h1>");
+    assertThat(page.body()).containsOnlyOnce("<h1>Relation : " + title + "</h1>");
   }
 
   @ParameterizedTest(name = "{0}")
@@ -561,11 +562,11 @@ class RootRepresentationTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("public, max-age=300");
     assertThat(page.headerValues(HttpHeaders.SET_COOKIE)).isEmpty();
-    assertThat(page.body())
+    assertThat(Pages.main(page.body()))
         .containsOnlyOnce("<a href=\"" + http.url(contract.path("login")) + "\">Se connecter</a>")
         .containsOnlyOnce(
-            "<a href=\"" + http.url(contract.path("user-create-form")) + "\">Créer un compte</a>")
-        .doesNotContain("_csrf", "<form", "Mon profil", "Se déconnecter");
+            "<a href=\"" + http.url(contract.path("user-create-form")) + "\">Créer un compte</a>");
+    assertThat(page.body()).doesNotContain("_csrf", "<form", "Mon profil", "Se déconnecter");
   }
 
   @Test

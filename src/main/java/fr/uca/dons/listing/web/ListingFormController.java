@@ -1,15 +1,15 @@
 package fr.uca.dons.listing.web;
 
 import static fr.uca.dons.listing.web.ListingRefusals.lookUp;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.domain.Listing;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RootController;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.LISTINGS)
 class ListingFormController {
 
   private final ListingService listings;
@@ -121,9 +122,7 @@ class ListingFormController {
           response);
     }
     listings.delete(listing);
-    SeeOther.write(
-        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString(),
-        response);
+    SeeOther.write(RootController.url().toString(), response);
     return null;
   }
 

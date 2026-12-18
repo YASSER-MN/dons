@@ -3,12 +3,14 @@ package fr.uca.dons.search.web;
 import fr.uca.dons.search.application.SavedSearchService;
 import fr.uca.dons.search.domain.SavedSearch;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputValidation;
 import fr.uca.dons.shared.web.MergePatch;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -39,6 +41,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Controller
+@BelowSection(Section.SEARCHES)
 @RequestMapping(
     "/users/{id:" + PathPatterns.UUID + "}/searches/{searchId:" + PathPatterns.UUID + "}")
 class SearchController {
@@ -79,11 +82,11 @@ class SearchController {
         new SearchPageView(
             assembler.toPageItem(search),
             search.notifies(),
-            SearchLinkBuilder.editFormOf(id, searchId));
+            SearchLinkBuilder.editFormOf(id, searchId),
+            SearchLinkBuilder.searchesOf(id, null));
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_FORMS_JSON_VALUE);
-    if (request.checkNotModified(
-        validators.weak(search.version(), view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(search.version(), view, locale, user))) {
       return null;
     }
     return new ModelAndView("search/search", Map.of("page", view));

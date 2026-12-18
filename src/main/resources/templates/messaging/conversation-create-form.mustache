@@ -1,7 +1,13 @@
 {{>layout/head}}
+<title>{{#t}}conversation.create.title{{/t}}{{>layout/title-end}}
 </head>
-<body>
-<main>
+{{>layout/header}}
+{{#page.form}}
+<p class="back"><a rel="up" href="{{subject}}">{{#listingTitle}}{{#t}}listing.show{{/t}}{{/listingTitle}}{{^listingTitle}}{{#t}}lots.show{{/t}}{{/listingTitle}}</a></p>
+{{/page.form}}
+{{^page.form}}
+<p class="back"><a rel="collection" href="{{page.listings}}">{{#t}}listing.collection{{/t}}</a></p>
+{{/page.form}}
 <h1>{{#t}}conversation.create.title{{/t}}</h1>
 {{#page.form}}
 <dl>
@@ -16,6 +22,5 @@
 {{/page.form}}
 {{^page.form}}
 <p>{{#t}}conversation.form.noSubject{{/t}}</p>
-<p><a href="{{page.listings}}">{{#t}}listing.collection{{/t}}</a></p>
 {{/page.form}}
 {{>layout/foot}}

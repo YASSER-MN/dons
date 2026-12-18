@@ -1,13 +1,13 @@
 {{>layout/head}}
+<title>{{#t}}message.create.title{{/t}}{{>layout/title-end}}
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="up" href="{{page.conversation}}">{{#t}}conversations.show{{/t}}</a></p>
 <h1>{{#t}}message.create.title{{/t}}</h1>
 {{#page}}
 <dl>
 <dt>{{#t}}message.recipient{{/t}}</dt><dd>{{recipientName}}</dd>
 </dl>
 {{>messaging/message-form}}
-<p><a href="{{conversation}}">{{#t}}conversations.show{{/t}}</a></p>
 {{/page}}
 {{>layout/foot}}

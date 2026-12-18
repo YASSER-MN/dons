@@ -1,8 +1,9 @@
 {{>layout/head}}
+<title>{{#t}}message.collection{{/t}}{{>layout/title-end}}
 <link rel="alternate" type="application/prs.hal-forms+json" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="up" href="{{page.conversation}}">{{#t}}conversations.show{{/t}}</a></p>
 <h1>{{#t}}message.collection{{/t}}</h1>
 <ul>
 {{#page.items}}
@@ -16,5 +17,4 @@
 {{>layout/pager}}
 {{/page.pagination}}
 <p><a href="{{page.replyForm}}">{{#t}}message.create.title{{/t}}</a></p>
-<p><a href="{{page.conversation}}">{{#t}}conversations.show{{/t}}</a></p>
 {{>layout/foot}}

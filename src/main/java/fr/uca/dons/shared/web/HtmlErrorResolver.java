@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import fr.uca.dons.shared.CurrentUser;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.ErrorResponse;
@@ -38,11 +40,17 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
 
   private final Representations representations;
   private final TemplateLambdas lambdas;
+  private final Headers headers;
   private final ErrorTitles titles;
 
-  HtmlErrorResolver(Representations representations, TemplateLambdas lambdas, ErrorTitles titles) {
+  HtmlErrorResolver(
+      Representations representations,
+      TemplateLambdas lambdas,
+      Headers headers,
+      ErrorTitles titles) {
     this.representations = representations;
     this.lambdas = lambdas;
+    this.headers = headers;
     this.titles = titles;
   }
 
@@ -76,10 +84,17 @@ class HtmlErrorResolver implements HandlerExceptionResolver, Ordered {
     }
 
     // The model attributes of a controller advice do not run for an exception resolver.
-    ModelAndView page = new ModelAndView("error/page", lambdas.forLocale(locale));
+    HeaderView header = headers.withoutCurrentItem(readerOf(request));
+    ModelAndView page = new ModelAndView("error/page", lambdas.forPage(locale, header));
     page.addObject("page", new ErrorView(status.value(), titles.of(status, locale)));
     page.setStatus(status);
     return page;
+  }
+
+  private static CurrentUser readerOf(HttpServletRequest request) {
+    return request.getUserPrincipal() instanceof Authentication authentication
+        ? (CurrentUser) authentication.getPrincipal()
+        : null;
   }
 
   /**

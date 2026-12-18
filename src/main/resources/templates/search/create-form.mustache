@@ -1,7 +1,8 @@
 {{>layout/head}}
+<title>{{#t}}search.create.title{{/t}}{{>layout/title-end}}
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="collection" href="{{page.back}}">{{#t}}searches.title{{/t}}</a></p>
 <h1>{{#t}}search.create.title{{/t}}</h1>
 {{#page.hasErrors}}
 <ul role="alert">

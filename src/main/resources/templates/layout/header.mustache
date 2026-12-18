@@ -1,0 +1,12 @@
+<body>
+<header>
+<a href="{{header.root}}">{{#t}}site.name{{/t}}</a>
+<nav aria-label="{{#t}}header.sections{{/t}}">
+<ul role="list">
+{{#header.items}}
+<li><a href="{{href}}"{{#current}} aria-current="{{.}}"{{/current}}>{{#t}}{{name}}{{/t}}</a></li>
+{{/header.items}}
+</ul>
+</nav>
+</header>
+<main>

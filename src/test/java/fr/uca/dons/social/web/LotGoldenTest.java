@@ -28,7 +28,11 @@ class LotGoldenTest extends FunctionalTest {
 
   @Test
   void rendersTheLotPageAsItsGoldenFile() {
-    pages.assertMatchesGoldenFile("lot", "social/lot", request());
+    pages.assertMatchesGoldenFile(
+        "lot",
+        GoldenPages.Reader.SIGNED_IN,
+        "social/lot",
+        new LotPageView(request(), PATHS.path("lots", TestUsers.CAMILLE_ID), "lot.collection"));
   }
 
   @Test
@@ -50,6 +54,7 @@ class LotGoldenTest extends FunctionalTest {
 
     pages.assertMatchesGoldenFile(
         "lots",
+        GoldenPages.Reader.SIGNED_IN,
         "social/lots",
         new LotsPageView(
             PATHS.path("lots", TestUsers.CAMILLE_ID),
@@ -62,9 +67,11 @@ class LotGoldenTest extends FunctionalTest {
   void rendersTheEditFormWithAnErrorAsItsGoldenFile() {
     pages.assertMatchesGoldenFile(
         "lot-edit-form-with-errors",
+        GoldenPages.Reader.SIGNED_IN,
         "social/lot-edit-form",
         new LotEditFormView(
             PATHS.path("lot-edit-form", TestLots.DOMINIQUE_REQUEST_ID),
+            PATHS.path("lot", TestLots.DOMINIQUE_REQUEST_ID),
             3,
             "add",
             "remove",

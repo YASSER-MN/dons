@@ -1,8 +1,5 @@
 package fr.uca.dons.identity.web;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-
 import fr.uca.dons.shared.web.RootController;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,7 +33,6 @@ class LogoutController {
     // The token of the session that ends must not serve the next visitor of this browser.
     csrfToken.logout(request, response, user);
     SecurityContextHolder.clearContext();
-    return SeeOther.to(
-        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri());
+    return SeeOther.to(RootController.url());
   }
 }

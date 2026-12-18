@@ -1,8 +1,9 @@
 {{>layout/head}}
+<title>{{page.title}}{{>layout/title-end}}
 <link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="collection" href="{{page.collection}}">{{#t}}listing.collection{{/t}}</a></p>
 <h1>{{page.title}}</h1>
 {{#page.given}}
 <p>{{#t}}listing.given{{/t}}</p>
@@ -24,7 +25,6 @@
 </dl>
 <p>{{#t}}listing.publishedOn{{/t}} <time datetime="{{page.publishedAt}}">{{#date}}{{page.publishedAt}}{{/date}}</time></p>
 <p><a rel="author" href="{{page.author}}">{{#t}}listing.author{{/t}}</a></p>
-<p><a rel="collection" href="{{page.collection}}">{{#t}}listing.collection{{/t}}</a></p>
 {{#page.canEdit}}
 <p><a rel="edit-form" href="{{page.editForm}}">{{#t}}listing.edit.title{{/t}}</a></p>
 {{/page.canEdit}}

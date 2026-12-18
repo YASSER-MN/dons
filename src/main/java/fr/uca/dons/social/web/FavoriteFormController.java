@@ -1,9 +1,12 @@
 package fr.uca.dons.social.web;
 
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.FormActions;
 import fr.uca.dons.shared.web.InputValidation;
+import fr.uca.dons.shared.web.ListingLinks;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import fr.uca.dons.social.application.FavoriteService;
 import fr.uca.dons.social.domain.FavoriteChoice;
@@ -11,6 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +28,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 /** The form that adds one listing to the favourites of the user in the path, or removes it. */
 @Controller
+@BelowSection(Section.FAVORITES)
 class FavoriteFormController {
 
   private static final String PATH =
@@ -31,10 +36,13 @@ class FavoriteFormController {
 
   private final FavoriteService favorites;
   private final InputValidation validation;
+  private final ListingLinks listingLinks;
 
-  FavoriteFormController(FavoriteService favorites, InputValidation validation) {
+  FavoriteFormController(
+      FavoriteService favorites, InputValidation validation, ListingLinks listingLinks) {
     this.favorites = favorites;
     this.validation = validation;
+    this.listingLinks = listingLinks;
   }
 
   /** A ModelAndView: the link builder cannot record a call of a method that returns a String. */
@@ -46,15 +54,17 @@ class FavoriteFormController {
       Locale locale,
       HttpServletResponse response) {
     FavoriteChoice choice = FavoriteRefusals.lookUp(() -> favorites.choice(user, id, listingId));
-    String action = SocialLinks.favoriteFormOf(id, listingId);
+    FavoriteFormView view =
+        new FavoriteFormView(
+            SocialLinks.favoriteFormOf(id, listingId),
+            listingLinks.toTheListing(listingId, IanaLinkRelations.UP).getHref(),
+            FormActions.DELETE,
+            choice.title(),
+            choice.favorite());
     // The page holds a CSRF token of one visitor: no cache may keep it.
     response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
     response.setHeader(HttpHeaders.CONTENT_LANGUAGE, locale.toLanguageTag());
-    return new ModelAndView(
-        "social/form",
-        Map.of(
-            "page",
-            new FavoriteFormView(action, FormActions.DELETE, choice.title(), choice.favorite())));
+    return new ModelAndView("social/form", Map.of("page", view));
   }
 
   /** No view: the redirect has no body. */

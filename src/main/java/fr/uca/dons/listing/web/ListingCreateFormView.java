@@ -9,6 +9,7 @@ import java.util.List;
  */
 record ListingCreateFormView(
     String action,
+    String back,
     String title,
     int titleMaxLength,
     String description,

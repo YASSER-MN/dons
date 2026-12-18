@@ -59,26 +59,32 @@ class ListingGoldenTest extends FunctionalTest {
     return Stream.of(
         arguments(
             "listing-for-the-donor",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/show",
             listing("application/prs.hal-forms+json", true, List.of(), false)),
         arguments(
             "listing-for-others",
+            GoldenPages.Reader.VISITOR,
             "listing/show",
             listing("application/hal+json", false, List.of(), false)),
         arguments(
             "listing-for-a-reader",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/show",
             listing("application/hal+json", false, List.of(CONVERSATION_FORM), false)),
         arguments(
             "listing-given",
+            GoldenPages.Reader.VISITOR,
             "listing/show",
             listing("application/hal+json", false, List.of(), true)),
         arguments(
             "listing-edit-form",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/edit",
             form(true, TITLE, "chaise hetre atelier", false, List.of())),
         arguments(
             "listing-edit-form-with-errors",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/edit",
             form(
                 true,
@@ -91,11 +97,17 @@ class ListingGoldenTest extends FunctionalTest {
                         + " parmi les minuscules de a à z, les chiffres et le tiret."))),
         arguments(
             "listing-delete-only-form",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/edit",
             form(false, TITLE, "chaise hetre atelier", true, List.of())),
-        arguments("listing-create-form", "listing/create", createForm("", "", false, List.of())),
+        arguments(
+            "listing-create-form",
+            GoldenPages.Reader.SIGNED_IN,
+            "listing/create",
+            createForm("", "", false, List.of())),
         arguments(
             "listing-create-form-with-errors",
+            GoldenPages.Reader.SIGNED_IN,
             "listing/create",
             createForm(
                 TITLE,
@@ -110,8 +122,9 @@ class ListingGoldenTest extends FunctionalTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("pages")
   @Req({"T-07", "F-02"})
-  void rendersEachListingPageAsItsGoldenFile(String name, String template, Object view) {
-    pages.assertMatchesGoldenFile(name, template, view);
+  void rendersEachListingPageAsItsGoldenFile(
+      String name, GoldenPages.Reader reader, String template, Object view) {
+    pages.assertMatchesGoldenFile(name, reader, template, view);
   }
 
   private static ListingView listing(
@@ -145,6 +158,7 @@ class ListingGoldenTest extends FunctionalTest {
       String title, String keywords, boolean chosen, List<String> errors) {
     return new ListingCreateFormView(
         CREATE_FORM,
+        COLLECTION,
         title,
         120,
         "",
@@ -170,6 +184,7 @@ class ListingGoldenTest extends FunctionalTest {
       boolean canEdit, String title, String keywords, boolean given, List<String> errors) {
     return new ListingFormView(
         FORM,
+        PAGE,
         "delete",
         3,
         canEdit,

@@ -89,8 +89,7 @@ class LoginController implements LoginPage {
     return SeeOther.to(
         RedirectTarget.localPath(ref)
             .map(path -> onThisServer(path, request))
-            .orElseGet(() ->
-                linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri()));
+            .orElseGet(RootController::url));
   }
 
   private static URI onThisServer(URI path, HttpServletRequest request) {

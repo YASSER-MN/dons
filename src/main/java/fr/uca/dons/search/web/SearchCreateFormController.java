@@ -6,7 +6,9 @@ import fr.uca.dons.listing.web.SearchParameters;
 import fr.uca.dons.search.application.SavedSearchService;
 import fr.uca.dons.search.domain.SavedSearch;
 import fr.uca.dons.shared.CurrentUser;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.PathPatterns;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.SeeOther;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.SEARCHES)
 @RequestMapping("/users/{id:" + PathPatterns.UUID + "}/searches/form")
 class SearchCreateFormController {
 

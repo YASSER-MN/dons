@@ -6,6 +6,7 @@ import fr.uca.dons.messaging.application.MessageCursor;
 import fr.uca.dons.messaging.application.MessagePage;
 import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
+import fr.uca.dons.shared.web.BelowSection;
 import fr.uca.dons.shared.web.Created;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.InputRecordMetadata;
@@ -15,6 +16,7 @@ import fr.uca.dons.shared.web.Pagination;
 import fr.uca.dons.shared.web.PathPatterns;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
+import fr.uca.dons.shared.web.Section;
 import fr.uca.dons.shared.web.Validators;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
@@ -45,6 +47,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
+@BelowSection(Section.CONVERSATIONS)
 @RequestMapping("/conversations/{conversationId:" + PathPatterns.UUID + "}/messages")
 class MessagesController {
 
@@ -93,7 +96,7 @@ class MessagesController {
             page.messages().stream().map(assembler::toPageView).toList());
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_FORMS_JSON_VALUE);
-    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(0, view, locale, user))) {
       return null;
     }
     return new ModelAndView("messaging/messages", Map.of("page", view));

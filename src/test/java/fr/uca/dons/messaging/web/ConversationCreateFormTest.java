@@ -85,7 +85,9 @@ class ConversationCreateFormTest extends FunctionalTest {
     assertThat(page.body())
         .contains(
             "<p>Une conversation commence depuis une annonce ou un lot.</p>",
-            "<a href=\"" + http.url(contract.path("listings")) + "\">Toutes les annonces</a>")
+            "<a rel=\"collection\" href=\""
+                + http.url(contract.path("listings"))
+                + "\">Toutes les annonces</a>")
         .doesNotContain("<form", "<textarea");
   }
 

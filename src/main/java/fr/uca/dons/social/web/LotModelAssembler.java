@@ -56,6 +56,14 @@ class LotModelAssembler {
         Representations.pageAlternate(isCreator).toString());
   }
 
+  LotPageView toPageView(LotView view) {
+    return view.collection().stream()
+        .findFirst()
+        .map(lots -> new LotPageView(view, lots, "lot.collection"))
+        .orElseGet(() ->
+            new LotPageView(view, listingLinks.toTheListings().getHref(), "listing.collection"));
+  }
+
   LotItemView toItemView(UUID lotId, LotItem item) {
     return new LotItemView(
         LotFeatureLinks.itemOf(lotId, item.listingId()),

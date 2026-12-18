@@ -76,6 +76,7 @@ class SearchModelAssembler {
   SearchFormView toCreateForm(UUID ownerId, SearchFormInput values, List<String> errors) {
     return new SearchFormView(
         SearchLinkBuilder.createFormOf(ownerId),
+        SearchLinkBuilder.searchesOf(ownerId, null),
         Objects.requireNonNullElse(values.text(), ""),
         SearchCriteria.TEXT_MAX_LENGTH,
         Choice.of(Arrays.stream(Zone.values()).map(Zone::code), values.zone()),
@@ -94,6 +95,7 @@ class SearchModelAssembler {
   SearchEditFormView toEditForm(SavedSearch search, boolean notifies, List<String> errors) {
     return new SearchEditFormView(
         SearchLinkBuilder.editFormOf(search.ownerId(), search.id()),
+        SearchLinkBuilder.searchOf(search.ownerId(), search.id()),
         FormActions.DELETE,
         search.version(),
         toPageItem(search),

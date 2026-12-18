@@ -31,6 +31,7 @@ class UserConversationsGoldenTest extends FunctionalTest {
   void rendersTheConversationsPageAsItsGoldenFile() {
     pages.assertMatchesGoldenFile(
         "conversations",
+        GoldenPages.Reader.SIGNED_IN,
         "messaging/conversations",
         new ConversationsPageView(
             SELF,
@@ -42,6 +43,7 @@ class UserConversationsGoldenTest extends FunctionalTest {
   void rendersTheEmptyPageAsItsGoldenFile() {
     pages.assertMatchesGoldenFile(
         "conversations-empty",
+        GoldenPages.Reader.SIGNED_IN,
         "messaging/conversations",
         new ConversationsPageView(SELF, Pagination.of(List.of(), List.of()), List.of()));
   }

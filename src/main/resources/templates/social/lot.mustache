@@ -1,27 +1,25 @@
 {{>layout/head}}
-<link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
+<title>{{#t}}lot.title{{/t}}{{>layout/title-end}}
+<link rel="alternate" type="{{page.lot.alternateType}}" href="{{page.lot.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
+<p class="back"><a rel="collection" href="{{page.back}}">{{#t}}{{page.backKey}}{{/t}}</a></p>
 <h1>{{#t}}lot.title{{/t}}</h1>
 <dl>
-<dt>{{#t}}lot.kind{{/t}}</dt><dd>{{#t}}lot.kind.{{page.kind}}{{/t}}</dd>
-<dt>{{#t}}lot.createdOn{{/t}}</dt><dd><time datetime="{{page.createdAt}}">{{#date}}{{page.createdAt}}{{/date}}</time></dd>
+<dt>{{#t}}lot.kind{{/t}}</dt><dd>{{#t}}lot.kind.{{page.lot.kind}}{{/t}}</dd>
+<dt>{{#t}}lot.createdOn{{/t}}</dt><dd><time datetime="{{page.lot.createdAt}}">{{#date}}{{page.lot.createdAt}}{{/date}}</time></dd>
 </dl>
 <ul>
-{{#page.items}}
+{{#page.lot.items}}
 <li><a rel="item" href="{{listing}}">{{title}}</a>{{#given}} ({{#t}}lot.item.given{{/t}}){{/given}}</li>
-{{/page.items}}
+{{/page.lot.items}}
 </ul>
-<p><a rel="author" href="{{page.author}}">{{#t}}lot.creator{{/t}}</a></p>
-<p><a href="{{page.donor}}">{{#t}}lot.donor{{/t}}</a></p>
-{{#page.collection}}
-<p><a rel="collection" href="{{.}}">{{#t}}lot.collection{{/t}}</a></p>
-{{/page.collection}}
-{{#page.editForm}}
+<p><a rel="author" href="{{page.lot.author}}">{{#t}}lot.creator{{/t}}</a></p>
+<p><a href="{{page.lot.donor}}">{{#t}}lot.donor{{/t}}</a></p>
+{{#page.lot.editForm}}
 <p><a rel="edit-form" href="{{.}}">{{#t}}lot.edit.title{{/t}}</a></p>
-{{/page.editForm}}
-{{#page.conversationForm}}
+{{/page.lot.editForm}}
+{{#page.lot.conversationForm}}
 <p><a href="{{.}}">{{#t}}conversation.create.title{{/t}}</a></p>
-{{/page.conversationForm}}
+{{/page.lot.conversationForm}}
 {{>layout/foot}}

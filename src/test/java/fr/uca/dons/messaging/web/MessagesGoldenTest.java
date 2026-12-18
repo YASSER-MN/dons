@@ -30,6 +30,7 @@ class MessagesGoldenTest extends FunctionalTest {
   void rendersTheMessagesPageAsItsGoldenFile() {
     pages.assertMatchesGoldenFile(
         "messages",
+        GoldenPages.Reader.SIGNED_IN,
         "messaging/messages",
         new MessagesPageView(
             SELF,

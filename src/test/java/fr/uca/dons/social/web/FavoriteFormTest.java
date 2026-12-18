@@ -37,7 +37,7 @@ class FavoriteFormTest extends FunctionalTest {
     assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(page.headerValues(HttpHeaders.ETAG)).isEmpty();
     assertThat(page.body())
-        .contains("<html lang=\"fr\">", "<h1>Vélo de ville</h1>")
+        .contains("<html lang=\"fr\">", "<h1>Favori : Vélo de ville</h1>")
         .containsOnlyOnce("<h1>")
         .containsOnlyOnce("<form method=\"post\" action=\"" + http.url(form) + "\">")
         .contains("<button type=\"submit\">Ajouter aux favoris</button>")
@@ -59,7 +59,7 @@ class FavoriteFormTest extends FunctionalTest {
     assertThat(page.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)).isTrue();
     assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
     assertThat(page.body())
-        .contains("<h1>Pull 100% laine</h1>")
+        .contains("<h1>Favori : Pull 100% laine</h1>")
         .containsOnlyOnce("<form method=\"post\" action=\"" + http.url(form) + "\">")
         .containsOnlyOnce("<input type=\"hidden\" name=\"action\" value=\"delete\">")
         .contains("<button type=\"submit\">Retirer des favoris</button>")

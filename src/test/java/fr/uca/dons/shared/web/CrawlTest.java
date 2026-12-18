@@ -58,11 +58,21 @@ class CrawlTest extends FunctionalTest {
   private static final Set<Integer> LEADS_SOMEWHERE =
       Set.of(HttpStatus.UNAUTHORIZED.value(), HttpStatus.NOT_ACCEPTABLE.value());
 
+  /** An HTML page that a crawl read, with the targets of its links and forms. */
+  private record Page(URI address, List<URI> links) {}
+
   /**
    * The links that a crawl found and followed, the targets of templates and the templated links
-   * that it found and did not follow, and each fetched link that led nowhere.
+   * that it found and did not follow, the HTML pages that it read, and each fetched link that led
+   * nowhere.
    */
-  private record Crawl(Set<URI> reached, Set<URI> unfollowed, List<String> failures) {}
+  private record Crawl(
+      Set<URI> reached, Set<URI> unfollowed, List<Page> pages, List<String> failures) {
+
+    Crawl(Set<URI> reached) {
+      this(reached, new LinkedHashSet<>(), new ArrayList<>(), new ArrayList<>());
+    }
+  }
 
   @Test
   @Req({"T-09", "H-15"})
@@ -85,6 +95,16 @@ class CrawlTest extends FunctionalTest {
     assertThat(paths(crawlAsAnonymousAndAsOwners())).allSatisfy(CrawlTest::assertOpaque);
   }
 
+  @Test
+  @Req("T-09")
+  void everyPageLeadsToTheRoot() {
+    URI root = URI.create(http.url(contract.path("root")));
+
+    assertThat(crawlAsAnonymousAndAsOwners().pages())
+        .isNotEmpty()
+        .allSatisfy(page -> assertThat(page.links()).as(page.address().toString()).contains(root));
+  }
+
   /**
    * Only the anonymous crawl submits templates: an empty body changes nothing. Each owner reaches
    * the fixture rows of their own ({@link fr.uca.dons.support.TestNotifications}).
@@ -95,10 +115,11 @@ class CrawlTest extends FunctionalTest {
             crawl(this::refusedSubmission),
             crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.CAMILLE.basic()),
             crawl(target -> List.of(), HttpHeaders.AUTHORIZATION, TestUsers.DOMINIQUE.basic()));
-    Crawl all = new Crawl(new LinkedHashSet<>(), new LinkedHashSet<>(), new ArrayList<>());
+    Crawl all = new Crawl(new LinkedHashSet<>());
     for (Crawl crawl : crawls) {
       all.reached().addAll(crawl.reached());
       all.unfollowed().addAll(crawl.unfollowed());
+      all.pages().addAll(crawl.pages());
       all.failures().addAll(crawl.failures());
     }
     return all;
@@ -111,7 +132,7 @@ class CrawlTest extends FunctionalTest {
   private Crawl crawl(Function<URI, List<URI>> submission, String... credentials) {
     URI root = URI.create(http.url(contract.path("root")));
     Deque<URI> queue = new ArrayDeque<>(List.of(root));
-    Crawl crawl = new Crawl(new LinkedHashSet<>(queue), new LinkedHashSet<>(), new ArrayList<>());
+    Crawl crawl = new Crawl(new LinkedHashSet<>(queue));
     while (!queue.isEmpty()) {
       URI page = queue.remove();
       if (isReadable(page)) {
@@ -150,7 +171,9 @@ class CrawlTest extends FunctionalTest {
       return List.of();
     }
     if (answer.contentType().equalsTypeAndSubtype(MediaType.TEXT_HTML)) {
-      return htmlLinks(page, answer.body());
+      List<URI> links = htmlLinks(page, answer.body());
+      crawl.pages().add(new Page(page, links));
+      return links;
     }
     // The stylesheet holds no link: StylesheetTest refuses url().
     if (answer.contentType().equalsTypeAndSubtype(Stylesheet.MEDIA_TYPE)) {

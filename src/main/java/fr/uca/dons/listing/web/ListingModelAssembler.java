@@ -132,6 +132,7 @@ class ListingModelAssembler {
   ListingFormView toForm(Listing listing, ListingFormInput values, List<String> errors) {
     return new ListingFormView(
         formOf(listing.id()),
+        pageOf(listing.id()),
         FormActions.DELETE,
         listing.version(),
         !listing.given(),
@@ -155,6 +156,7 @@ class ListingModelAssembler {
   ListingCreateFormView toCreateForm(PublicationFormInput values, List<String> errors) {
     return new ListingCreateFormView(
         createForm(),
+        collection(),
         Objects.requireNonNullElse(values.title(), ""),
         ListingInput.TITLE_MAX_LENGTH,
         Objects.requireNonNullElse(values.description(), ""),

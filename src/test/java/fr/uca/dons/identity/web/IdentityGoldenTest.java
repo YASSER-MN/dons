@@ -39,14 +39,21 @@ class IdentityGoldenTest extends FunctionalTest {
     String login = PATHS.path("login");
     String form = PATHS.path("user-create-form");
     return Stream.of(
-        arguments("login", "identity/login", new LoginView(login, false)),
-        arguments("login-failed", "identity/login", new LoginView(login, true)),
+        arguments(
+            "login", GoldenPages.Reader.VISITOR, "identity/login", new LoginView(login, false)),
+        arguments(
+            "login-failed",
+            GoldenPages.Reader.VISITOR,
+            "identity/login",
+            new LoginView(login, true)),
         arguments(
             "registration-empty",
+            GoldenPages.Reader.VISITOR,
             "identity/register",
             new RegistrationFormView(form, "", "", false, List.of())),
         arguments(
             "registration-with-errors",
+            GoldenPages.Reader.VISITOR,
             "identity/register",
             new RegistrationFormView(
                 form,
@@ -59,10 +66,12 @@ class IdentityGoldenTest extends FunctionalTest {
                     "Le mot de passe compte 8 à 72 caractères."))),
         arguments(
             "user-profile",
+            GoldenPages.Reader.VISITOR,
             "identity/show",
             new UserView(PATHS.path("user", USER_ID), null, DISPLAY_NAME, REGISTERED_AT)),
         arguments(
             "user-profile-for-the-owner",
+            GoldenPages.Reader.SIGNED_IN,
             "identity/show",
             new UserView(
                 PATHS.path("user", USER_ID), linksOfTheOwner(), DISPLAY_NAME, REGISTERED_AT)));
@@ -80,7 +89,8 @@ class IdentityGoldenTest extends FunctionalTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("pages")
   @Req({"T-07", "S-03"})
-  void rendersEachIdentityPageAsItsGoldenFile(String name, String template, Object view) {
-    pages.assertMatchesGoldenFile(name, template, view);
+  void rendersEachIdentityPageAsItsGoldenFile(
+      String name, GoldenPages.Reader reader, String template, Object view) {
+    pages.assertMatchesGoldenFile(name, reader, template, view);
   }
 }

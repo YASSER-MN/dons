@@ -1,9 +1,9 @@
 {{>layout/head}}
+<title>{{#t}}listing.search.title{{/t}}{{>layout/title-end}}
 <link rel="alternate" type="{{page.alternateType}}" href="{{page.self}}">
 <link rel="alternate" type="{{page.feedType}}" href="{{page.self}}">
 </head>
-<body>
-<main>
+{{>layout/header}}
 <h1>{{#t}}listing.search.title{{/t}}</h1>
 {{#page.createForm}}
 <p><a rel="create-form" href="{{.}}">{{#t}}listing.create.title{{/t}}</a></p>
@@ -52,8 +52,10 @@
 {{^page.listings}}
 <p>{{#t}}listing.search.none{{/t}}</p>
 {{/page.listings}}
-<ol>
 {{#page.listings}}
+{{#-first}}
+<ol role="list">
+{{/-first}}
 <li>
 <h2><a rel="item" href="{{self}}">{{title}}</a></h2>
 <p>{{#t}}listing.zone.{{zone}}{{/t}}, {{#t}}listing.condition.{{condition}}{{/t}}</p>
@@ -62,8 +64,10 @@
 <p>{{#t}}listing.given{{/t}}</p>
 {{/given}}
 </li>
-{{/page.listings}}
+{{#-last}}
 </ol>
+{{/-last}}
+{{/page.listings}}
 {{#page.pagination}}
 {{>layout/pager}}
 {{/page.pagination}}
