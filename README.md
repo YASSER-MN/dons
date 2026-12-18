@@ -10,6 +10,8 @@ Application web de dons d'objets entre particuliers : chacun publie des annonces
 
 ## Compiler et tester
 
+Sous Windows, dans PowerShell, `.\mvnw.cmd` remplace `./mvnw` dans chaque commande.
+
 ```sh
 ./mvnw verify
 ```

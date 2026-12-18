@@ -42,7 +42,9 @@ class ReadmeTest {
 
   private static final Pattern CODE_BLOCK = Pattern.compile("(?ms)^```\\w*\\n(.*?)^```$");
   private static final Pattern INLINE_CODE = Pattern.compile("`([^`\\n]+)`");
-  private static final Pattern PATH = Pattern.compile("[\\w./-]*[./][\\w./-]*");
+
+  /** PowerShell commands hold backslashes, which only Windows reads as separators. */
+  private static final Pattern PATH = Pattern.compile("[\\w./\\\\-]*[./\\\\][\\w./\\\\-]*");
 
   /** The archive holds this file next to the project folder, so the project cannot show it. */
   private static final String ARCHIVED_REPORT = "rapport.pdf";
@@ -100,6 +102,7 @@ class ReadmeTest {
     List<String> paths = new ArrayList<>(inCommands(JAVA, "jar"));
     all(INLINE_CODE, prose()).stream()
         .filter(code -> PATH.matcher(code).matches() && !code.equals(ARCHIVED_REPORT))
+        .map(code -> code.replace('\\', '/'))
         .forEach(paths::add);
     List<Path> outputs = List.of(PackagedApplication.JAR, Path.of(report()));
 
