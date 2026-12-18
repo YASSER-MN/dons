@@ -1,0 +1,19 @@
+extends: default
+page:
+  margin: [0.6in, 0.7in, 0.6in, 0.7in]
+base:
+  font-size: 9.5
+heading:
+  h1-font-size: 18
+  h2-font-size: 14
+  h3-font-size: 11
+  margin-bottom: 6
+prose:
+  margin-bottom: 6
+list:
+  item-spacing: 2
+block:
+  margin-bottom: 8
+table:
+  font-size: 8
+  cell-padding: [2, 3, 2, 3]

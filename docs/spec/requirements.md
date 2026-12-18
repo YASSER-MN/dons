@@ -83,4 +83,4 @@ Status values: `planned`, `done`.
 | L-02 | `./mvnw spring-boot:run` starts the application. | done |
 | L-03 | Unit tests and functional tests exist for each resource. | done |
 | L-04 | The archive holds the source, the `.git` folder and the PDF report. A build from the unzipped folder passes. | planned |
-| L-05 | The PDF report explains the architecture, the data model and the approach. For each resource type it gives the representations, the URL scheme and the methods. It names the author. | planned |
+| L-05 | The PDF report explains the architecture, the data model and the approach. For each resource type it gives the representations, the URL scheme and the methods. It names the author. | done |

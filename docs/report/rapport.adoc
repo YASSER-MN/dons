@@ -1,0 +1,317 @@
+= dons : plateforme de dons entre particuliers
+Yasser Mounim
+:lang: fr
+:doctype: article
+:sectnums:
+:figure-caption: Figure
+:table-caption: Tableau
+:pdf-themesdir: {docdir}
+:pdf-theme: rapport
+
+== Auteur et contexte
+
+Bon, du coup, pour le contexte, c'est moi, Yasser Mounim, en Master 2 GLIA à l'ISIMA (Université Clermont Auvergne), pour le cours de techno web de Yannick Loiseau. Je rends le truc le 20 décembre 2026.
+
+En gros, l'app `dons`, c'est une plateforme où les gens, ils peuvent donner leurs objets. Tu t'inscris, tu postes ton annonce, et n'importe qui peut chercher avec des filtres.
+
+Si t'es inscrit, tu peux sauvegarder une recherche et tu reçois une notif dès qu'y a une nouvelle annonce qui matche. Tu peux aussi mettre des trucs en favoris, faire des lots avec les annonces d'un même gars et lui écrire direct.
+L'option de notification d'une recherche enregistrée peut être désactivée.
+
+Pour la technique, la plupart des ressources, elles ont une page HTML pour le navigateur et une rep hypermédia pour l'API. Tu trouveras tous les détails dans l'annexe.
+
+== Architecture
+
+L'application est livrée comme un seul JAR Spring Boot 4.2, avec Tomcat intégré et Java 21.
+Elle utilise Spring MVC, Spring Security, Spring HATEOAS, Spring Data JDBC et `JdbcClient`, Flyway et des gabarits Mustache.
+La base est H2 en mémoire pour `dev` et `test`, et PostgreSQL pour `prod`.
+
+Le code est découpé par fonctionnalité, pas par couche technique.
+Il y a cinq fonctionnalités, et chacune suit le même découpage en quatre couches.
+
+.Fonctionnalités
+* `identity` : comptes, connexion, profils ;
+* `listing` : annonces, recherche, vocabulaires (zones, états, modes de remise, mots-clés), flux Atom ;
+* `search` : recherches enregistrées et notifications ;
+* `social` : favoris et lots ;
+* `messaging` : conversations et messages.
+
+.Couches de chaque fonctionnalité
+* `web` : contrôleurs, modèles de vue, liens ;
+* `application` : services, transactions, contrôle du propriétaire, interfaces des dépôts ;
+* `domain` : règles métier, sans aucun type Spring ;
+* `persistence` : requêtes SQL, qui implémentent les interfaces des dépôts.
+
+Le paquet `shared` porte le code commun : négociation de contenu, erreurs, sécurité, étiquettes d'entité, pagination par curseur, horloge et utilisateur courant.
+`ArchitectureTest`, avec 7 règles, et `TestArchitectureTest`, avec 2 règles, vérifient ce découpage.
+Par exemple, `domain` n'utilise aucun type Spring, et `web` ne va jamais voir `persistence`.
+
+Une requête suit ce chemin (figure 1) :
+
+. Le reverse proxy reçoit la requête et la transmet à Tomcat.
+. `VaryFilter` écrit l'en-tête `Vary`. Il passe avant Spring Security, donc les réponses 401 et 403 portent aussi cet en-tête.
+. Spring Security identifie l'utilisateur, vérifie le jeton CSRF et applique les règles d'accès.
+. `QuerySyntaxFilter` refuse avec 400 une chaîne de requête qui contient un crochet non encodé (RFC 3986, section 3.4).
+. Le contrôleur lit la requête, appelle un service et construit un modèle de vue.
+. Le service applique les règles du domaine et appelle un dépôt, qui exécute le SQL.
+
+.Architecture et chemin d'une requête
+image::architecture.svg[Schéma : le client, le reverse proxy, les trois filtres, les quatre couches et la base de données, puis la liste des paquets,align=center]
+
+Le serveur ne garde aucune session, et la politique Spring Security est `STATELESS`.
+L'identité passe par le cookie signé `dons-auth`.
+Toutes les instances qui partagent la même clé de signature acceptent ce cookie, donc on peut ajouter des instances derrière le proxy sans mémoire partagée.
+
+== Modèle de données
+
+Le schéma vient des migrations Flyway `V1` à `V8` dans `db/migration/common`.
+La migration `V9` ajoute les index propres à PostgreSQL.
+
+.Modèle de données
+image::modele-donnees.svg[Schéma : les onze tables, leurs clés primaires et leurs clés étrangères,align=center,pdfwidth=85%]
+
+Les identifiants sont des UUID version 4, créés par l'application.
+Exception : un message envoyé par le formulaire garde l'identifiant proposé par le client, s'il est libre.
+Les URL des données utilisateurs ne contiennent que ces identifiants opaques.
+Les vocabulaires `+/keywords/{slug}+` et `+/zones/{code}+`, ainsi que les pages `+/rels/{rel}+` et `+/problems/{code}+`, ont des segments lisibles.
+
+Les agrégats regroupent 8 des 11 tables : `users`, `listings` et `listing_keywords`, `saved_searches` et `saved_search_keywords`, `lots` et `lot_items`, `conversations`.
+`favorites` relie un utilisateur à une annonce.
+Les `notifications` dépendent d'une recherche enregistrée et partent avec elle.
+Les `messages` appartiennent à une conversation, mais sont stockés à part.
+Un agrégat référence un autre agrégat seulement par son identifiant.
+
+Les tables `listings`, `saved_searches` et `lots` ont une colonne `version`.
+Chaque modification d'une annonce ou d'une recherche enregistrée, ainsi que la suppression d'un lot, vérifie cette version.
+Quand les annonces d'un lot changent, la version du lot augmente.
+Si aucune ligne ne change, une autre écriture est passée avant : l'API reçoit 412 et le formulaire reçoit 409.
+
+Une notification n'a pas d'identifiant propre : sa clé primaire est `(search_id, listing_id)`, donc son URL est `+/users/{id}/notifications/{searchId}/{listingId}+`.
+À la publication d'une annonce, une seule instruction `+INSERT ... SELECT+` crée les notifications correspondantes dans la même transaction.
+Une conversation a au plus un sujet, annonce ou lot, et deux participants différents, avec des contraintes `check`.
+Il y a au plus une conversation par sujet et par demandeur.
+Une annonce supprimée garde sa ligne avec `deleted_at` et répond 410.
+Un message n'a pas de version, car il ne change jamais.
+
+== Ressources et représentations
+
+Le contrat des ressources est dans `docs/design/resources.yaml`.
+Pour chaque URL, il donne les méthodes, les types de média, les statuts, la politique de cache et la règle d'accès.
+L'annexe reprend ce contrat, et `ResourceAnnexTest` échoue si l'annexe et le contrat diffèrent.
+
+=== Règles des URL
+
+Chaque ressource a une seule URL, quelle que soit sa représentation.
+Les ressources d'un utilisateur sont sous `+/users/{id}+` : favoris, recherches enregistrées, notifications, lots et conversations.
+Un lot et une conversation ont aussi leur propre URL, `+/lots/{lotId}+` et `+/conversations/{conversationId}+`, parce qu'ils concernent deux personnes.
+Les listes sont paginées par curseur avec `after` et `before`, sauf les vocabulaires fixes.
+Le serveur construit les liens `next` et `prev`.
+La racine expose la recherche sous forme de gabarit d'URI (RFC 6570) : `+/listings{?q,zone,keyword*,condition,delivery}+`.
+
+=== Types de média
+
+Une ressource lisible offre, à la même URL, une ou plusieurs de ces représentations (voir l'annexe) :
+
+* `text/html` pour le navigateur ;
+* `application/hal+json` (HAL) pour un client de l'API ;
+* `application/json`, avec le même corps que HAL ;
+* `application/prs.hal-forms+json` (HAL-FORMS), seulement quand la représentation contient au moins un formulaire (`_templates`) pour cet utilisateur ;
+* `application/atom+xml` pour la liste des annonces et pour les notifications.
+
+L'en-tête `Accept` choisit la représentation.
+Sans `Accept`, ou avec `+*/*+`, la réponse est HAL-FORMS si elle existe, sinon HAL.
+Si rien n'est acceptable, la réponse est 406, avec un lien `rel="alternate"` pour chaque représentation existante.
+Chaque représentation pointe aussi vers les autres avec `rel="alternate"`.
+L'en-tête `Accept-Language` choisit la langue, français par défaut puis anglais, et chaque réponse porte `Content-Language`.
+
+Les erreurs de l'API suivent la RFC 9457 avec `application/problem+json`.
+Chaque type de problème propre à l'application a sa page `+/problems/{code}+`, par exemple `validation` pour un 422.
+Les autres erreurs n'ont pas de membre `type`, donc leur type est `about:blank` (RFC 9457, section 4.2.1).
+Le navigateur reçoit une page HTML d'erreur.
+
+=== Méthodes et formulaires
+
+Un client de l'API utilise les méthodes HTTP sur l'URL de la ressource :
+
+* `POST` crée une ressource dans une collection et répond 201 avec `Location` ;
+* `PUT` remplace une annonce, ou ajoute un élément : un favori, une annonce d'un lot ;
+* `PATCH` modifie une partie d'une annonce, ou l'option de notification d'une recherche enregistrée, au format JSON Merge Patch (RFC 7396) ;
+* `DELETE` supprime.
+
+Une méthode non prévue reçoit 405 avec l'en-tête `Allow`.
+Un formulaire HTML envoie seulement `GET` et `POST`, donc chaque écriture du navigateur passe par une ressource formulaire de la forme `+…/form+`, sauf `POST /login` et `POST /logout`.
+`GET` affiche le formulaire, `POST` le traite et répond 303 vers la ressource.
+Un formulaire invalide revient avec 422 et ses messages.
+Il n'y a ni URL avec un verbe d'action, ni paramètre `_method`.
+
+=== Relations de liens
+
+Les représentations utilisent d'abord les relations enregistrées : `self`, `alternate`, `collection`, `item`, `next`, `prev`, `search`, `author`, `related`, `about`.
+Les autres relations utilisent le préfixe `dons`, une CURIE, par exemple `dons:favorites`.
+Chacune est décrite par une page `+/rels/{rel}+`.
+Un client part de `/` et suit les liens.
+`CrawlTest` vérifie que chaque ressource peut être atteinte de cette façon.
+
+== Cache et requêtes conditionnelles
+
+=== Étiquettes d'entité
+
+Une étiquette a la forme `"<version>-<empreinte>"`.
+L'empreinte vient des 12 premiers octets d'un SHA-256 sur quatre valeurs : l'identifiant du build, le type de média, la langue et le modèle de vue.
+Chaque représentation a donc sa propre étiquette, et la classe `Validators` porte cette règle.
+Une étiquette JSON est forte : le corps reste identique octet par octet tant que l'étiquette ne change pas.
+Les étiquettes HTML et Atom sont faibles.
+
+=== Lecture
+
+Pour `GET` et `HEAD`, le contrôleur écrit d'abord `Cache-Control`, `Content-Language` et `Link`.
+Il compare ensuite l'étiquette avec `If-None-Match`.
+Si elle correspond, la réponse est 304 avec les mêmes en-têtes que la réponse 200.
+La réponse anonyme d'une annonce porte aussi `Last-Modified`.
+
+=== Politique de cache
+
+La politique dépend du public :
+
+* réponse anonyme : `public`, avec une durée propre à chaque ressource, par exemple un jour pour les zones, états et modes de remise, et 30 secondes pour la recherche d'annonces, avec `s-maxage` pour un cache partagé ;
+* réponse pour un utilisateur connecté : `private, no-cache` ;
+* page qui contient un formulaire `POST` : `no-store`.
+
+L'en-tête `Vary: Accept, Accept-Language, Cookie, Authorization` est présent sur chaque réponse négociée.
+Un cache partagé ne peut donc pas donner la page d'un utilisateur à un autre.
+Le client HTTP des tests vérifie qu'une réponse authentifiée n'est jamais `public`.
+
+=== Écriture
+
+`PUT`, `PATCH` et `DELETE` demandent une précondition sur une annonce, une recherche enregistrée ou un lot.
+Un favori et une annonce dans un lot n'en demandent pas : ils sont présents ou absents.
+Sans `If-Match` et sans `If-Unmodified-Since`, la réponse est 428 (RFC 6585).
+Si aucune étiquette forte de `If-Match` ne porte la version courante, la réponse est 412.
+Une ressource sans date de modification accepte seulement `If-Match` (RFC 9110, section 13.1.4).
+Le contrôle SQL de la colonne `version` refuse aussi une écriture arrivée trop tard.
+`If-Match` compare seulement la version contenue dans l'étiquette, donc n'importe quelle représentation JSON du même état fonctionne.
+
+=== Rôle du proxy
+
+L'application ne compresse pas les réponses.
+Le proxy peut compresser HTML, CSS, JavaScript et Atom, mais jamais JSON, parce que la compression rend faible une étiquette forte et `If-Match` a besoin d'une étiquette forte.
+
+== Sécurité
+
+=== Authentification
+
+Le navigateur se connecte avec un formulaire et reçoit le cookie signé `dons-auth` : SHA-256, valable 7 jours, `HttpOnly`, `SameSite=Lax`, et `Secure` quand la requête est sécurisée.
+Un client de l'API utilise HTTP Basic et ne reçoit jamais ce cookie.
+Les mots de passe sont stockés avec bcrypt.
+bcrypt lit seulement 72 octets, donc un mot de passe plus long est refusé, avec `BoundedPasswordEncoder`.
+
+=== CSRF
+
+Le jeton CSRF est dans un cookie, via `CookieCsrfTokenRepository`, et dans chaque formulaire `POST`.
+Une requête qui change l'état est dispensée du jeton seulement si elle n'a pas le cookie `dons-auth` et si ce n'est pas un `POST` de formulaire.
+Un client API avec HTTP Basic n'a donc pas besoin de jeton.
+`AccessRulesTest` vérifie que chaque formulaire `POST` porte le jeton et qu'une écriture sans jeton est refusée.
+
+=== Contrôle d'accès
+
+`SecurityConfig` donne une règle à chaque méthode de chaque ressource privée.
+Une requête anonyme reçoit 401 avec `WWW-Authenticate` si elle vient d'un client API, et 303 vers la page de connexion si elle vient d'un navigateur.
+Ensuite le service vérifie le propriétaire.
+Une ressource privée d'un autre utilisateur répond 404, pour cacher son existence.
+Une action interdite sur une ressource visible répond 403.
+`AccessRulesTest` vérifie ces règles pour chaque ligne du contrat.
+
+=== Autres points (OWASP Top 10)
+
+* Injection : le SQL utilise des paramètres, et aucune entrée de l'utilisateur n'entre dans le texte SQL. Mustache échappe toute sortie.
+* Entrées : chaque champ texte a une longueur maximale (`@Size`, vérifié par `ArchitectureTest`). Les caractères de contrôle sont refusés.
+* En-têtes : `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `Referrer-Policy` et `Permissions-Policy`. Le client HTTP des tests les vérifie sur chaque réponse. `Strict-Transport-Security` revient au proxy qui termine TLS.
+* Secrets : le profil `prod` lit la base et la clé du cookie dans les variables d'environnement `DONS_DB_URL`, `DONS_DB_USER`, `DONS_DB_PASSWORD` et `DONS_AUTH_KEY`. Il refuse de démarrer si l'une manque (`JarIT`).
+
+== Passage à l'échelle et reverse proxy
+
+Les instances n'ont pas d'état propre : les données sont dans la base et l'identité est dans le cookie signé.
+`StatelessTest` montre qu'une seconde instance avec la même clé accepte le cookie de la première, et qu'une instance avec une autre clé le refuse.
+Deux instances du même build calculent la même étiquette.
+
+Tomcat lit les en-têtes `X-Forwarded-*`, avec le réglage `server.request.header.forwarded.strategy: web-server`, et seulement depuis des plages d'adresses privées.
+`ForwardedHeadersTest` montre que les liens et les redirections utilisent le port public, que le cookie suit le schéma public, et que ces en-têtes sont ignorés depuis une adresse non fiable.
+
+Pour servir l'application sous un préfixe d'URL, un seul réglage suffit : `server.servlet.context-path`.
+Tous les liens viennent de constructeurs de liens, donc ils gardent le préfixe.
+Quinze classes de test, `*UnderContextPathTest`, rejouent des tests sous un préfixe.
+Aucun reverse proxy réel n'a été lancé : les tests envoient eux-mêmes les en-têtes qu'un proxy écrirait.
+
+== Tests
+
+Les tests sont répartis sur trois niveaux : les règles du domaine, les dépôts, et des tests fonctionnels HTTP.
+
+* tests unitaires des règles du domaine, sans Spring ;
+* tests des dépôts, sur la base ;
+* tests fonctionnels par HTTP, sur l'application démarrée avec un port aléatoire. Les parcours du navigateur passent par HtmlUnit.
+
+Des tests vérifient aussi le contrat complet :
+
+* `ContractConformanceTest` lit `resources.yaml`. Il vérifie les types de média, les statuts et la politique de cache de chaque ligne, et qu'aucun point d'entrée n'est absent du contrat ;
+* `CrawlTest` part de la racine et atteint chaque ressource en suivant les liens ;
+* `AccessRulesTest` vérifie l'accès de chaque ligne ;
+* `ReqCoverageTest` échoue si une exigence terminée n'a aucun test ;
+* les pages HTML sont comparées à des fichiers de référence ;
+* `NotificationMatchingPropertyTest` vérifie qu'une annonce crée une notification exactement quand une recherche avec les mêmes filtres la trouve.
+
+Le client HTTP des tests applique ses règles à chaque réponse : pas de cookie de session `JSESSIONID`, présence des en-têtes de sécurité, et jamais `public` pour une requête authentifiée.
+Les mêmes tests tournent sur PostgreSQL avec le profil Maven `postgres`.
+`IndexUseTest` lit les plans d'exécution des requêtes réelles pour vérifier l'usage des index.
+`JarIT` démarre le JAR construit, et `JarOnPostgresIT` démarre le profil `prod` sur PostgreSQL.
+
+Le dernier build par défaut, sur H2, exécute 2579 tests sans échec : 2572 tests puis les 7 tests de `JarIT`.
+Les 2572 tests couvrent 4330 des 4344 lignes du code principal et 995 de ses 1012 branches.
+Le build avec le profil `postgres` exécute 2592 tests sans échec : 2584 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
+
+== Démarche suivie
+
+Le travail a commencé par les exigences et le contrat des ressources, avant le code, le 7 décembre.
+Ensuite est venue l'identité, puis l'annonce de bout en bout, qui a servi de modèle pour la suite.
+Les favoris, les recherches enregistrées, les notifications, les lots et la messagerie ont suivi.
+Pour finir, le 17 décembre, j'ai ajouté les deux langues, les parcours navigateur, les contrôles transverses, le JAR, le proxy et les index PostgreSQL.
+Les tests sur PostgreSQL tournent depuis le 12 décembre.
+
+Quelques décisions ont changé en cours de route.
+L'en-tête `Vary` vient d'un filtre placé avant Spring Security, et non d'un intercepteur MVC, parce que les réponses 401, 403, 404, 405 et 406 ne passent pas par l'intercepteur.
+Les pages JSON des collections sont passées d'étiquettes faibles à des étiquettes fortes, parce que le corps est identique octet par octet et que le JSON n'est pas compressé.
+Les index PostgreSQL ont été ajoutés après des mesures : deux index trigrammes pour la recherche de texte et un index partiel pour les annonces disponibles d'un donateur, vérifiés par `IndexUseTest`.
+
+== Limites
+
+Les limites ci-dessous sont connues et acceptées pour cette livraison.
+Elles décrivent ce qui reste ouvert, sans être corrigé dans le rendu actuel.
+
+* `If-Match` compare seulement la version contenue dans l'étiquette ; la colonne `version` refuse quand même une écriture sur un état ancien.
+* Un participant qui connaît déjà l'identifiant d'un message d'une autre conversation peut apprendre que ce message existe, mais rien de son contenu.
+* Le serveur ne peut pas révoquer un cookie de connexion : il reste valable 7 jours, sauf si la clé de signature ou le mot de passe stocké change, et l'application n'offre pas de changement de mot de passe.
+* Les clés de signature des profils `dev` et `test` sont publiques dans `application.yml` ; seul le profil `prod` lit une clé secrète.
+* Les caractères invisibles, comme l'espace sans largeur U+200B, sont acceptés dans les textes.
+* Le texte saisi dans un formulaire est perdu quand la connexion a expiré.
+* La page vide des notifications d'un utilisateur sans recherche enregistrée lit tout un index sur PostgreSQL : 48,8 ms pour 100 000 notifications et 425,3 ms pour 1 000 000.
+* Un `PUT` d'une annonce dans un lot ne limite pas le nombre d'annonces du lot.
+* L'application n'a jamais tourné derrière un vrai reverse proxy.
+* Aucune ressource ne permet de supprimer un utilisateur.
+* Aucun test ne vérifie que le JSON sort de l'application sans compression.
+
+[.landscape]
+<<<
+
+:sectnums!:
+
+== Annexe : table des ressources
+
+Cette table reprend `docs/design/resources.yaml`.
+La colonne « Corps acceptés » vient des correspondances de requête de l'application (le `consumes` de chaque méthode).
+`ResourceAnnexTest` échoue si la table diffère de l'un ou de l'autre.
+
+* Représentations : HTML = `text/html`, HAL-FORMS = `application/prs.hal-forms+json`, HAL = `application/hal+json`, JSON = `application/json`, Atom = `application/atom+xml`. HAL-FORMS n'est servi que si la représentation contient un formulaire pour cet utilisateur.
+* Corps acceptés : les types de corps de requête de chaque méthode ; merge-patch = `application/merge-patch+json`, formulaire = `application/x-www-form-urlencoded`. « ou rien » : la requête peut aussi venir sans corps. Un autre type reçoit 415.
+* Cache et accès : la première ligne vaut pour le visiteur anonyme (cache) ou pour la lecture (accès), la seconde pour l'utilisateur connecté (cache) ou pour l'écriture (accès). Une seule valeur vaut pour les deux. « – » : l'action n'existe pas, ou ce public n'y a pas accès.
+* Accès « connecté » : toute personne connectée. Accès « propriétaire » : l'utilisateur `+{id}+` de l'URL ; pour l'écriture d'un lot, la personne qui l'a créé ; pour une conversation et ses messages, ses deux participants. Une offre de lot est lisible par toute personne connectée ; une demande, par la personne qui l'a créée et par le donateur.
+* `HEAD` est servi par le même code que `GET`.
+
+include::ressources.adoc[]
