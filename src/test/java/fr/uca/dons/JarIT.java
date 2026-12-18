@@ -38,8 +38,9 @@ class JarIT {
   }
 
   /**
-   * Reads the demo data of db/seed, which no other test may depend on: the requirement is about
-   * that data. The two titles are on the first page, which holds the most recent listings.
+   * Reads the demo data of db/seed, which no other test may depend on, except ReadmeTest, because
+   * the README gives the demo accounts. The requirement is about that data. The two titles are on
+   * the first page, which holds the most recent listings.
    */
   @Test
   @Req("T-02")
