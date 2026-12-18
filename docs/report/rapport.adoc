@@ -266,9 +266,9 @@ Les mêmes tests tournent sur PostgreSQL avec le profil Maven `postgres`.
 `IndexUseTest` lit les plans d'exécution des requêtes réelles pour vérifier l'usage des index.
 `JarIT` démarre le JAR construit, et `JarOnPostgresIT` démarre le profil `prod` sur PostgreSQL.
 
-Le dernier build par défaut, sur H2, exécute 2705 tests sans échec : 2698 tests puis les 7 tests de `JarIT`.
-Les 2698 tests couvrent 4417 des 4431 lignes du code principal et 1013 de ses 1030 branches.
-Le build avec le profil `postgres` exécute 2718 tests sans échec : 2710 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
+Le dernier build par défaut, sur H2, exécute 2717 tests sans échec : 2710 tests puis les 7 tests de `JarIT`.
+Les 2710 tests couvrent 4417 des 4431 lignes du code principal et 1013 de ses 1030 branches.
+Le build avec le profil `postgres` exécute 2730 tests sans échec : 2722 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
 
 == Démarche suivie
 
