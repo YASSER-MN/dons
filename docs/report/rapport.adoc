@@ -115,6 +115,7 @@ Une ressource lisible offre, à la même URL, une ou plusieurs de ces représent
 * `application/hal+json` (HAL) pour un client de l'API ;
 * `application/json`, avec le même corps que HAL ;
 * `application/prs.hal-forms+json` (HAL-FORMS), seulement quand la représentation contient au moins un formulaire (`_templates`) pour cet utilisateur ;
+* `text/css` pour la feuille de style des pages HTML ;
 * `application/atom+xml` pour la liste des annonces et pour les notifications.
 
 L'en-tête `Accept` choisit la représentation.
@@ -174,6 +175,7 @@ La politique dépend du public :
 
 * réponse anonyme : `public`, avec une durée propre à chaque ressource, par exemple un jour pour les zones, états et modes de remise, et 30 secondes pour la recherche d'annonces, avec `s-maxage` pour un cache partagé ;
 * réponse pour un utilisateur connecté : `private, no-cache` ;
+* feuille de style : `no-cache` pour le visiteur, `private, no-cache` pour l'utilisateur connecté, avec une étiquette forte ;
 * page qui contient un formulaire `POST` : `no-store`.
 
 L'en-tête `Vary: Accept, Accept-Language, Cookie, Authorization` est présent sur chaque réponse négociée.
@@ -263,9 +265,9 @@ Les mêmes tests tournent sur PostgreSQL avec le profil Maven `postgres`.
 `IndexUseTest` lit les plans d'exécution des requêtes réelles pour vérifier l'usage des index.
 `JarIT` démarre le JAR construit, et `JarOnPostgresIT` démarre le profil `prod` sur PostgreSQL.
 
-Le dernier build par défaut, sur H2, exécute 2579 tests sans échec : 2572 tests puis les 7 tests de `JarIT`.
-Les 2572 tests couvrent 4330 des 4344 lignes du code principal et 995 de ses 1012 branches.
-Le build avec le profil `postgres` exécute 2592 tests sans échec : 2584 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
+Le dernier build par défaut, sur H2, exécute 2623 tests sans échec : 2616 tests puis les 7 tests de `JarIT`.
+Les 2616 tests couvrent 4347 des 4361 lignes du code principal et 997 de ses 1014 branches.
+Le build avec le profil `postgres` exécute 2636 tests sans échec : 2628 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
 
 == Démarche suivie
 
@@ -308,7 +310,7 @@ Cette table reprend `docs/design/resources.yaml`.
 La colonne « Corps acceptés » vient des correspondances de requête de l'application (le `consumes` de chaque méthode).
 `ResourceAnnexTest` échoue si la table diffère de l'un ou de l'autre.
 
-* Représentations : HTML = `text/html`, HAL-FORMS = `application/prs.hal-forms+json`, HAL = `application/hal+json`, JSON = `application/json`, Atom = `application/atom+xml`. HAL-FORMS n'est servi que si la représentation contient un formulaire pour cet utilisateur.
+* Représentations : HTML = `text/html`, HAL-FORMS = `application/prs.hal-forms+json`, HAL = `application/hal+json`, JSON = `application/json`, Atom = `application/atom+xml`, CSS = `text/css`. HAL-FORMS n'est servi que si la représentation contient un formulaire pour cet utilisateur.
 * Corps acceptés : les types de corps de requête de chaque méthode ; merge-patch = `application/merge-patch+json`, formulaire = `application/x-www-form-urlencoded`. « ou rien » : la requête peut aussi venir sans corps. Un autre type reçoit 415.
 * Cache et accès : la première ligne vaut pour le visiteur anonyme (cache) ou pour la lecture (accès), la seconde pour l'utilisateur connecté (cache) ou pour l'écriture (accès). Une seule valeur vaut pour les deux. « – » : l'action n'existe pas, ou ce public n'y a pas accès.
 * Accès « connecté » : toute personne connectée. Accès « propriétaire » : l'utilisateur `+{id}+` de l'URL ; pour l'écriture d'un lot, la personne qui l'a créé ; pour une conversation et ses messages, ses deux participants. Une offre de lot est lisible par toute personne connectée ; une demande, par la personne qui l'a créée et par le donateur.
