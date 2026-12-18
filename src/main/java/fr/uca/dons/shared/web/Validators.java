@@ -1,5 +1,6 @@
 package fr.uca.dons.shared.web;
 
+import fr.uca.dons.shared.CurrentUser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -38,6 +39,15 @@ public final class Validators {
   /** Weak entity tag for an HTML page: a page can hold a token that changes at each render. */
   public String weak(long version, Object viewModel, MediaType representation, Locale locale) {
     return "W/\"" + tag(version, viewModel, representation, locale) + "\"";
+  }
+
+  /**
+   * Weak entity tag for an HTML page. The header of a page depends on its reader, so a reader who
+   * logs in or out never gets a 304 for the page of another reader.
+   */
+  public String page(long version, Object viewModel, Locale locale, CurrentUser reader) {
+    String readerId = reader == null ? "anonymous" : reader.id().toString();
+    return weak(version, List.of(readerId, viewModel), MediaType.TEXT_HTML, locale);
   }
 
   /**

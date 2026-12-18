@@ -3,8 +3,10 @@ package fr.uca.dons.shared.web;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+import fr.uca.dons.shared.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.hateoas.IanaLinkRelations;
@@ -13,12 +15,13 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.context.request.NativeWebRequest;
 
-/** The entry resource. Other features link to it through the public handler. */
+/** The entry resource. Other features link to it through {@link #url()}. */
 @Controller
 public class RootController {
 
@@ -41,8 +44,13 @@ public class RootController {
     this.listings = listings;
   }
 
+  public static URI url() {
+    return linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri();
+  }
+
   @GetMapping(path = "/", produces = MediaType.TEXT_HTML_VALUE)
   String page(
+      @AuthenticationPrincipal CurrentUser reader,
       Locale locale,
       NativeWebRequest request,
       HttpServletRequest servletRequest,
@@ -50,7 +58,7 @@ public class RootController {
       Model model) {
     RootView view = view(currentUser(servletRequest));
     describe(response, servletRequest, locale, view, MediaTypes.HAL_FORMS_JSON);
-    if (request.checkNotModified(validators.weak(VERSION, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(VERSION, view, locale, reader))) {
       return null;
     }
     model.addAttribute("page", view);
@@ -98,8 +106,7 @@ public class RootController {
   }
 
   private RootView view(Link me) {
-    String self =
-        linkTo(methodOn(RootController.class).resource(null, null, null, null)).toUri().toString();
+    String self = url().toString();
     String collection = listings.toTheListings().getHref();
     List<RootView.Vocabulary> vocabularies =
         listings.toTheVocabularies().stream()

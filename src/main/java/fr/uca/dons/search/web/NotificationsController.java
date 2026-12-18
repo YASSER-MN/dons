@@ -80,7 +80,7 @@ class NotificationsController {
     response.addHeader(
         HttpHeaders.LINK,
         RepresentationHeaders.alternate(self, MediaType.APPLICATION_ATOM_XML_VALUE));
-    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(0, view, locale, user))) {
       return null;
     }
     return new ModelAndView("search/notifications", Map.of("page", view));

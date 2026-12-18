@@ -8,6 +8,7 @@ import fr.uca.dons.listing.application.KeywordPage;
 import fr.uca.dons.listing.application.ListingService;
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Keywords;
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.PageDirection;
 import fr.uca.dons.shared.web.PageLinks;
 import fr.uca.dons.shared.web.Pagination;
@@ -19,6 +20,7 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,12 +48,14 @@ class KeywordController {
   ModelAndView page(
       @RequestParam(required = false) String after,
       @RequestParam(required = false) String before,
+      @AuthenticationPrincipal CurrentUser reader,
       Locale locale,
       NativeWebRequest request) {
     return resources.page(
         "listing/keywords",
         keywords(cursor(after, before)),
         ListingsController.CACHE_POLICY,
+        reader,
         locale,
         request);
   }
@@ -68,9 +72,13 @@ class KeywordController {
   }
 
   @GetMapping(path = "/{slug:" + Keywords.SLUG_RULE + "}", produces = MediaType.TEXT_HTML_VALUE)
-  ModelAndView slugPage(@PathVariable String slug, Locale locale, NativeWebRequest request) {
+  ModelAndView slugPage(
+      @PathVariable String slug,
+      @AuthenticationPrincipal CurrentUser reader,
+      Locale locale,
+      NativeWebRequest request) {
     return resources.page(
-        "listing/keyword", item(slug), ListingsController.CACHE_POLICY, locale, request);
+        "listing/keyword", item(slug), ListingsController.CACHE_POLICY, reader, locale, request);
   }
 
   @GetMapping(

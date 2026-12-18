@@ -1,5 +1,6 @@
 package fr.uca.dons.listing.web;
 
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.Credentials;
 import fr.uca.dons.shared.web.RepresentationHeaders;
 import fr.uca.dons.shared.web.Representations;
@@ -63,10 +64,11 @@ class VocabularyResources {
       String template,
       VocabularyView view,
       String anonymousPolicy,
+      CurrentUser reader,
       Locale locale,
       NativeWebRequest request) {
     describe(request, locale, view.self(), MediaTypes.HAL_JSON, anonymousPolicy);
-    if (request.checkNotModified(validators.weak(VERSION, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(VERSION, view, locale, reader))) {
       return null;
     }
     return new ModelAndView(template, Map.of("page", view));

@@ -5,6 +5,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 import fr.uca.dons.listing.application.SearchCriteria;
 import fr.uca.dons.listing.domain.Delivery;
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.shared.web.PathPatterns;
 import java.util.Arrays;
 import java.util.List;
@@ -15,6 +16,7 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,9 +40,10 @@ class DeliveryController {
   }
 
   @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
-  ModelAndView page(Locale locale, NativeWebRequest request) {
+  ModelAndView page(
+      @AuthenticationPrincipal CurrentUser reader, Locale locale, NativeWebRequest request) {
     return resources.page(
-        "listing/codes", codes(locale), VocabularyResources.CODES_POLICY, locale, request);
+        "listing/codes", codes(locale), VocabularyResources.CODES_POLICY, reader, locale, request);
   }
 
   @GetMapping(produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
@@ -51,11 +54,16 @@ class DeliveryController {
   }
 
   @GetMapping(path = "/{code:" + PathPatterns.WORD_CODE + "}", produces = MediaType.TEXT_HTML_VALUE)
-  ModelAndView codePage(@PathVariable String code, Locale locale, NativeWebRequest request) {
+  ModelAndView codePage(
+      @PathVariable String code,
+      @AuthenticationPrincipal CurrentUser reader,
+      Locale locale,
+      NativeWebRequest request) {
     return resources.page(
         "listing/code",
         item(find(code), locale),
         VocabularyResources.CODES_POLICY,
+        reader,
         locale,
         request);
   }

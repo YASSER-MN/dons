@@ -74,7 +74,7 @@ class FavoritesController {
             page.favorites().stream().map(assembler::toPageItem).toList());
     RepresentationHeaders.describe(
         response, locale, Credentials.PRIVATE_POLICY, self, MediaTypes.HAL_JSON_VALUE);
-    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(0, view, locale, user))) {
       return null;
     }
     return new ModelAndView("social/favorites", Map.of("page", view));

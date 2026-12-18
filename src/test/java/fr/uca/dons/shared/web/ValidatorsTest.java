@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import fr.uca.dons.shared.CurrentUser;
 import fr.uca.dons.support.Req;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.info.BuildProperties;
@@ -60,6 +62,22 @@ class ValidatorsTest {
         .matches("\"3-[0-9a-f]{24}\"");
     assertThat(validators.weak(3, PAGE, MediaType.TEXT_HTML, Locale.FRENCH))
         .matches("W/\"3-[0-9a-f]{24}\"");
+  }
+
+  @Test
+  @Req("H-07")
+  void givesAnotherPageTagToAnotherReader() {
+    CurrentUser user = () -> UUID.fromString("00000000-0000-4000-8000-000000000001");
+    CurrentUser otherUser = () -> UUID.fromString("00000000-0000-4000-8000-000000000002");
+
+    String visitorTag = validators.page(3, PAGE, Locale.FRENCH, null);
+    String userTag = validators.page(3, PAGE, Locale.FRENCH, user);
+    String otherUserTag = validators.page(3, PAGE, Locale.FRENCH, otherUser);
+
+    assertThat(List.of(visitorTag, userTag, otherUserTag))
+        .doesNotHaveDuplicates()
+        .allMatch(tag -> tag.matches("W/\"3-[0-9a-f]{24}\""));
+    assertThat(validators.page(3, PAGE, Locale.FRENCH, user)).isEqualTo(userTag);
   }
 
   @Test

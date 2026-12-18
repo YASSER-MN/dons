@@ -104,7 +104,7 @@ class ListingsController {
         view.alternateType());
     response.addHeader(
         HttpHeaders.LINK, RepresentationHeaders.alternate(view.self(), view.feedType()));
-    if (request.checkNotModified(validators.weak(0, view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(0, view, locale, user))) {
       return null;
     }
     return new ModelAndView("listing/search", Map.of("page", view));

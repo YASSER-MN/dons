@@ -85,8 +85,7 @@ class UserController {
     User user = users.find(id).orElseThrow(() -> new ErrorResponseException(HttpStatus.NOT_FOUND));
     UserView view = assembler.toView(user, viewer);
     describe(response, servletRequest, locale, view, MediaTypes.HAL_JSON);
-    if (request.checkNotModified(
-        validators.weak(user.version(), view, MediaType.TEXT_HTML, locale))) {
+    if (request.checkNotModified(validators.page(user.version(), view, locale, viewer))) {
       return null;
     }
     model.addAttribute("page", view);
