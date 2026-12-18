@@ -1,13 +1,7 @@
 package fr.uca.dons.shared.web;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.fail;
-
 import com.samskivert.mustache.Mustache;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import fr.uca.dons.support.GoldenFile;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
@@ -16,8 +10,7 @@ import org.springframework.context.ApplicationContext;
 
 /**
  * Renders a page template with the compiler and the lambdas of the application and a fixed view
- * model, and compares the page with its golden file. On a difference it writes the page into
- * target/golden: a reader compares that file with the template before it becomes the golden file.
+ * model, and compares the page with its golden file. On a difference the page is in target/golden.
  */
 public final class GoldenPages {
 
@@ -42,34 +35,7 @@ public final class GoldenPages {
     model.put("page", view);
     model.put("_csrf", CSRF);
     String page = compiler.loadTemplate(template).execute(model);
-    Path golden = GOLDEN.resolve(name + ".html");
-    if (Files.exists(golden) && read(golden).equals(page)) {
-      return;
-    }
-    Path rendered = RENDERED.resolve(name + ".html");
-    write(rendered, page);
-    if (!Files.exists(golden)) {
-      fail("No golden file " + golden + ". The rendered page is in " + rendered + ".");
-    }
-    assertThat(page)
-        .as("The page differs from " + golden + ". The rendered page is in " + rendered + ".")
-        .isEqualTo(read(golden));
-  }
-
-  private static String read(Path file) {
-    try {
-      return Files.readString(file, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  private static void write(Path file, String page) {
-    try {
-      Files.createDirectories(file.getParent());
-      Files.writeString(file, page, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    String file = name + ".html";
+    GoldenFile.assertMatches(GOLDEN.resolve(file), RENDERED.resolve(file), page);
   }
 }

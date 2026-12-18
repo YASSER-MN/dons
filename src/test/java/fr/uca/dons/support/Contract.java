@@ -123,6 +123,7 @@ public final class Contract {
       boolean publicRead,
       boolean ownerRead,
       boolean publicWrite,
+      boolean ownerWrite,
       boolean authenticatedTemplates,
       boolean preconditionsRequired,
       boolean done) {
@@ -219,6 +220,7 @@ public final class Contract {
         rules.get("read").equals(PUBLIC),
         rules.get("read").equals(OWNER),
         rules.get("write").equals(PUBLIC),
+        rules.get("write").equals(OWNER),
         AUTHENTICATED_TEMPLATES.contains(row.getOrDefault("templates", "")),
         REQUIRED.equals(row.get("preconditions")),
         row.get("status").equals("done"));

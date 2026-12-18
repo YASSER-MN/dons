@@ -1,0 +1,401 @@
+[%header,cols="24,10,13,13,14,16,10"]
+|===
+|URL
+|Méthodes
+|Représentations
+|Corps acceptés
+|Statuts
+|Cache (anonyme, puis connecté)
+|Accès (lecture, puis écriture)
+
+|+/+
+|GET, HEAD
+|HTML, HAL-FORMS, HAL, JSON
+|–
+|200, 304, 406
+|public, max-age=300 +
+private, no-store
+|public +
+–
+
+|+/users+
+|POST
+|HAL, JSON
+|POST : JSON
+|201, 400, 406, 409, 415, 422
+|no-store
+|– +
+public
+
+|+/users/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 406, 409, 415, 422
+|no-store
+|public
+
+|+/users/{id}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 404, 406
+|public, max-age=300 +
+private, no-cache
+|public +
+–
+
+|+/me+
+|GET, HEAD
+|–
+|–
+|303, 307, 401
+|– +
+private, no-store
+|connecté +
+–
+
+|+/login{?ref,error}+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 406, 415
+|no-store
+|public
+
+|+/logout+
+|POST
+|HTML
+|POST : formulaire
+|303, 415
+|no-store
+|– +
+public
+
+|+/listings{?q,zone,keyword*,condition,delivery,after,before}+
+|GET, HEAD, POST
+|HTML, HAL-FORMS, HAL, JSON, Atom
+|POST : JSON
+|200, 201, 304, 400, 401, 406, 415, 422
+|public, max-age=30, s-maxage=60, stale-while-revalidate=30 +
+private, no-cache
+|public +
+connecté
+
+|+/listings/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 401, 406, 415, 422
+|no-store
+|connecté
+
+|+/listings/{id}+
+|GET, HEAD, PUT, PATCH, DELETE
+|HTML, HAL-FORMS, HAL, JSON
+|PUT : JSON +
+PATCH : merge-patch
+|200, 204, 304, 400, 401, 403, 404, 405, 406, 409, 410, 412, 415, 422, 428
+|public, max-age=60, s-maxage=60 +
+private, no-cache
+|public +
+propriétaire
+
+|+/listings/{id}/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 401, 403, 404, 406, 409, 410, 415, 422
+|no-store
+|propriétaire
+
+|+/keywords{?after,before}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 406
+|public, max-age=30, s-maxage=60, stale-while-revalidate=30 +
+private, no-cache
+|public +
+–
+
+|+/keywords/{slug}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 404, 406
+|public, max-age=30, s-maxage=60, stale-while-revalidate=30 +
+private, no-cache
+|public +
+–
+
+|+/zones+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/zones/{code}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 404, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/conditions+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/conditions/{code}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 404, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/deliveries+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/deliveries/{code}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 304, 404, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/users/{id}/favorites{?after,before}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 303, 304, 401, 404, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/users/{id}/favorites/{listingId}+
+|GET, HEAD, PUT, DELETE
+|HAL-FORMS, HAL, JSON
+|PUT : JSON ou rien
+|200, 201, 204, 303, 401, 404, 406, 415
+|– +
+private, no-cache
+|propriétaire
+
+|+/users/{id}/favorites/{listingId}/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 404, 405, 406, 415
+|no-store
+|propriétaire
+
+|+/users/{id}/searches{?after,before}+
+|GET, HEAD, POST
+|HTML, HAL-FORMS, HAL, JSON
+|POST : JSON
+|200, 201, 303, 304, 400, 401, 404, 406, 415, 422
+|– +
+private, no-cache
+|propriétaire
+
+|+/users/{id}/searches/form{?q,zone,keyword*,condition,delivery}+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 404, 405, 406, 415, 422
+|no-store
+|propriétaire
+
+|+/users/{id}/searches/{searchId}+
+|GET, HEAD, PATCH, DELETE
+|HTML, HAL-FORMS, HAL, JSON
+|PATCH : merge-patch
+|200, 204, 303, 304, 400, 401, 404, 405, 406, 412, 415, 422, 428
+|– +
+private, no-cache
+|propriétaire
+
+|+/users/{id}/searches/{searchId}/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 404, 405, 406, 409, 415
+|no-store
+|propriétaire
+
+|+/users/{id}/notifications{?after,before}+
+|GET, HEAD
+|HTML, HAL, JSON, Atom
+|–
+|200, 303, 304, 400, 401, 404, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/users/{id}/notifications/{searchId}/{listingId}+
+|GET, HEAD
+|HAL, JSON
+|–
+|200, 303, 304, 401, 404, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/users/{id}/lots{?after,before}+
+|GET, HEAD, POST
+|HTML, HAL-FORMS, HAL, JSON
+|POST : JSON
+|200, 201, 303, 304, 400, 401, 404, 406, 409, 415, 422
+|– +
+private, no-cache
+|propriétaire
+
+|+/users/{id}/lots/form{?listing}+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 404, 405, 406, 409, 415, 422
+|no-store
+|propriétaire
+
+|+/lots/{lotId}+
+|GET, HEAD, DELETE
+|HTML, HAL-FORMS, HAL, JSON
+|–
+|200, 204, 303, 304, 401, 403, 404, 405, 406, 412, 428
+|– +
+private, no-cache
+|connecté +
+propriétaire
+
+|+/lots/{lotId}/items/{listingId}+
+|GET, HEAD, PUT, DELETE
+|HAL-FORMS, HAL, JSON
+|PUT : JSON ou rien
+|200, 201, 204, 303, 401, 403, 404, 406, 409, 415
+|– +
+private, no-cache
+|connecté +
+propriétaire
+
+|+/lots/{lotId}/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 403, 404, 405, 406, 409, 415, 422
+|no-store
+|propriétaire
+
+|+/users/{id}/conversations{?after,before}+
+|GET, HEAD
+|HTML, HAL-FORMS, HAL, JSON
+|–
+|200, 303, 304, 400, 401, 404, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/conversations+
+|POST
+|HAL, JSON
+|POST : JSON
+|201, 303, 400, 401, 405, 406, 409, 415, 422
+|no-store
+|– +
+connecté
+
+|+/conversations/form{?listing,lot}+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 400, 401, 403, 404, 405, 406, 409, 410, 415, 422
+|no-store
+|connecté
+
+|+/conversations/{conversationId}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 303, 304, 401, 404, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/conversations/{conversationId}/messages{?after,before}+
+|GET, HEAD, POST
+|HTML, HAL-FORMS, HAL, JSON
+|POST : JSON
+|200, 201, 303, 304, 400, 401, 404, 406, 415, 422
+|– +
+private, no-cache
+|propriétaire
+
+|+/conversations/{conversationId}/messages/{messageId}+
+|GET, HEAD
+|HTML, HAL, JSON
+|–
+|200, 303, 304, 401, 404, 405, 406
+|– +
+private, no-cache
+|propriétaire +
+–
+
+|+/conversations/{conversationId}/messages/form+
+|GET, HEAD, POST
+|HTML
+|POST : formulaire
+|200, 303, 401, 404, 405, 406, 415, 422
+|no-store
+|propriétaire
+
+|+/rels/{rel}+
+|GET, HEAD
+|HTML
+|–
+|200, 404, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+
+|+/problems/{code}+
+|GET, HEAD
+|HTML
+|–
+|200, 404, 406
+|public, max-age=86400 +
+private, no-cache
+|public +
+–
+|===
