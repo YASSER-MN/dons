@@ -70,14 +70,6 @@ class JdbcMessageRepository implements MessageRepository {
   }
 
   @Override
-  public boolean exists(UUID messageId) {
-    return jdbc.sql("select exists (select 1 from messages where id = :id)")
-        .param("id", messageId)
-        .query(Boolean.class)
-        .single();
-  }
-
-  @Override
   public MessagePage list(UUID conversationId, MessageCursor cursor, int size) {
     PageDirection direction = cursor == null ? PageDirection.AFTER : cursor.direction();
     boolean backwards = direction == PageDirection.BEFORE;

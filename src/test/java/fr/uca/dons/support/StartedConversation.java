@@ -22,9 +22,23 @@ public record StartedConversation(
   public static StartedConversation start(Http http, Contract contract) {
     TestUsers.Registered donor = TestUsers.register(http, contract, "talkingdonor");
     TestUsers.Registered taker = TestUsers.register(http, contract, "talkingtaker");
-    PublishedListings published = new PublishedListings();
+    return startAbout("Chaises", http, contract, donor, taker, new PublishedListings());
+  }
+
+  /** Another conversation of the same users. {@link #deleteTheListing} of either ends both. */
+  public StartedConversation startAnother(Http http, Contract contract) {
+    return startAbout("Table", http, contract, donor, taker, published);
+  }
+
+  private static StartedConversation startAbout(
+      String title,
+      Http http,
+      Contract contract,
+      TestUsers.Registered donor,
+      TestUsers.Registered taker,
+      PublishedListings published) {
     String listing =
-        published.publish(http, contract, donor.account(), TestLots.listingTitled("Chaises"));
+        published.publish(http, contract, donor.account(), TestLots.listingTitled(title));
     String location =
         TestConversations.start(
             http,

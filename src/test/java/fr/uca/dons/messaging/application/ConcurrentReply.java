@@ -9,18 +9,28 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 
-/**
- * Sends a second request while a first one is about to insert its message. The first one goes on
- * when the second has its answer, or waits for the lock that the first one holds.
- */
+/** Sends a second request while a first one is about to insert its message. */
 public class ConcurrentReply implements BeanPostProcessor {
 
-  private final AtomicReference<Supplier<Http.Response>> armed = new AtomicReference<>();
+  private final AtomicReference<Runnable> armed = new AtomicReference<>();
   private volatile CompletableFuture<Void> atTheLock = new CompletableFuture<>();
   private volatile CompletableFuture<Http.Response> answer;
 
+  /**
+   * The first request goes on when the second has its answer, or waits for the lock that the first
+   * one holds.
+   */
   public void sendDuringTheNextInsert(Supplier<Http.Response> request) {
-    armed.set(request);
+    armed.set(() -> {
+      atTheLock = new CompletableFuture<>();
+      answer = CompletableFuture.supplyAsync(request);
+      CompletableFuture.anyOf(answer, atTheLock).join();
+    });
+  }
+
+  /** The first request goes on when the second has its answer: they must not share a lock. */
+  public void completeDuringTheNextInsert(Supplier<Http.Response> request) {
+    armed.set(() -> answer = CompletableFuture.completedFuture(request.get()));
   }
 
   public Http.Response answer() {
@@ -36,11 +46,9 @@ public class ConcurrentReply implements BeanPostProcessor {
   }
 
   private void sendTheArmedRequest() {
-    Supplier<Http.Response> request = armed.getAndSet(null);
+    Runnable request = armed.getAndSet(null);
     if (request != null) {
-      atTheLock = new CompletableFuture<>();
-      answer = CompletableFuture.supplyAsync(request);
-      CompletableFuture.anyOf(answer, atTheLock).join();
+      request.run();
     }
   }
 
@@ -67,11 +75,6 @@ public class ConcurrentReply implements BeanPostProcessor {
     @Override
     public Optional<ListedMessage> find(UUID conversationId, UUID messageId) {
       return stored.find(conversationId, messageId);
-    }
-
-    @Override
-    public boolean exists(UUID messageId) {
-      return stored.exists(messageId);
     }
 
     @Override

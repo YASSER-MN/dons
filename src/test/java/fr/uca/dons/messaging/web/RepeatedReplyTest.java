@@ -7,8 +7,6 @@ import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
 import fr.uca.dons.support.MessagingRequests;
 import fr.uca.dons.support.StartedConversation;
-import fr.uca.dons.support.TestConversations;
-import fr.uca.dons.support.TestLots;
 import fr.uca.dons.support.TestUsers;
 import fr.uca.dons.support.Urls;
 import java.util.UUID;
@@ -103,7 +101,7 @@ class RepeatedReplyTest extends FunctionalTest {
 
   @Test
   void storesANewMessageWhenTheIdIsOfAnotherConversation() {
-    String otherConversation = startAnotherConversationOfTheSameUsers();
+    String otherConversation = conversation.startAnother(http, contract).id();
     locationOf(
         MessagingRequests.submitReply(
             http,
@@ -121,21 +119,6 @@ class RepeatedReplyTest extends FunctionalTest {
     assertThat(Urls.lastSegment(location)).isNotEqualTo(messageId);
     assertThat(conversation.texts(http, contract))
         .containsExactly(REPLY, StartedConversation.FIRST_TEXT);
-  }
-
-  private String startAnotherConversationOfTheSameUsers() {
-    String listing =
-        conversation
-            .published()
-            .publish(
-                http, contract, conversation.donor().account(), TestLots.listingTitled("Table"));
-    return Urls.lastSegment(
-        TestConversations.start(
-            http,
-            contract,
-            conversation.taker().account(),
-            TestConversations.bodyAboutListing(
-                Urls.lastSegment(listing), StartedConversation.FIRST_TEXT)));
   }
 
   private Http.Response reply(TestUsers.Registered writer, String id, String text) {

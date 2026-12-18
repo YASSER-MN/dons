@@ -21,9 +21,6 @@ public interface MessageRepository {
   /** Empty also when the message belongs to another conversation. */
   Optional<ListedMessage> find(UUID conversationId, UUID messageId);
 
-  /** True also when the message belongs to another conversation. */
-  boolean exists(UUID messageId);
-
   /** No cursor asks for the first page. */
   MessagePage list(UUID conversationId, MessageCursor cursor, int size);
 }

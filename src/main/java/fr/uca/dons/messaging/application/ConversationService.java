@@ -15,7 +15,10 @@ import java.util.UUID;
 import java.util.function.BiFunction;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ConversationService {
@@ -28,18 +31,22 @@ public class ConversationService {
   private final ListingService listings;
   private final LotService lots;
   private final Clock clock;
+  private final TransactionTemplate savepoint;
 
   ConversationService(
       ConversationRepository conversations,
       MessageRepository messages,
       ListingService listings,
       LotService lots,
-      Clock clock) {
+      Clock clock,
+      PlatformTransactionManager transactions) {
     this.conversations = conversations;
     this.messages = messages;
     this.listings = listings;
     this.lots = lots;
     this.clock = clock;
+    this.savepoint = new TransactionTemplate(transactions);
+    this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
   }
 
   /**
@@ -148,10 +155,20 @@ public class ConversationService {
         .find(conversationId, messageId)
         .filter(sent -> sent.message().authorId().equals(author.id()))
         .filter(sent -> sent.message().text().equals(text))
-        .orElseGet(() -> {
-          UUID id = messages.exists(messageId) ? UUID.randomUUID() : messageId;
-          return store(id, conversationId, author, text);
-        });
+        .orElseGet(() -> storeWithAFreeId(messageId, conversationId, author, text));
+  }
+
+  /**
+   * The id can be taken in another conversation, which the lock does not cover. After a refused
+   * insert, PostgreSQL refuses every statement until a rollback to a savepoint set before it.
+   */
+  private ListedMessage storeWithAFreeId(
+      UUID messageId, UUID conversationId, CurrentUser author, String text) {
+    try {
+      return savepoint.execute(status -> store(messageId, conversationId, author, text));
+    } catch (DuplicateKeyException taken) {
+      return store(UUID.randomUUID(), conversationId, author, text);
+    }
   }
 
   private ListedMessage store(UUID id, UUID conversationId, CurrentUser author, String text) {
