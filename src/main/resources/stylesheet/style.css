@@ -1,0 +1,293 @@
+@layer reset, tokens, base, layout, components, states;
+
+@layer reset {
+  :where(*) {
+    box-sizing: border-box;
+  }
+
+  :where(body, h1, h2, p, ul, ol, dl, dd, fieldset) {
+    margin: 0;
+  }
+
+  /* A fieldset is never narrower than its content by default, so a long title would overflow. */
+  :where(fieldset) {
+    min-inline-size: 0;
+  }
+
+  /* Browsers give form controls a font of their own, smaller than the text. */
+  :where(input, select, textarea, button) {
+    margin: 0;
+    font: inherit;
+  }
+}
+
+@layer tokens {
+  :root {
+    --bg: #fbfaf7;
+    --text: #1c1b19;
+    --muted: #5c5a55;
+    --accent: #0d5c54;
+    --on-accent: #ffffff;
+    --error: #a4221c;
+    --border: #8a877f;
+    --surface: #f0eee8;
+
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+    --size-legend: 1.2rem;
+    --size-subtitle: 1.44rem;
+    --size-title: 2.074rem;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+
+    --measure: 68ch;
+    --page: 72rem;
+    --radius: 4px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514;
+      --text: #ecebe7;
+      --muted: #a9a69f;
+      --accent: #5cc8b4;
+      --on-accent: #161514;
+      --error: #ff8a80;
+      --border: #7c7973;
+      --surface: #22211f;
+    }
+  }
+}
+
+@layer base {
+  :where(:root) {
+    color-scheme: light dark;
+    accent-color: var(--accent);
+  }
+
+  :where(body) {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  :where(h1, h2, legend) {
+    font-family: var(--serif);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  :where(h1) {
+    font-size: var(--size-title);
+  }
+
+  :where(h2) {
+    font-size: var(--size-subtitle);
+  }
+
+  :where(legend) {
+    font-size: var(--size-legend);
+  }
+
+  :where(p, li, dd) {
+    max-inline-size: var(--measure);
+  }
+
+  :where(ul, ol) {
+    padding-inline-start: var(--space-5);
+  }
+
+  :where(dt, time) {
+    color: var(--muted);
+  }
+
+  :where(a) {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+}
+
+@layer layout {
+  :where(main) {
+    max-inline-size: var(--page);
+    margin-inline: auto;
+    padding-block: var(--space-7) var(--space-8);
+    padding-inline: var(--space-4);
+  }
+
+  :where(main > * + *) {
+    margin-block-start: var(--space-4);
+  }
+
+  :where(h1 + *) {
+    margin-block-start: var(--space-5);
+  }
+
+  :where(main > form, main > nav) {
+    margin-block-start: var(--space-6);
+  }
+
+  :where(form > * + *, fieldset > * + *) {
+    margin-block-start: var(--space-4);
+  }
+
+  :where(li > * + *, li + li) {
+    margin-block-start: var(--space-2);
+  }
+
+  :where(dl) {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-5);
+  }
+
+  :where(dt) {
+    grid-column: 1;
+  }
+
+  :where(dd) {
+    grid-column: 2;
+  }
+}
+
+@layer components {
+  /* The results of the search: the only ordered list. */
+  :where(ol > li) {
+    padding-block-end: var(--space-4);
+    border-block-end: 1px solid var(--border);
+  }
+
+  :where(ol > li + li) {
+    margin-block-start: var(--space-4);
+  }
+
+  :where(nav) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  :where(a[rel="next"]) {
+    margin-inline-start: auto;
+  }
+
+  :where(a[rel="create-form"], a[rel="edit-form"]) {
+    font-weight: 600;
+  }
+
+  :where(form[method="get"]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: end;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+  }
+
+  :where(form[method="get"] > *) {
+    margin-block-start: 0;
+  }
+
+  :where(fieldset) {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+  }
+
+  :where(legend) {
+    padding-inline: var(--space-2);
+  }
+
+  :where(label) {
+    display: block;
+    margin-block-end: var(--space-1);
+    font-weight: 600;
+  }
+
+  :where(input, select, textarea) {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  :where(textarea) {
+    min-block-size: 8rem;
+    resize: vertical;
+  }
+
+  :where(input[type="checkbox"]) {
+    inline-size: 1.5rem;
+    min-block-size: 0;
+    block-size: 1.5rem;
+    margin-inline-end: var(--space-2);
+    vertical-align: middle;
+  }
+
+  :where(input[type="checkbox"] + label) {
+    display: inline;
+    font-weight: 400;
+    vertical-align: middle;
+  }
+
+  :where(button) {
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  :where(ul[role="alert"], p[role="alert"]) {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: var(--space-1) solid var(--error);
+    background-color: var(--surface);
+    color: var(--error);
+  }
+
+  :where(ul[role="alert"]) {
+    padding-inline-start: var(--space-6);
+  }
+}
+
+@layer states {
+  :where(a:hover) {
+    text-decoration-thickness: 2px;
+  }
+
+  :where(button:hover) {
+    background-color: var(--bg);
+    color: var(--accent);
+  }
+
+  :where(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    :where(input, select, textarea, button) {
+      border: 1px solid ButtonText;
+    }
+
+    :where(:focus-visible) {
+      outline-color: Highlight;
+    }
+  }
+}
