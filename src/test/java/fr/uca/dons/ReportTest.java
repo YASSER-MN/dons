@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.w3c.dom.NodeList;
 
 class ReportTest {
@@ -24,6 +26,10 @@ class ReportTest {
   private static final Path COMMON_MIGRATIONS =
       Path.of("src", "main", "resources", "db", "migration", "common");
   private static final Pattern CREATE_TABLE = Pattern.compile("(?m)^create table (\\w+) \\(");
+
+  /** A reader does not notice such a character, but it breaks a search and a copy of the text. */
+  private static final Pattern LOOK_ALIKE_OR_INVISIBLE =
+      Pattern.compile("[\\p{IsCyrillic}\\p{IsGreek}\\p{Cf}]");
 
   @Test
   @Req("L-05")
@@ -46,6 +52,22 @@ class ReportTest {
 
     assertThat(tables).isNotEmpty();
     assertThat(textsOfDataModel()).containsAll(tables);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"rapport.adoc", "ressources.adoc"})
+  void holdsNoLookAlikeOrInvisibleCharacter(String file) throws IOException {
+    List<String> lines = Files.readAllLines(REPORT.resolveSibling(file));
+    List<String> found = new ArrayList<>();
+    for (int index = 0; index < lines.size(); index++) {
+      Matcher match = LOOK_ALIKE_OR_INVISIBLE.matcher(lines.get(index));
+      while (match.find()) {
+        found.add("%s:%d U+%04X".formatted(file, index + 1, match.group().codePointAt(0)));
+      }
+    }
+
+    assertThat(lines).isNotEmpty();
+    assertThat(found).isEmpty();
   }
 
   private static List<String> createdTables() throws IOException {
