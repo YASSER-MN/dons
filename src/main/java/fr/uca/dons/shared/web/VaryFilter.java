@@ -24,7 +24,7 @@ class VaryFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = request.getRequestURI().substring(request.getContextPath().length());
-    return path.startsWith("/assets/") || path.startsWith("/actuator/");
+    return path.startsWith("/actuator/");
   }
 
   @Override

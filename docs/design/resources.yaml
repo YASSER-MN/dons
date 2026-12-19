@@ -46,7 +46,6 @@ x-etag:
 
 exempt:
   - /actuator/**
-  - /assets/**
   - /error
 
 resources:

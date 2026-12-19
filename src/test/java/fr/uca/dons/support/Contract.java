@@ -33,7 +33,7 @@ public final class Contract {
   private static final String HEALTH = "/actuator/health";
   private static final String UNKNOWN = "/no-such-resource";
   private static final String SERVER_ERROR = "/error";
-  private static final List<String> NOT_NEGOTIATED = List.of("/assets/**", "/actuator/**");
+  private static final List<String> NOT_NEGOTIATED = List.of("/actuator/**");
 
   /** The value of {@code consumes} for a method that takes no body. */
   private static final String NO_BODY = "none";
@@ -367,7 +367,7 @@ public final class Contract {
     return UriComponentsBuilder.fromPath(contextPath).path(path).build().getPath();
   }
 
-  /** True for the static files and the management endpoints: they are not negotiated. */
+  /** True for the management endpoints: they are not negotiated. */
   public boolean isNotNegotiated(String requestPath) {
     return NOT_NEGOTIATED.stream().anyMatch(rule -> matcher.match(local(rule), requestPath));
   }
