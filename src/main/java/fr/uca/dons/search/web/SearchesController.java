@@ -131,7 +131,11 @@ class SearchesController {
 
   @PostMapping(
       consumes = MediaType.APPLICATION_JSON_VALUE,
-      produces = {MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE})
+      produces = {
+        MediaTypes.HAL_FORMS_JSON_VALUE,
+        MediaTypes.HAL_JSON_VALUE,
+        MediaType.APPLICATION_JSON_VALUE
+      })
   ResponseEntity<EntityModel<SearchView>> save(
       @PathVariable UUID id,
       @RequestBody SearchInput input,
@@ -139,7 +143,7 @@ class SearchesController {
       Locale locale,
       NativeWebRequest request)
       throws HttpMediaTypeNotAcceptableException, MethodArgumentNotValidException {
-    MediaType selected = representations.selectBeside(request, false, List.of(MediaType.TEXT_HTML));
+    MediaType selected = representations.selectBeside(request, true, List.of(MediaType.TEXT_HTML));
     inputValidation.requireValid(input, request);
     SavedSearch search =
         SearchRefusals.lookUp(() -> searches.save(user, id, input.toFilters(), input.notifies()));

@@ -18,6 +18,7 @@ import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
 import fr.uca.dons.support.TestUsers;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -69,6 +70,32 @@ class SearchesApiTest extends FunctionalTest {
     assertThat(JsonPath.<List<String>>read(created.body(), "$.keywords"))
         .containsExactly("lampe", "bureau");
     assertThat(JsonPath.<Boolean>read(created.body(), "$.notify")).isTrue();
+  }
+
+  @Test
+  @Req({"H-02", "T-09"})
+  void returns201InHalFormsWhenClientAcceptsOnlyHalForms() {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "formsaver");
+
+    Http.Response created =
+        save(
+            TestSearches.lampSearch(true),
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            owner.account(),
+            owner.id());
+
+    assertThat(created.code()).isEqualTo(201);
+    String location = created.header(HttpHeaders.LOCATION);
+    saved.add(location, owner.account());
+    assertThat(created.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(created.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("no-store");
+    assertThat(JsonPath.<String>read(created.body(), "$._links.self.href")).isEqualTo(location);
+    assertThat(JsonPath.<Map<String, Object>>read(created.body(), "$._templates"))
+        .containsOnlyKeys("default", "delete");
+    assertThat(JsonPath.<String>read(created.body(), "$._templates.default.method"))
+        .isEqualTo("PATCH");
+    assertThat(JsonPath.<String>read(created.body(), "$._templates.delete.method"))
+        .isEqualTo("DELETE");
   }
 
   /** A JSON body is no form POST, so a browser gets the 401 page, not the login form. */
@@ -336,7 +363,6 @@ class SearchesApiTest extends FunctionalTest {
     assertThat(textsOfCamille()).doesNotContain("Horloge");
   }
 
-  /** The created search carries no template, so the POST offers no HAL-FORMS alternate. */
   @Test
   @Req("H-05")
   void returns406AndSavesNothingWhenAcceptIsRefused() {
@@ -353,8 +379,12 @@ class SearchesApiTest extends FunctionalTest {
     assertThat(refused.headerValues(HttpHeaders.ETAG)).isEmpty();
     assertThat(refused.body()).contains("<h1>Non acceptable</h1>");
     List<String> links = refused.headerValues(HttpHeaders.LINK);
-    assertThat(links).hasSize(2);
-    for (String type : List.of(MediaTypes.HAL_JSON_VALUE, MediaType.APPLICATION_JSON_VALUE)) {
+    assertThat(links).hasSize(3);
+    for (String type :
+        List.of(
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            MediaTypes.HAL_JSON_VALUE,
+            MediaType.APPLICATION_JSON_VALUE)) {
       assertThat(links)
           .anySatisfy(link ->
               assertThat(link)
