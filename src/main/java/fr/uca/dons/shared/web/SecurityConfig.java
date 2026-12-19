@@ -23,7 +23,10 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -66,6 +69,18 @@ class SecurityConfig {
     return tokens;
   }
 
+  /**
+   * The firewall would refuse a method with 400, before the filter that writes the security
+   * headers. {@link UnknownMethodFilter} holds the list of the methods; the firewall keeps its
+   * other checks.
+   */
+  @Bean
+  HttpFirewall firewall() {
+    StrictHttpFirewall firewall = new StrictHttpFirewall();
+    firewall.setUnsafeAllowAnyHttpMethod(true);
+    return firewall;
+  }
+
   @Bean
   SecurityFilterChain filterChain(
       HttpSecurity http,
@@ -87,6 +102,8 @@ class SecurityConfig {
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
         .csrf(csrf -> requireCsrfTokens(csrf, csrfTokens))
         .headers(SecurityConfig::writeSecurityHeaders)
+        // Not a bean: Spring Boot would register it a second time, outside this chain.
+        .addFilterBefore(new UnknownMethodFilter(), CsrfFilter.class)
         .authorizeHttpRequests(SecurityConfig::authorize);
     return http.build();
   }

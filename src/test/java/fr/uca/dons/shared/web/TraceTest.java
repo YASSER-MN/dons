@@ -3,7 +3,6 @@ package fr.uca.dons.shared.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.AllowHeader;
-import fr.uca.dons.support.Contract;
 import fr.uca.dons.support.Contract.Resource;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
@@ -11,9 +10,7 @@ import fr.uca.dons.support.Req;
 import fr.uca.dons.support.TestUsers;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
@@ -32,11 +29,8 @@ class TraceTest extends FunctionalTest {
 
   private static final String MARKER = "trace-marker-5d1e";
 
-  private static final List<String> ACCEPTS =
-      List.of(MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT);
-
   @ParameterizedTest(name = "{0}: {1}")
-  @MethodSource("doneRowsAndAccepts")
+  @MethodSource("fr.uca.dons.support.ErrorFormats#doneRowsAndAccepts")
   @Req({"H-04", "S-10"})
   void returns405WithTheContractMethodsAndNoEchoForTrace(String row, String accept) {
     Resource resource = contract.resource(row);
@@ -78,13 +72,6 @@ class TraceTest extends FunctionalTest {
         .as("%s, got %s", formatOf(accept), response.contentType())
         .isTrue();
     assertThat(response.body()).doesNotContain(token).doesNotContain(MARKER);
-  }
-
-  static Stream<Arguments> doneRowsAndAccepts() {
-    return new Contract("")
-        .done().stream()
-            .flatMap(
-                resource -> ACCEPTS.stream().map(accept -> Arguments.of(resource.name(), accept)));
   }
 
   private Http.Response trace(String path, String accept, String... otherHeaders) {

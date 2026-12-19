@@ -1,20 +1,16 @@
 package fr.uca.dons.shared.web;
 
-import java.util.List;
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.web.firewall.HttpFirewall;
-import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.web.servlet.DispatcherServlet;
 
 /**
  * Brings TRACE to Spring MVC, which answers it as any method that a resource does not list. Tomcat
- * and the firewall of Spring Security would each refuse it themselves, without the security
- * headers.
+ * would refuse it itself, without the security headers.
  */
 @Configuration
 class TraceConfig {
@@ -22,18 +18,6 @@ class TraceConfig {
   @Bean
   WebServerFactoryCustomizer<TomcatServletWebServerFactory> traceReachesTheFilters() {
     return factory -> factory.addConnectorCustomizers(connector -> connector.setAllowTrace(true));
-  }
-
-  /**
-   * The default methods of the firewall, and TRACE. The firewall refuses any other method before
-   * the filter that writes the security headers.
-   */
-  @Bean
-  HttpFirewall firewall() {
-    StrictHttpFirewall firewall = new StrictHttpFirewall();
-    firewall.setAllowedHttpMethods(
-        List.of("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "TRACE"));
-    return firewall;
   }
 
   /**

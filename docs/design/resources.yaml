@@ -7,7 +7,7 @@
 # Fields
 #   name           short name of the resource type
 #   path           URI template (RFC 6570), relative to the context path
-#   methods        supported methods. OPTIONS is always supported. Every other method answers 405 with Allow.
+#   methods        supported methods. OPTIONS is always supported. Every other known method answers 405 with Allow.
 #   media          response media types
 #   consumes       request body types, by method ("none" = no body)
 #   auth           public | user (any authenticated user) | owner. A map gives one rule for reads and one for writes.
@@ -24,6 +24,7 @@
 # Every resource can also answer 401 with WWW-Authenticate to wrong HTTP Basic credentials, and 500 to a server failure.
 # Every resource can also answer 400 to a request whose query or body breaks its syntax (RFC 9110 section 15.5.1),
 # and 413 to a form body over the size limit of the server (RFC 9110 section 15.5.14).
+# Every resource can also answer 501 to a method that the server does not know (RFC 9110 section 9.1).
 
 x-media:
   api: &api [application/prs.hal-forms+json, application/hal+json, application/json]

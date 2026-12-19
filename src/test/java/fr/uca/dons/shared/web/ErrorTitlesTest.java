@@ -33,7 +33,8 @@ class ErrorTitlesTest {
           new Title(415, "Unsupported Media Type", "Type de média non pris en charge"),
           new Title(422, "Unprocessable Content", "Contenu non traitable"),
           new Title(428, "Precondition Required", "Précondition requise"),
-          new Title(500, "Internal Server Error", "Erreur interne du serveur"));
+          new Title(500, "Internal Server Error", "Erreur interne du serveur"),
+          new Title(501, "Not Implemented", "Méthode non implémentée"));
 
   private final ErrorTitles titles = new ErrorTitles(bundles());
 

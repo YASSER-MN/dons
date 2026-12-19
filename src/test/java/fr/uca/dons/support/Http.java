@@ -137,6 +137,12 @@ public final class Http {
    */
   public Response sendRaw(
       HttpMethod method, String path, String query, byte[] body, String... headers) {
+    return sendRaw(method.name(), path, query, body, headers);
+  }
+
+  /** For a method name in lower case: {@link HttpMethod#valueOf} gives {@code GET} for it. */
+  public Response sendRaw(
+      String method, String path, String query, byte[] body, String... headers) {
     HttpHeaders sent = new HttpHeaders();
     for (int i = 0; i < headers.length; i += 2) {
       sent.add(headers[i], headers[i + 1]);
@@ -160,9 +166,9 @@ public final class Http {
     return response;
   }
 
-  private byte[] requestHead(HttpMethod method, String target, HttpHeaders sent, byte[] body) {
+  private byte[] requestHead(String method, String target, HttpHeaders sent, byte[] body) {
     StringBuilder head = new StringBuilder();
-    head.append(method.name()).append(' ').append(target).append(" HTTP/1.1\r\n");
+    head.append(method).append(' ').append(target).append(" HTTP/1.1\r\n");
     head.append(HttpHeaders.HOST).append(": localhost:").append(port).append("\r\n");
     head.append(HttpHeaders.CONNECTION).append(": close\r\n");
     sent.forEach((name, values) ->
