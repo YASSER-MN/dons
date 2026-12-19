@@ -102,7 +102,7 @@ public final class Validators {
     }
   }
 
-  private static Stream<ETag> tags(List<String> fieldValues) {
+  static Stream<ETag> tags(List<String> fieldValues) {
     return fieldValues.stream().flatMap(value -> ETag.parse(value).stream());
   }
 

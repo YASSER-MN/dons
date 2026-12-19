@@ -1,5 +1,6 @@
 package fr.uca.dons;
 
+import static fr.uca.dons.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.uca.dons.support.AllowHeader;
@@ -15,6 +16,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -174,6 +176,71 @@ class ContractConformanceTest extends FunctionalTest {
         assertThat(response.headerValues(HttpHeaders.LINK)).hasSameSizeAs(resource.media());
       }
     }
+  }
+
+  /** RFC 9110, section 13.1.2: the condition `*` is false when a current representation exists. */
+  @Test
+  @Req("H-08")
+  void returns304WhenIfNoneMatchIsAWildcard() {
+    for (Resource resource : contract.done()) {
+      if (!resource.statuses().contains(304)) {
+        continue;
+      }
+      for (MediaType type : resource.media()) {
+        assertWildcardGives304(resource, type, true);
+        if (resource.anonymousCanRead(type)) {
+          assertWildcardGives304(resource, type, false);
+        }
+      }
+    }
+  }
+
+  private void assertWildcardGives304(Resource resource, MediaType type, boolean asTheOwner) {
+    for (HttpMethod method : Contract.READS) {
+      String path = contract.examplePath(resource);
+      Http.Response ok =
+          http.send(
+              method,
+              path,
+              null,
+              withOwnerCredentials(resource, asTheOwner, HttpHeaders.ACCEPT, type.toString()));
+      Http.Response notModified =
+          http.send(
+              method,
+              path,
+              null,
+              withOwnerCredentials(
+                  resource,
+                  asTheOwner,
+                  HttpHeaders.ACCEPT,
+                  type.toString(),
+                  HttpHeaders.IF_NONE_MATCH,
+                  "*"));
+
+      String request = "%s %s as %s".formatted(method, resource.name(), type);
+      assertThat(ok.code()).as(request).isEqualTo(200);
+      assertThat(ok.headerValues(HttpHeaders.ETAG)).as(request).hasSize(1);
+      assertThat(notModified.code()).as(request).isEqualTo(304);
+      for (String name : List.of(HttpHeaders.ETAG, HttpHeaders.CACHE_CONTROL, HttpHeaders.VARY)) {
+        assertThat(notModified.headerValues(name))
+            .as("%s of %s", name, request)
+            .isEqualTo(ok.headerValues(name));
+      }
+      assertThat(notModified.body()).as(request).isEmpty();
+    }
+  }
+
+  /** RFC 9110, section 13.2.1: the server ignores a condition when the answer without it is 404. */
+  @ParameterizedTest
+  @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
+  @Req("H-11")
+  void returns404WhenIfNoneMatchIsAWildcardAndResourceIsUnknown(String accept) {
+    String unknown = contract.path("listing", UUID.randomUUID());
+
+    Http.Response refused =
+        http.get(unknown, HttpHeaders.ACCEPT, accept, HttpHeaders.IF_NONE_MATCH, "*");
+
+    assertRefused(refused, accept, 404, "Non trouvé");
   }
 
   /**
