@@ -16,7 +16,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
+import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.mediatype.Affordances;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -24,6 +26,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 class SearchModelAssembler {
+
+  private static final LinkRelation RESULTS = LinkRelation.of("results");
 
   private final ListingLinks listingLinks;
 
@@ -50,7 +54,9 @@ class SearchModelAssembler {
             .withInputMediaType(MediaType.parseMediaType(MergePatch.MEDIA_TYPE))
             .andAfford(HttpMethod.DELETE)
             .withName("delete")
-            .toLink());
+            .toLink(),
+        Link.of(SearchLinkBuilder.searchesOf(search.ownerId(), null), IanaLinkRelations.COLLECTION),
+        toTheResultsOf(codes).withRel(RESULTS));
   }
 
   SearchesPageView.Item toPageItem(SavedSearch search) {
@@ -63,10 +69,12 @@ class SearchModelAssembler {
         codes.delivery(),
         codes.keywords(),
         !codes.keywords().isEmpty(),
-        listingLinks
-            .toTheResults(
-                codes.text(), codes.zone(), codes.condition(), codes.delivery(), codes.keywords())
-            .getHref());
+        toTheResultsOf(codes).getHref());
+  }
+
+  private Link toTheResultsOf(Codes codes) {
+    return listingLinks.toTheResults(
+        codes.text(), codes.zone(), codes.condition(), codes.delivery(), codes.keywords());
   }
 
   /**

@@ -28,14 +28,19 @@ class RelationCuries implements CurieProvider {
 
   @Override
   public HalLinkRelation getNamespacedRelFor(LinkRelation relation) {
-    return HalLinkRelation.of(relation).curieIfUncuried(PREFIX);
+    return HalLinkRelation.CURIES.isSameAs(relation)
+        ? HalLinkRelation.CURIES
+        : HalLinkRelation.of(relation).curieIfUncuried(PREFIX);
   }
 
   @Override
   public Collection<?> getCurieInformation(Links links) {
-    return List.of(
-        linkTo(methodOn(RelationController.class).page(null, null, null, null))
-            .withRel(HalLinkRelation.CURIES)
-            .withName(PREFIX));
+    return List.of(definition());
+  }
+
+  Link definition() {
+    return linkTo(methodOn(RelationController.class).page(null, null, null, null))
+        .withRel(HalLinkRelation.CURIES)
+        .withName(PREFIX);
   }
 }

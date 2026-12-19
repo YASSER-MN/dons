@@ -70,7 +70,7 @@ class NotificationsPagingTest extends FunctionalTest {
     assertThat(first.code()).isEqualTo(200);
     assertThat(listingsOf(first)).isEqualTo(listings.reversed().subList(0, 20));
     assertThat(JsonPath.<Map<String, Object>>read(first.body(), "$._links"))
-        .containsOnlyKeys("self", "next");
+        .containsOnlyKeys("self", "next", "curies");
     String next = JsonPath.read(first.body(), "$._links.next.href");
     UriComponents nextLink = UriComponentsBuilder.fromUriString(next).build();
     assertThat(nextLink.getPath()).isEqualTo(path);
@@ -86,7 +86,7 @@ class NotificationsPagingTest extends FunctionalTest {
     assertThat(listingsOf(second)).containsExactly(listings.getFirst());
     assertThat(JsonPath.<String>read(second.body(), "$._links.self.href")).isEqualTo(next);
     assertThat(JsonPath.<Map<String, Object>>read(second.body(), "$._links"))
-        .containsOnlyKeys("self", "prev");
+        .containsOnlyKeys("self", "prev", "curies");
     String prev = JsonPath.read(second.body(), "$._links.prev.href");
     UriComponents prevLink = UriComponentsBuilder.fromUriString(prev).build();
     assertThat(prevLink.getPath()).isEqualTo(path);
@@ -95,7 +95,7 @@ class NotificationsPagingTest extends FunctionalTest {
     assertThat(back.code()).isEqualTo(200);
     assertThat(listingsOf(back)).isEqualTo(listings.reversed().subList(0, 20));
     assertThat(JsonPath.<Map<String, Object>>read(back.body(), "$._links"))
-        .containsOnlyKeys("self", "next");
+        .containsOnlyKeys("self", "next", "curies");
     assertThat(JsonPath.<String>read(back.body(), "$._links.next.href")).isEqualTo(next);
   }
 
@@ -115,7 +115,7 @@ class NotificationsPagingTest extends FunctionalTest {
     assertThat(back.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
     assertThat(listingsOf(back)).hasSize(20);
     assertThat(JsonPath.<Map<String, Object>>read(back.body(), "$._links"))
-        .containsOnlyKeys("self");
+        .containsOnlyKeys("self", "curies");
   }
 
   /** JMustache writes {@code =} as {@code &#x3D;} in an attribute value. */

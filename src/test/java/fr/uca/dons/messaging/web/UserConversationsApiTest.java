@@ -131,6 +131,24 @@ class UserConversationsApiTest extends FunctionalTest {
         .containsExactly("Identifiant de l'annonce", "Identifiant du lot", "Premier message");
   }
 
+  @Test
+  void definesThePrefixOnceWhenTheCollectionAndItsItemsHavePrefixedRelations() {
+    String plates =
+        ofTheOther.publish(http, contract, other.account(), TestLots.listingTitled("Assiettes"));
+    start(user, plates);
+
+    Http.Response page = read(user.account(), user.id(), MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<Map<String, Object>>read(page.body(), "$._links"))
+        .containsKey("dons:start-conversation");
+    assertThat(JsonPath.<Map<String, Object>>read(page.body(), "$._embedded.item[0]._links"))
+        .containsKey("dons:messages");
+    assertThat(JsonPath.<List<String>>read(page.body(), "$..curies[*].name"))
+        .containsExactly("dons");
+  }
+
   private String start(TestUsers.Registered writer, String listing) {
     return TestConversations.start(
         http,

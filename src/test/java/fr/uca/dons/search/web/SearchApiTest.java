@@ -12,6 +12,7 @@ import fr.uca.dons.support.AllowHeader;
 import fr.uca.dons.support.EntityTags;
 import fr.uca.dons.support.FunctionalTest;
 import fr.uca.dons.support.Http;
+import fr.uca.dons.support.PublishedListings;
 import fr.uca.dons.support.Req;
 import fr.uca.dons.support.SavedSearches;
 import fr.uca.dons.support.TestSearches;
@@ -29,14 +30,18 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.web.util.UriComponentsBuilder;
 
 class SearchApiTest extends FunctionalTest {
 
   private final SavedSearches saved = new SavedSearches();
+  private final PublishedListings published = new PublishedListings();
+  private TestUsers.Account publishedBy;
 
   @AfterEach
-  void deleteSavedSearches() {
+  void deleteSavedSearchesAndListings() {
     saved.deleteAll(http);
+    published.deleteAll(http, publishedBy);
   }
 
   /**
@@ -225,9 +230,11 @@ class SearchApiTest extends FunctionalTest {
         .containsOnlyKeys(
             "text", "zone", "condition", "delivery", "keywords", "notify", "createdAt", "_links");
     assertThat(JsonPath.<Map<String, Object>>read(response.body(), "$._links"))
-        .containsOnlyKeys("self");
+        .containsOnlyKeys("self", "collection", "dons:results", "curies");
     assertThat(JsonPath.<String>read(response.body(), "$._links.self.href"))
         .isEqualTo(http.url(path));
+    assertThat(JsonPath.<String>read(response.body(), "$._links.collection.href"))
+        .isEqualTo(http.url(contract.path("searches", TestUsers.CAMILLE_ID)));
     assertThat(JsonPath.<String>read(response.body(), "$.text")).isEqualTo("vélo");
     assertThat(JsonPath.<String>read(response.body(), "$.zone")).isEqualTo("63");
     assertThat(JsonPath.<String>read(response.body(), "$.condition")).isNull();
@@ -237,6 +244,70 @@ class SearchApiTest extends FunctionalTest {
     assertThat(JsonPath.<Boolean>read(response.body(), "$.notify")).isTrue();
     assertThat(JsonPath.<String>read(response.body(), "$.createdAt"))
         .isEqualTo("2026-05-02T08:00:00Z");
+  }
+
+  @Test
+  @Req("T-09")
+  void leadsToTheListingsThatMatchEachFilter() {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "results");
+    String path =
+        saved.create(
+            http,
+            contract,
+            owner,
+            """
+            {"text": "Lampe", "zone": "63", "condition": "good", "delivery": "hand",
+             "keywords": ["lampe", "bureau"], "notify": false}
+            """);
+    String listing =
+        published.publish(
+            http,
+            contract,
+            owner.account(),
+            """
+            {"title": "Lampe de bureau", "description": "Elle marche.", "condition": "good",
+             "zone": "63", "delivery": "hand", "keywords": ["lampe", "bureau"]}
+            """);
+    publishedBy = owner.account();
+
+    String results = JsonPath.read(read(owner, path).body(), "$._links['dons:results'].href");
+    Http.Response found = http.get(results, HttpHeaders.ACCEPT, MediaTypes.HAL_JSON_VALUE);
+
+    assertThat(results)
+        .isEqualTo(
+            UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
+                .query("q=Lampe&zone=63&keyword=lampe&keyword=bureau&condition=good&delivery=hand")
+                .toUriString());
+    assertThat(found.code()).isEqualTo(200);
+    assertThat(found.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(JsonPath.<List<String>>read(found.body(), "$._embedded.item[*]._links.self.href"))
+        .contains(listing);
+  }
+
+  @Test
+  @Req("T-09")
+  void linksEachSearchOfThePageToItsCollectionAndItsResults() {
+    TestUsers.Registered owner = TestUsers.register(http, contract, "itemlinks");
+    saved.create(http, contract, owner, TestSearches.lampSearch(true));
+    String collection = contract.path("searches", owner.id());
+
+    Http.Response page = read(owner, collection);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(
+            JsonPath.<List<String>>read(page.body(), "$._embedded.item[*]._links.collection.href"))
+        .containsExactly(http.url(collection));
+    assertThat(
+            JsonPath.<List<String>>read(
+                page.body(), "$._embedded.item[*]._links['dons:results'].href"))
+        .containsExactly(
+            UriComponentsBuilder.fromUriString(http.url(contract.path("listings")))
+                .query("q=Lampe&zone=63&keyword=lampe&keyword=bureau")
+                .toUriString());
+    assertThat(JsonPath.<List<String>>read(page.body(), "$..curies[*].name"))
+        .containsExactly("dons");
   }
 
   /**

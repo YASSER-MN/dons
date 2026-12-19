@@ -189,6 +189,23 @@ class NotificationsApiTest extends FunctionalTest {
         .containsExactly("Vélo de ville", "Vélo de ville", "Jeu de société", "Vase en verre");
   }
 
+  @Test
+  void definesThePrefixOfTheRelationsOfTheNotifications() {
+    Http.Response page =
+        http.get(
+            contract.path("notifications", TestUsers.DOMINIQUE_ID),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_JSON_VALUE,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.DOMINIQUE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_JSON)).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(JsonPath.<List<String>>read(page.body(), "$..curies[*].name"))
+        .containsExactly("dons");
+  }
+
   private static String top(String title) {
     return """
     {"title": "%s",

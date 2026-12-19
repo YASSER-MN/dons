@@ -59,7 +59,9 @@ class RelationTest extends FunctionalTest {
             + " retire. Seule cette personne peut le suivre.",
         "searches|Recherches enregistrées|Ce lien mène aux recherches enregistrées de la personne"
             + " authentifiée, de la plus récente à la plus ancienne. Seule cette personne peut le"
-            + " suivre."
+            + " suivre.",
+        "results|Résultats|Ce lien mène aux annonces qui correspondent aux filtres de la recherche"
+            + " enregistrée, de la plus récente à la plus ancienne."
       })
   @Req("T-09")
   void documentsTheOwnerRelationsInFrench(String rel, String title, String text) {
@@ -85,7 +87,9 @@ class RelationTest extends FunctionalTest {
             + " this listing make. A PUT request adds this listing to the favourites, a DELETE"
             + " request removes it. Only that person can follow it.",
         "searches|Saved searches|This link leads to the saved searches of the authenticated"
-            + " person, newest first. Only that person can follow it."
+            + " person, newest first. Only that person can follow it.",
+        "results|Results|This link leads to the listings that match the filters of the saved"
+            + " search, newest first."
       })
   @Req({"T-09", "T-10"})
   void documentsTheOwnerRelationsInEnglish(String rel, String title, String text) {

@@ -284,6 +284,25 @@ class LotsApiTest extends FunctionalTest {
   }
 
   @ParameterizedTest
+  @ValueSource(
+      strings = {
+        MediaTypes.HAL_FORMS_JSON_VALUE,
+        MediaTypes.HAL_JSON_VALUE,
+        MediaType.APPLICATION_JSON_VALUE
+      })
+  void definesThePrefixOfTheRelationsOfTheLots(String accept) {
+    Http.Response page = read(TestUsers.CAMILLE, accept);
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaType.valueOf(accept))).isTrue();
+    assertThat(page.headerValues(HttpHeaders.CACHE_CONTROL)).containsExactly("private, no-cache");
+    assertThat(JsonPath.<List<String>>read(page.body(), "$._embedded.item[*]._links['dons:donor']"))
+        .isNotEmpty();
+    assertThat(JsonPath.<List<String>>read(page.body(), "$..curies[*].name"))
+        .containsExactly("dons");
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {MediaType.APPLICATION_JSON_VALUE, BROWSER_ACCEPT})
   @Req({"H-11", "H-12"})
   void returns404WhenTheReaderIsAnotherUser(String accept) {

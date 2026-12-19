@@ -61,7 +61,7 @@ class SearchesPagingTest extends FunctionalTest {
     assertThat(first.code()).isEqualTo(200);
     assertThat(selves(first)).isEqualTo(searches.reversed().subList(0, 20));
     assertThat(JsonPath.<Map<String, Object>>read(first.body(), "$._links"))
-        .containsOnlyKeys("self", "next");
+        .containsOnlyKeys("self", "next", "curies");
     String next = JsonPath.read(first.body(), "$._links.next.href");
     UriComponents nextLink = UriComponentsBuilder.fromUriString(next).build();
     assertThat(nextLink.getPath()).isEqualTo(path);

@@ -14,6 +14,7 @@ import org.springframework.hateoas.mediatype.MediaTypeConfigurationCustomizer;
 import org.springframework.hateoas.mediatype.MessageResolver;
 import org.springframework.hateoas.mediatype.hal.HalConfiguration;
 import org.springframework.hateoas.mediatype.hal.HalConfiguration.RenderSingleLinks;
+import org.springframework.hateoas.mediatype.hal.HalLinkRelation;
 import org.springframework.hateoas.mediatype.hal.forms.HalFormsConfiguration;
 import org.springframework.http.MediaType;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -51,7 +52,9 @@ class NegotiationConfig implements WebMvcConfigurer {
   @Bean
   MediaTypeConfigurationCustomizer<HalConfiguration> multipleLinks() {
     return configuration ->
-        configuration.withRenderSingleLinksFor(LotLinks.LOT, RenderSingleLinks.AS_ARRAY);
+        configuration
+            .withRenderSingleLinksFor(LotLinks.LOT, RenderSingleLinks.AS_ARRAY)
+            .withRenderSingleLinksFor(HalLinkRelation.CURIES, RenderSingleLinks.AS_ARRAY);
   }
 
   /** The first template of a document gets the key `default`. A later one keeps its own name. */

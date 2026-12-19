@@ -66,7 +66,7 @@ class LotsPagingTest extends FunctionalTest {
     assertThat(first.code()).isEqualTo(200);
     assertThat(selves(first)).isEqualTo(lots.reversed().subList(0, 20));
     assertThat(JsonPath.<Map<String, Object>>read(first.body(), "$._links"))
-        .containsOnlyKeys("self", "next");
+        .containsOnlyKeys("self", "next", "curies");
     String next = JsonPath.read(first.body(), "$._links.next.href");
     UriComponents nextLink = UriComponentsBuilder.fromUriString(next).build();
     assertThat(nextLink.getPath()).isEqualTo(path);
@@ -81,7 +81,7 @@ class LotsPagingTest extends FunctionalTest {
     assertThat(second.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("fr");
     assertThat(selves(second)).containsExactly(lots.getFirst());
     assertThat(JsonPath.<Map<String, Object>>read(second.body(), "$._links"))
-        .containsOnlyKeys("self", "prev");
+        .containsOnlyKeys("self", "prev", "curies");
     assertThat(JsonPath.<String>read(second.body(), "$._links.self.href")).isEqualTo(next);
     String prev = JsonPath.read(second.body(), "$._links.prev.href");
     UriComponents prevLink = UriComponentsBuilder.fromUriString(prev).build();
@@ -91,7 +91,7 @@ class LotsPagingTest extends FunctionalTest {
     assertThat(back.code()).isEqualTo(200);
     assertThat(selves(back)).isEqualTo(lots.reversed().subList(0, 20));
     assertThat(JsonPath.<Map<String, Object>>read(back.body(), "$._links"))
-        .containsOnlyKeys("self", "next");
+        .containsOnlyKeys("self", "next", "curies");
   }
 
   @ParameterizedTest(name = "{0} {1}")
