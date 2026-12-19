@@ -122,7 +122,7 @@ L'en-tête `Accept` choisit la représentation.
 Sans `Accept`, ou avec `+*/*+`, la réponse est HAL-FORMS si elle existe, sinon HAL.
 Si rien n'est acceptable, la réponse est 406, avec un lien `rel="alternate"` pour chaque représentation existante.
 Chaque représentation pointe aussi vers les autres avec `rel="alternate"`.
-L'en-tête `Accept-Language` choisit la langue, français par défaut puis anglais, et chaque réponse porte `Content-Language`.
+L'en-tête `Accept-Language` choisit la langue, français par défaut puis anglais, et chaque représentation porte `Content-Language`.
 
 Les erreurs de l'API suivent la RFC 9457 avec `application/problem+json`.
 Chaque type de problème propre à l'application a sa page `+/problems/{code}+`, par exemple `validation` pour un 422.
@@ -138,7 +138,7 @@ Un client de l'API utilise les méthodes HTTP sur l'URL de la ressource :
 * `PATCH` modifie une partie d'une annonce, ou l'option de notification d'une recherche enregistrée, au format JSON Merge Patch (RFC 7396) ;
 * `DELETE` supprime.
 
-Une méthode non prévue reçoit 405 avec l'en-tête `Allow`.
+Une méthode connue mais non prévue pour la ressource reçoit 405 avec l'en-tête `Allow` ; une méthode que le serveur ne connaît pas, comme `PROPFIND`, reçoit 501.
 Un formulaire HTML envoie seulement `GET` et `POST`, donc chaque écriture du navigateur passe par une ressource formulaire de la forme `+…/form+`, sauf `POST /login` et `POST /logout`.
 `GET` affiche le formulaire, `POST` le traite et répond 303 vers la ressource.
 Un formulaire invalide revient avec 422 et ses messages.
@@ -146,7 +146,7 @@ Il n'y a ni URL avec un verbe d'action, ni paramètre `_method`.
 
 === Relations de liens
 
-Les représentations utilisent d'abord les relations enregistrées : `self`, `alternate`, `collection`, `item`, `next`, `prev`, `search`, `author`, `related`, `about`.
+Les représentations utilisent d'abord les relations enregistrées, par exemple `self`, `alternate`, `collection`, `item`, `up`, `next`, `prev`, `search`, `author`, `related`, `about`.
 Les autres relations utilisent le préfixe `dons`, une CURIE, par exemple `dons:favorites`.
 Chacune est décrite par une page `+/rels/{rel}+`.
 Un client part de `/` et suit les liens.
@@ -175,7 +175,7 @@ La réponse anonyme d'une annonce porte aussi `Last-Modified`.
 La politique dépend du public :
 
 * réponse anonyme : `public`, avec une durée propre à chaque ressource, par exemple un jour pour les zones, états et modes de remise, et 30 secondes pour la recherche d'annonces, avec `s-maxage` pour un cache partagé ;
-* réponse pour un utilisateur connecté : `private, no-cache` ;
+* réponse pour un utilisateur connecté : `private, no-cache`, sauf `/` et `/me` : `private, no-store` ;
 * feuille de style : `no-cache` pour le visiteur, `private, no-cache` pour l'utilisateur connecté, avec une étiquette forte ;
 * page qui contient un formulaire `POST` : `no-store`.
 
@@ -241,7 +241,7 @@ Tomcat lit les en-têtes `X-Forwarded-*`, avec le réglage `server.request.heade
 
 Pour servir l'application sous un préfixe d'URL, un seul réglage suffit : `server.servlet.context-path`.
 Tous les liens viennent de constructeurs de liens, donc ils gardent le préfixe.
-Quinze classes de test, `*UnderContextPathTest`, rejouent des tests sous un préfixe.
+Seize classes de test, `*UnderContextPathTest`, rejouent des tests sous un préfixe.
 Aucun reverse proxy réel n'a été lancé : les tests envoient eux-mêmes les en-têtes qu'un proxy écrirait.
 
 == Tests
@@ -266,16 +266,17 @@ Les mêmes tests tournent sur PostgreSQL avec le profil Maven `postgres`.
 `IndexUseTest` lit les plans d'exécution des requêtes réelles pour vérifier l'usage des index.
 `JarIT` démarre le JAR construit, et `JarOnPostgresIT` démarre le profil `prod` sur PostgreSQL.
 
-Le dernier build par défaut, sur H2, exécute 2717 tests sans échec : 2710 tests puis les 7 tests de `JarIT`.
-Les 2710 tests couvrent 4417 des 4431 lignes du code principal et 1013 de ses 1030 branches.
-Le build avec le profil `postgres` exécute 2730 tests sans échec : 2722 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
+Le dernier build par défaut, sur H2, exécute 2894 tests sans échec : 2887 tests puis les 7 tests de `JarIT`.
+Les 2887 tests couvrent 4482 des 4496 lignes du code principal et 1060 de ses 1084 branches.
+Le build avec le profil `postgres` exécute 2907 tests sans échec : 2899 tests sur PostgreSQL 18, puis les 7 tests de `JarIT` et le test de `JarOnPostgresIT`.
 
 == Démarche suivie
 
 Le travail a commencé par les exigences et le contrat des ressources, avant le code, le 7 décembre.
 Ensuite est venue l'identité, puis l'annonce de bout en bout, qui a servi de modèle pour la suite.
 Les favoris, les recherches enregistrées, les notifications, les lots et la messagerie ont suivi.
-Pour finir, le 17 décembre, j'ai ajouté les deux langues, les parcours navigateur, les contrôles transverses, le JAR, le proxy et les index PostgreSQL.
+Le 17 décembre, j'ai complété les textes anglais et ajouté les parcours navigateur, les contrôles transverses, le JAR, le proxy et les index PostgreSQL.
+Pour finir, les 18 et 19 décembre, j'ai ajouté la feuille de style, la mise en page commune et le README, puis j'ai corrigé des détails HTTP et hypermédia, par exemple la réponse 501.
 Les tests sur PostgreSQL tournent depuis le 12 décembre.
 
 Quelques décisions ont changé en cours de route.
@@ -299,6 +300,10 @@ Elles décrivent ce qui reste ouvert, sans être corrigé dans le rendu actuel.
 * L'application n'a jamais tourné derrière un vrai reverse proxy.
 * Aucune ressource ne permet de supprimer un utilisateur.
 * Aucun test ne vérifie que le JSON sort de l'application sans compression.
+* Un favori, un élément de lot et les pages `+/rels/{rel}+` et `+/problems/{code}+` n'ont pas de validateur : ils répondent 200 à `If-None-Match: *`.
+* Seuls les en-têtes `X-Forwarded-*` sont lus, pas l'en-tête standard `Forwarded` (RFC 7239) ; un port dans `X-Forwarded-Host` est perdu si le proxy n'envoie pas aussi `X-Forwarded-Port`.
+* Les erreurs que Tomcat renvoie avant l'application, pour une URL mal formée ou un chemin hors du préfixe, sont des pages HTML de Tomcat, sans `Cache-Control`, sans `Vary` et sans `application/problem+json`.
+* La recherche par texte tient compte des accents : « velo » ne trouve pas « Vélo ».
 
 [.landscape]
 <<<
