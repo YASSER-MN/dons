@@ -1,5 +1,7 @@
 package fr.uca.dons.listing.web;
 
+import static fr.uca.dons.support.InlineOptions.inlineOptions;
+import static fr.uca.dons.support.InlineOptions.option;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -801,16 +803,6 @@ class ListingSearchTest extends FunctionalTest {
                       "rel=\"alternate\"",
                       "type=\"" + type + "\""));
     }
-  }
-
-  private static Map<String, String> option(String value, String prompt) {
-    return Map.of("value", value, "prompt", prompt);
-  }
-
-  private static List<Object> inlineOptions(Http.Response response, String property) {
-    return JsonPath.read(
-        response.body(),
-        "$._templates.default.properties[?(@.name == '" + property + "')].options.inline");
   }
 
   private UriComponentsBuilder filtered() {

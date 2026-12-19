@@ -1,5 +1,7 @@
 package fr.uca.dons.listing.web;
 
+import static fr.uca.dons.support.InlineOptions.inlineOptions;
+import static fr.uca.dons.support.InlineOptions.option;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
@@ -686,17 +688,6 @@ class ListingRepresentationTest extends FunctionalTest {
 
   private void assertTheAlternates(List<String> links, List<String> types) {
     Alternates.assertTheAlternates(http.url(bicycle()), links, types);
-  }
-
-  private static Map<String, String> option(String value, String prompt) {
-    return Map.of("value", value, "prompt", prompt);
-  }
-
-  /** The filter of JsonPath gives one list for each matching property. */
-  private static List<Object> inlineOptions(Http.Response response, String property) {
-    return JsonPath.read(
-        response.body(),
-        "$._templates.default.properties[?(@.name == '" + property + "')].options.inline");
   }
 
   private Http.Response read(Visitor visitor, String accept) {

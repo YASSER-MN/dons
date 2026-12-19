@@ -14,36 +14,31 @@ import org.springframework.stereotype.Component;
 /**
  * Each code of a list property of {@link ListingInput} and of {@link PublicationInput}, with its
  * label as the prompt. The prompt is a bundle key that the library resolves at each rendering, in
- * the language of the request. The library keys the options by input type.
+ * the language of the request.
  */
 @Component
-class CodeOptions implements TemplateOptions {
+public class CodeOptions implements TemplateOptions {
 
   @Override
   public HalFormsConfiguration addTo(HalFormsConfiguration configuration) {
+    return withCodes(withCodes(configuration, PublicationInput.class), ListingInput.class);
+  }
+
+  /**
+   * The library keys the options by input type, so each input record with the properties {@code
+   * condition}, {@code zone} and {@code delivery} needs its own call.
+   */
+  public static HalFormsConfiguration withCodes(
+      HalFormsConfiguration configuration, Class<?> input) {
     return configuration
         .withOptions(
-            PublicationInput.class,
+            input,
             "condition",
             property -> inline("condition", Arrays.stream(Condition.values()).map(Condition::code)))
         .withOptions(
-            PublicationInput.class,
-            "zone",
-            property -> inline("zone", Arrays.stream(Zone.values()).map(Zone::code)))
+            input, "zone", property -> inline("zone", Arrays.stream(Zone.values()).map(Zone::code)))
         .withOptions(
-            PublicationInput.class,
-            "delivery",
-            property -> inline("delivery", Arrays.stream(Delivery.values()).map(Delivery::code)))
-        .withOptions(
-            ListingInput.class,
-            "condition",
-            property -> inline("condition", Arrays.stream(Condition.values()).map(Condition::code)))
-        .withOptions(
-            ListingInput.class,
-            "zone",
-            property -> inline("zone", Arrays.stream(Zone.values()).map(Zone::code)))
-        .withOptions(
-            ListingInput.class,
+            input,
             "delivery",
             property -> inline("delivery", Arrays.stream(Delivery.values()).map(Delivery::code)));
   }

@@ -1,5 +1,7 @@
 package fr.uca.dons.search.web;
 
+import static fr.uca.dons.support.InlineOptions.inlineOptions;
+import static fr.uca.dons.support.InlineOptions.option;
 import static fr.uca.dons.support.Refusals.assertRefused;
 import static fr.uca.dons.support.Refusals.loginWithRef;
 import static fr.uca.dons.support.TestSearches.CAMILLE_SEARCH_ID;
@@ -327,6 +329,64 @@ class SearchesApiTest extends FunctionalTest {
         .isEqualTo(MediaType.APPLICATION_JSON_VALUE);
     assertThat(JsonPath.<List<String>>read(page.body(), "$._templates.default.properties[*].name"))
         .containsExactlyInAnyOrder("text", "zone", "condition", "delivery", "keywords", "notify");
+  }
+
+  static Stream<Arguments> codesByLanguage() {
+    return Stream.of(
+        arguments(
+            "fr",
+            List.of(
+                option("new", "Neuf"),
+                option("very-good", "Très bon état"),
+                option("good", "Bon état"),
+                option("fair", "État correct"),
+                option("for-parts", "Pour pièces")),
+            List.of(
+                option("hand", "Remise en main propre uniquement"),
+                option("shipping", "Envoi possible"))),
+        arguments(
+            "en",
+            List.of(
+                option("new", "New"),
+                option("very-good", "Very good"),
+                option("good", "Good"),
+                option("fair", "Fair"),
+                option("for-parts", "For parts")),
+            List.of(
+                option("hand", "Hand delivery only"), option("shipping", "Shipping possible"))));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("codesByLanguage")
+  @Req({"F-06", "T-09", "T-10"})
+  void listsTheCodesOfEachFilterInTheCreateTemplate(
+      String language, List<Object> conditions, List<Object> deliveries) {
+    Http.Response page =
+        http.get(
+            contract.path("searches", TestUsers.CAMILLE_ID),
+            HttpHeaders.ACCEPT,
+            MediaTypes.HAL_FORMS_JSON_VALUE,
+            HttpHeaders.ACCEPT_LANGUAGE,
+            language,
+            HttpHeaders.AUTHORIZATION,
+            TestUsers.CAMILLE.basic());
+
+    assertThat(page.code()).isEqualTo(200);
+    assertThat(page.contentType().equalsTypeAndSubtype(MediaTypes.HAL_FORMS_JSON)).isTrue();
+    assertThat(page.header(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo(language);
+    assertThat(inlineOptions(page, "condition")).containsExactly(conditions);
+    assertThat(inlineOptions(page, "zone"))
+        .containsExactly(
+            List.of(
+                option("03", "Allier (03)"),
+                option("15", "Cantal (15)"),
+                option("43", "Haute-Loire (43)"),
+                option("63", "Puy-de-Dôme (63)")));
+    assertThat(inlineOptions(page, "delivery")).containsExactly(deliveries);
+    assertThat(
+            JsonPath.<List<String>>read(
+                page.body(), "$._templates.default.properties[?(@.required == true)].name"))
+        .containsExactly("notify");
   }
 
   /** XML is no form type, so the request passes the CSRF filter and reaches the mapping. */
